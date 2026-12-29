@@ -1,0 +1,25 @@
+name: Falsklarm eller missad upptäckt / False positive or missed detection
+description: En regel larmar fel eller inte alls. / A rule fires wrongly or not at all.
+labels: [detection]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Typ / Type
+      options:
+        - Falsklarm / False positive
+        - Missad upptäckt / Missed detection
+    validations:
+      required: true
+  - type: input
+    id: rule
+    attributes:
+      label: Regel-ID eller larmtext / Rule ID or alert text
+      placeholder: HG-3001
+  - type: textarea
+    id: details
+    attributes:
+      label: Beskrivning / Description
+      description: Program, version och sökväg. Ersätt ditt användarnamn med x. / Replace your username with x.
+    validations:
+      required: true

@@ -1,0 +1,214 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace HashaGoAiManager
+{
+    /// <summary>v3.1.1: beteendebaserad poängsättning av autostartposter.</summary>
+    public static class AutostartScoring
+    {
+        private const RegexOptions O = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+        private static readonly HashSet<string> Hosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        { "powershell", "pwsh", "powershell_ise", "cmd", "wscript", "cscript", "mshta", "rundll32", "regsvr32", "msbuild", "installutil",
+          "wmic", "certutil", "bitsadmin", "forfiles", "conhost", "python", "pythonw", "py", "pyw", "node", "deno", "bun", "java", "javaw", "wsl", "bash", "sh", "perl", "ruby", "php" };
+        private static readonly HashSet<string> ScriptExt = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        { ".bat", ".cmd", ".ps1", ".psm1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".hta", ".py", ".pyw", ".jar", ".sh", ".sct" };
+        private static readonly HashSet<string> BinExt = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        { ".exe", ".dll", ".scr", ".com", ".cpl", ".sys", ".ocx" };
+        private static readonly Regex TempRx = new Regex(@"\\(?:temp|tmp|downloads|users\\public|\$recycle\.bin|perflogs|windows\\tasks|windows\\debug)\\|%(?:temp|tmp|public)%", O);
+        private static readonly Regex UserRx = new Regex(@"\\(?:users|appdata|programdata|documents and settings)\\|%(?:appdata|localappdata|userprofile|programdata|allusersprofile)%", O);
+        private static readonly Regex ModelRx = new Regex(@"\.(?:gguf|ggml|safetensors|onnx|ckpt|pth|pt|pkl)\b|\b(?:llama[-_.]?(?:cpp|server|cli)|koboldcpp|vllm|text-generation|stable-diffusion|autogpt|openclaw|open-webui|openwebui|localai|gpt4all|anythingllm|mcp[-_]?server|llm)\b", O);
+        private static readonly Regex TunnelRx = new Regex(@"(?:^|[\\/\s""'])(?:ngrok|cloudflared|frpc|frps|chisel|rathole|ligolo(?:-ng)?(?:-agent)?|zrok2?|pagekite|localtunnel|gost|iodine|dnscat2?|plink)(?:[-_][\w.-]*)?\.exe\b", O);
+        private static readonly Regex StrongRx = new Regex(@"(?:^|\s)[-/]e(?:c|nc\w*)?\s+[a-z0-9+/=]{12,}|invoke-expression|\biex\b|frombase64string|downloadstring|downloadfile|mshta|javascript:|vbscript:|https?://", O);
+
+        public static string FileNameOf(string p)
+        {
+            p = (p ?? "").Trim().Trim('"');
+            int i = p.LastIndexOfAny(new[] { '\\', '/' });
+            return i >= 0 ? p.Substring(i + 1) : p;
+        }
+
+        public static string ExtOf(string p)
+        {
+            string n = FileNameOf(p);
+            int i = n.LastIndexOf('.');
+            return i >= 0 ? n.Substring(i).ToLowerInvariant() : "";
+        }
+
+        /// <summary>Plockar ut målfilen ur en kommandorad. Returnerar resten i args.</summary>
+        public static string ExtractTarget(string cmd, out string args)
+        {
+            args = "";
+            string c = Environment.ExpandEnvironmentVariables((cmd ?? "").Trim());
+            if (c.Length == 0) return "";
+            string t;
+            if (c[0] == '"')
+            {
+                int e = c.IndexOf('"', 1);
+                if (e < 0) t = c.Substring(1); else { t = c.Substring(1, e - 1); args = c.Substring(e + 1).Trim(); }
+            }
+            else
+            {
+                var m = Regex.Match(c, @"^(.+?\.(?:exe|com|bat|cmd|scr|dll|sys|ps1|vbs|js|lnk|hta|py|pyw|cpl|msi))(?=$|[\s,])", O);
+                if (m.Success && (m.Groups[1].Value.IndexOf('\\') >= 0 || m.Groups[1].Value.IndexOf(' ') < 0)) { t = m.Groups[1].Value; args = c.Substring(m.Length).Trim(); }
+                else
+                {
+                    int s = c.IndexOf(' ');
+                    if (s < 0 || (Regex.IsMatch(c, @"^[a-z]:\\", O) && SafeExists(c))) t = c;
+                    else { t = c.Substring(0, s); args = c.Substring(s + 1).Trim(); }
+                }
+            }
+            return NormalizeTarget(t);
+        }
+
+        private static bool SafeExists(string p) { try { return File.Exists(p); } catch { return false; } }
+
+        public static string NormalizeTarget(string t)
+        {
+            t = Environment.ExpandEnvironmentVariables((t ?? "").Trim().Trim('"'));
+            string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            if (string.IsNullOrEmpty(win)) win = @"C:\Windows";
+            if (t.StartsWith(@"\??\")) t = t.Substring(4);
+            if (t.StartsWith(@"\SystemRoot\", StringComparison.OrdinalIgnoreCase)) t = win + t.Substring(11);
+            else if (t.StartsWith(@"system32\", StringComparison.OrdinalIgnoreCase) || t.StartsWith(@"syswow64\", StringComparison.OrdinalIgnoreCase)) t = win + "\\" + t;
+            else if (t.Length > 0 && t.IndexOfAny(new[] { '\\', '/', ':' }) < 0)
+            {
+                string f = ExtOf(t).Length == 0 ? t + ".exe" : t;
+                string cand = win + @"\System32\" + f;
+                if (f.Equals("powershell.exe", StringComparison.OrdinalIgnoreCase)) cand = win + @"\System32\WindowsPowerShell\v1.0\powershell.exe";
+                else if (f.Equals("explorer.exe", StringComparison.OrdinalIgnoreCase)) cand = win + "\\explorer.exe";
+                if (SafeExists(cand)) t = cand;
+            }
+            return t;
+        }
+
+        public static bool IsScriptHost(string target) { return Hosts.Contains(SuspendSafety.NormalizeName(FileNameOf(target))); }
+        public static bool IsScriptFile(string target) { return ScriptExt.Contains(ExtOf(target)); }
+        public static bool IsBinary(string target) { return BinExt.Contains(ExtOf(target)); }
+        public static bool InTemp(string s) { return TempRx.IsMatch(s ?? ""); }
+        public static bool InUserWritable(string s) { return UserRx.IsMatch(s ?? "") || InTemp(s); }
+        public static bool HasModelIndicator(string s) { return ModelRx.IsMatch(s ?? ""); }
+
+        public static string TunnelIndicator(string target, string cmd)
+        {
+            string t = TunnelDetector.Detect(FileNameOf(target), cmd) ?? TunnelDetector.DetectBinary(FileNameOf(target));
+            if (t != null) return t;
+            var m = TunnelRx.Match(cmd ?? "");
+            return m.Success ? m.Value.Trim(' ', '\\', '/', '"', '\'') : null;
+        }
+
+        /// <summary>Läser målet i en .lnk-fil utan att köra den. Returnerar null om det inte går.</summary>
+        public static string ResolveShortcut(string lnk)
+        {
+            try
+            {
+                if (!SiemUtil.IsWindows || !File.Exists(lnk)) return null;
+                var type = Type.GetTypeFromProgID("WScript.Shell");
+                if (type == null) return null;
+                object sh = Activator.CreateInstance(type);
+                object sc = type.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, sh, new object[] { lnk });
+                var st = sc.GetType();
+                string target = Convert.ToString(st.InvokeMember("TargetPath", System.Reflection.BindingFlags.GetProperty, null, sc, null));
+                string a = Convert.ToString(st.InvokeMember("Arguments", System.Reflection.BindingFlags.GetProperty, null, sc, null));
+                try { System.Runtime.InteropServices.Marshal.ReleaseComObject(sc); System.Runtime.InteropServices.Marshal.ReleaseComObject(sh); } catch { }
+                if (string.IsNullOrEmpty(target)) return null;
+                return "\"" + target + "\"" + (string.IsNullOrEmpty(a) ? "" : " " + a);
+            }
+            catch { return null; }
+        }
+
+        /// <summary>Kommandot som faktiskt körs (genvägar i autostartmappen slås upp).</summary>
+        public static string EffectiveCommand(string source, string cmd)
+        {
+            if ((source ?? "").StartsWith("Autostart") && ExtOf(cmd) == ".lnk") return ResolveShortcut(cmd) ?? cmd;
+            if ((source ?? "").StartsWith("Autostart")) return "\"" + cmd + "\"";
+            return cmd ?? "";
+        }
+
+        public static bool IsOwnProgram(string source, string cmd, string ownExe)
+        {
+            if (string.IsNullOrEmpty(ownExe)) return false;
+            string args;
+            string t = ExtractTarget(EffectiveCommand(source, cmd), out args);
+            return args.Length == 0 && string.Equals(t, ownExe, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Poängsätter en post. Nya poster får minst 45 och vägs på beteende.
+        /// För redan kända poster räknas bara de starkaste signalerna, så att vanliga program inte ger brus.
+        /// </summary>
+        public static int Score(string source, string name, string cmd, bool isNew, ref bool isAi, bool legacySuspicious, Func<string, string> signer, out string reason)
+        {
+            var why = new List<string>();
+            string eff = EffectiveCommand(source, cmd);
+            string args;
+            string target = ExtractTarget(eff, out args);
+            string all = (name ?? "") + " " + eff;
+            bool startup = (source ?? "").StartsWith("Autostart");
+            // Själva autostartmappen ligger i användarprofilen; bedöm genvägens mål.
+            string loc = startup && target == cmd ? "" : target;
+            string tunnel = TunnelIndicator(target, eff);
+            if (!isAi && HasModelIndicator(all)) isAi = true;
+            bool host = IsScriptHost(target);
+            bool script = IsScriptFile(target);
+            bool strong = legacySuspicious || (host && StrongRx.IsMatch(args));
+            bool temp = InTemp(loc) || ((host || script) && InTemp(args));
+            bool user = InUserWritable(loc) || ((host || script) && InUserWritable(args));
+            bool exists = SafeExists(target);
+            bool bin = IsBinary(target);
+            string sig = null;
+            bool checkSig = bin && (isNew || temp);
+            if (checkSig && signer != null) sig = signer(target);
+            bool unsigned = checkSig && sig == null && exists;
+
+            int risk;
+            if (isNew)
+            {
+                risk = 45; why.Add("Ny sedan baslinjen");
+                if (temp) { risk += 20; why.Add("Körs från tillfällig eller delad mapp"); }
+                else if (user) { risk += 10; why.Add("Körs från användarskrivbar mapp"); }
+                if (host) { risk += 15; why.Add("Startas via skriptvärd (" + FileNameOf(target) + ")"); }
+                else if (script) { risk += 15; why.Add("Skriptfil (" + ExtOf(target) + ")"); }
+                if (unsigned) { risk += 15; why.Add("Osignerad binär"); }
+                else if (bin && !exists && sig == null && target.IndexOf('\\') >= 0) { risk += 5; why.Add("Målfilen saknas"); }
+                if (isAi) { risk += 20; why.Add("AI- eller modellindikator"); }
+                if (tunnel != null) { risk += 35; why.Add("Tunnelindikator: " + tunnel); }
+                if (strong) { risk += 30; why.Add("Misstänkt kommando"); }
+            }
+            else
+            {
+                risk = 15;
+                if (isAi) { risk += 30; why.Add("AI- eller modellindikator"); }
+                if (legacySuspicious) { risk += 50; why.Add("Misstänkt kommando"); }
+                else if (strong) { risk += 30; why.Add("Misstänkt kommando"); }
+                if (tunnel != null) { risk += 40; why.Add("Tunnelindikator: " + tunnel); }
+                if (temp && (host || script || unsigned)) { risk += 30; why.Add("Skript eller osignerad fil i tillfällig mapp"); }
+            }
+            reason = string.Join(" · ", why.ToArray());
+            return Math.Min(100, risk);
+        }
+
+        // ---------- Legitima Windows-tjänster med "mcp" i namnet ----------
+
+        /// <summary>
+        /// Windows egen McpManagementService (Universal Print) har inget med Model Context Protocol att göra.
+        /// Undantaget kräver rätt namn, exakt systemsökväg för både värd och tjänst-DLL samt verifierad Microsoft-signatur.
+        /// </summary>
+        public static bool IsLegitWindowsMcpService(string name, string imagePath, string serviceDll, string systemDir, Func<string, string> signer)
+        {
+            if (!string.Equals(name, "McpManagementService", StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(systemDir) || signer == null) return false;
+            string args;
+            string host = ExtractTarget(imagePath, out args);
+            string sys = systemDir.TrimEnd('\\');
+            string expHost = sys + @"\svchost.exe", expDll = sys + @"\McpManagementService.dll";
+            if (!string.Equals(host, expHost, StringComparison.OrdinalIgnoreCase)) return false;
+            if (!Regex.IsMatch(args, @"^-k\s+McpManagementServiceGroup(?:\s+-p)?$", O)) return false;
+            string dll = NormalizeTarget(serviceDll);
+            if (!string.Equals(dll, expDll, StringComparison.OrdinalIgnoreCase)) return false;
+            return CatalogVerifier.IsMicrosoftSigner(signer(expHost)) && CatalogVerifier.IsMicrosoftSigner(signer(expDll));
+        }
+    }
+}

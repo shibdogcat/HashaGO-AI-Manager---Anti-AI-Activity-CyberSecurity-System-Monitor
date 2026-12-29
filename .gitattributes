@@ -1,0 +1,5 @@
+# Bevara filernas byte exakt, så att kontrollsummor inte ändras av radslut.
+* -text
+*.ico binary
+*.jpg binary
+*.png binary

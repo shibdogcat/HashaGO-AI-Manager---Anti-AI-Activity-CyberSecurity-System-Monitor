@@ -1,0 +1,44 @@
+name: Felrapport / Bug report
+description: Något fungerar inte som det ska. / Something is broken.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Ta bort användarnamn, datornamn och IP-adresser ur loggar och bilder. / Remove usernames, hostnames and IP addresses first."
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: 3.1.1
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows-version
+      placeholder: Windows 11 24H2
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Körläge / Run mode
+      options:
+        - Standardanvändare / Standard user
+        - Administratör / Administrator
+        - Härdad drift / Hardened install
+        - Vet inte / Not sure
+  - type: textarea
+    id: what
+    attributes:
+      label: Vad hände? / What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Så återskapas felet / Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Förväntat beteende / Expected behaviour

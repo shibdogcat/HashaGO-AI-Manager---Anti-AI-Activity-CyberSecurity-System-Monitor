@@ -1,0 +1,47 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Hämta källkod / Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Kompilera med csc och kör självtester / Compile and self-test
+        run: |
+          & .\build.ps1 -RunTests
+          exit $LASTEXITCODE
+
+      - name: Ladda upp paket / Upload package
+        uses: actions/upload-artifact@v7
+        with:
+          name: hashago-ai-manager
+          path: |
+            release/*.zip
+            release/*.zip.sha256
+            release/package/CHECKSUMS.sha256
+          if-no-files-found: error
+
+      - name: Ladda upp testlogg / Upload test log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: selftest-log
+          path: release/selftest.*.txt
+          if-no-files-found: ignore

@@ -1,0 +1,22 @@
+name: Förslag / Feature request
+description: Föreslå en förbättring. / Suggest an improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Vilket problem löser det? / What problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Förslag / Proposal
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Hjälp / Help
+      options:
+        - label: Jag kan hjälpa till att bygga det. / I can help build this.

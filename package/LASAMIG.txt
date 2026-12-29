@@ -1,0 +1,102 @@
+HASHAGO-AI MANAGER v3.1.1 — INSTALLATIONSPAKET
+Utvecklad för myndighets- och företagsmiljöer
+Lokal övervakning och blockering av AI. Produkten är inte säkerhetscertifierad.
+================================================================================
+
+INSTALLATION / UPPGRADERING:
+1. Packa upp zip-filen till valfri mapp.
+2. Högerklicka på install.ps1 och välj "Kör med PowerShell" (eller kör i terminal):
+     powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+3. Programmet installeras till:
+     %LOCALAPPDATA%\HashaGO-AI Manager\
+   Befintliga regler (overrides.json), signaturer (signatures.toml), MCP-pins
+   (mcp-pins.json), karantän och SIEM-loggar bevaras automatiskt vid uppgradering.
+
+HÄRDAD DRIFT (VALFRITT, KRÄVER ADMINISTRATÖR):
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\install-hardened-service.ps1
+   Kopierar programmet till %ProgramFiles%\HashaGO-AI Manager och schemalägger
+   upphöjd start vid inloggning därifrån. Ta bort med -RemoveHardening.
+   Kör skriptet igen efter en uppgradering.
+
+AVINSTALLATION:
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1
+
+VERIFIERING (CHECKSUMMOR):
+   Kontrollera filintegriteten mot CHECKSUMS.sha256 innan driftsättning.
+   Du kan även köra 131 inbyggda säkerhetstester direkt:
+     hashago-ai-manager.exe --self-test
+
+NYTT I v3.1.1:
+- Baslinje: En äldre baseline.json migreras till baseline-v2.json utan att originalet ändras. Saknas baslinje skapas en automatiskt vid första fullskanningen. Nya Run-nycklar, autostartfiler och tjänster flaggas oavsett namn.
+- Autostartbedömning: Nya autostartposter får minst 45 poäng och vägs på beteende: plats, skriptvärd, signatur, modell- och tunnelindikatorer. Kolumnen Bedömning visar skälen.
+- Katalogsignaturer: Windows-komponenter som är signerade via en säkerhetskatalog visas nu som signerade.
+- Tunnelregler: Nya beteenderegler SIGMA-TUN-001 och SIGMA-TUN-002, fler kända tunnelverktyg och 52 loggregler (sex nya för tunnlar, T1572/T1090). Körda tunnelverktyg syns i SIEM som HG-6001 även utan Sysmon.
+- Filintegritet kopplad: Filändringar blir larm HG-5001 till HG-5006. Allvarliga ändringar loggas som THREAT_FIM, räknas i Högrisk och går till motåtgärderna. Körbara autostartfiler föreslås för karantän, i testläge som standard. Antalet åtgärder i testläge visas.
+- Färre falsklarm: Windows egen McpManagementService undantas när sökväg och Microsoft-signatur stämmer. HG-3001 bortser från ett känt ofarligt uttryck för miljövariabler. Programmets egna skrivningar och verifierade uppgraderingar loggas som information.
+- Listredigerare: Ignoreringslistan för filintegritet och skyddslistan för motåtgärder kan redigeras under SIEM & Efterlevnad, Inställningar.
+- Självtester: 131 inbyggda självtester (#114–#131 nya).
+
+NYTT I v3.1.0:
+- Hotloggning: Upptäckta hot skrivs automatiskt till den hash-kedjade loggen och SIEM-strömmen, en gång per fynd, och ger en samlad notis. Redan kända fynd sparas i sju dagar och upprepas inte vid omstart. Skanningsfel loggas också.
+- Signaturer och processer: Äldre nycklar i signatures.toml läses. Python, node och PowerShell räknas bara som AI när kommandoraden tyder på det. AI-kommandon i skal klassas som AI-skript.
+- Tunnlar: Tunnelverktyg och omvända SSH-tunnlar (ssh -R) i kommandorader upptäcks och ger larm.
+- Säkrare låsning: Endast bekräftade AI-processer utan fönster kan avslutas. Hjälpprocesser har fungerande tidsgräns och indata till brandvägg och hosts valideras.
+- Modellskanner: Hämtade filer skannas först och varje mapp har en egen gräns. En oläsbar fil stoppar inte skanningen. Fler farliga pickle-importer och format täcks, och falsklarmet för namespace( i GGUF är borta.
+- MCP och persistens: Stöd för .claude.json, tåligare tolkning av kommandon, rättad baslinje för PowerShell-profiler och tidsgräns för schtasks.
+- Skanning: Djupskanningen körs regelbundet enligt slow_every. En manuell skanning köas i stället för att hoppas över, och ett fel i ett steg stoppar inte resten.
+- Admin-PIN för kritiska åtgärder: Upplåsning, regler, inställningar, karantän, kluster, SIEM och avslut kräver Admin-PIN eller tvåmanslås när det är påslaget, med spärr mot gissning. PIN-skyddet sparas separat och gäller även om inställningsfilen skadas eller raderas. Skadade regel- och inställningsfiler skrivs inte över.
+- Kluster: Signaturen täcker alla fält i meddelandet och svaga hemligheter avvisas. Klusternyckeln är dold och visas bara efter PIN. Agentens nod-ID är beständigt.
+- Härdad drift: install-hardened-service.ps1 använder språkoberoende SID:er, fungerar på svensk Windows och schemalägger upphöjd start endast från %ProgramFiles%.
+- Ny flik SIEM & Efterlevnad: Nya övervakningsmoduler, funktionellt inspirerade av Wazuh men med egen HashaGO-implementation. Ingen kod eller regelfil från Wazuh ingår. Översikten har klickbara rutor som öppnar respektive lista.
+- Filintegritet: SHA-256-baslinje för hosts, autostart, PowerShell-profiler, HashaGO:s egna filer och valfria mappar, med realtidsbevakning och schemalagd skanning.
+- Konfigurationsgranskning: 34 skrivskyddade kontroller av Windows-inställningar med poäng, motivering och åtgärdsförslag.
+- Inventering och sårbarheter: Inventering av program, tjänster, portar och konton med larm vid ändringar. Lokal sårbarhetskontroll med ett startflöde på 20 CVE:er och import av CISA:s KEV-katalog.
+- Loggregler: 46 regler för Windows händelselogg med nivå 0–15, korrelation och stöd för egna regler. Allvarliga larm skrivs även som hot.
+- Automatiska motåtgärder: Notis, IP-blockering, pausad process, karantän och total AI-låsning. Testläge är påslaget som standard, och aktiva åtgärder kan återställas.
+- Efterlevnad och MITRE: Fynd grupperas per MITRE ATT&CK- och ATLAS-taktik och teknik samt per regelverk (CIS Controls v8, NIST 800-53, ISO 27001, NIS2, GDPR). Rapporten kan exporteras som HTML eller CSV. Kopplingarna är vägledande.
+- Taggar och texter: MITRE ATLAS-taggarna följer 2026.12 och OWASP LLM följer 2026 års numrering. Produktbeskrivningen är nu: Utvecklad för myndighets- och företagsmiljöer.
+- Självtester: 113 inbyggda självtester (#63–#113 nya).
+
+NYTT I v3.0.1:
+- Grok Bot upptäcks nu som extern AI: External AI-lampan lyser GRÖNT (AKTIV) när Grok Bot
+  körs och RÖTT (BLOCKERAD) vid "Blockera all AI".
+- Anti-spoofing: självskydd kräver verifierad sökväg (C:\Windows\ för Windows
+  kärnprocesser, programmappen för HashaGO) — omdöpta AI-processer i Temp/AppData upptäcks.
+- powershell/pwsh/cmd är inte längre självskyddade; AI-kommandon via skal upptäcks.
+- Grok Bot fryses aldrig vid låsning (nätverksisoleras). 62 självtester.
+
+NYTT I v3.0.0:
+- Systemmonitorn (hashagosysmon) är nu helt inbyggd i HashaGO-AI Manager — ett enda
+  program i stället för två separata, med alla mätare (CPU, GPU, RAM, VRAM, Net,
+  Kamera, Mikrofon, Wi-Fi, Ethernet, Bluetooth, Internal AI, External AI).
+- AI-lamporna (Internal AI & External AI) är direktkopplade till Total AI-låsning
+  och lyser omedelbart RÖTT (BLOCKERAD) när "Blockera all AI" är aktiv.
+- install.ps1 städar bort gammal fristående hashagosysmon.exe och dess gamla
+  Autostart-genväg samt lägger in ren Autostart för HashaGO-AI Manager.
+
+NYTT I v2.1.1:
+- "Blockera all AI" fryser aldrig fönsterprogram (Copilot m.fl.) — de nätverksisoleras
+  i stället, och låsningen körs i bakgrunden utan att datorn hackar.
+- Statusrutorna på Översikt (Poster, Trovärdiga, Okända, Osäkra, Högrisk, Fjärr/Tunnel)
+  går att klicka på och öppnar exakt den lista de räknar.
+- Endast en instans kan köras samtidigt.
+
+NYTT I v2.1.0:
+- Statisk AI-modellskanner (Pickle/PyTorch opkoder, GGUF CVE-2024-34359,
+  Safetensors, ONNX, Keras Lambda) + säker 1-klicks Karantän.
+- Lokal MCP- & agentgranskare (dold Unicode, prompt-injektion) + SHA-256
+  Rug-Pull-pinning (mcp-pins.json).
+- Krypterad DNS-tålig blockering (DoT port 853, valfri DoH-IP-spärr,
+  programregler och upplösta AI-domän-IP).
+- IPv4 + IPv6 TCP/UDP, LAN-exponering (0.0.0.0 / ::) & omvända tunnlar.
+- Sigma-beteenderegler (AI->PowerShell, -enc, omdöpta systembinärer).
+- Djup persistens (Run, Schemalagt, Tjänster, WMI, PowerShell) +
+  webbläsartillägg i ALLA Chrome/Edge/Brave-profiler.
+- Export för andra enheter (Android RethinkDNS/NetGuard, AdGuard Home,
+  Pi-hole, dnsmasq, Unbound, RPZ, Technitium, Linux nftables, Windows -Undo).
+- MITRE ATLAS & OWASP-taggar + 'Verifiera programintegritet' (SHA-256).
+
+OM DRIFT OCH SÄKERHET:
+- 0% telemetri, 100% lokal drift på Windows 10/11 (x64).
+- 'Blockera all AI' blockerar tillfälligt ALL AI — inklusive vitlistad AI —
+  och återställer sparade regler automatiskt när låsningen avslutas.

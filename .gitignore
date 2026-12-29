@@ -1,0 +1,39 @@
+# Byggresultat
+/release/
+bin/
+obj/
+*.exe
+*.dll
+*.pdb
+*.zip
+*.sha256
+selftest.*.txt
+
+# Utvecklingsmiljö
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Lokala programdata (kan innehålla personuppgifter och hemligheter)
+logs/
+quarantine/
+siem/
+overrides.json
+settings.v2.json
+pin.json
+signatures.toml
+mcp-pins.json
+baseline.json
+baseline-v2.json
+cluster-node-id.txt
+sysmon-hud.ini
+threat-seen.json
+upgrade-marker.json
+*.jsonl
+*.log
+.env
