@@ -9,7 +9,7 @@ using System.Net;
 
 namespace HashaGoAiManager
 {
-    /// <summary>Enhetligt fynd från valfri modul.</summary>
+    /// <summary>Unified finding from any module.</summary>
     public class ComplianceFinding
     {
         public string Source = "", Title = "", Target = "", Details = "", TimeUtc = "";
@@ -49,12 +49,12 @@ namespace HashaGoAiManager
         public int MinLevel = 4;
     }
 
-    /// <summary>Sammanställer fynd per MITRE ATT&amp;CK/ATLAS och per regelverk.</summary>
+    /// <summary>Summarizes findings per MITRE ATT&amp;CK/ATLAS and per framework.</summary>
     public static class ComplianceDashboard
     {
         private static readonly Dictionary<string, string> TacticNames = new Dictionary<string, string>();
         private static readonly Dictionary<string, string[]> Techs = new Dictionary<string, string[]>();
-        // Äldre ATT&CK-id som ersatts i senare versioner.
+        // Older ATT&CK-id replaced in later versions.
         private static readonly Dictionary<string, string> Alias = new Dictionary<string, string> { { "T1070.001", "T1685.005" }, { "T1562", "T1685" }, { "T1562.001", "T1685" }, { "T1562.002", "T1685.001" }, { "T1562.004", "T1686" }, { "T1562.006", "T1685" }, { "T1562.010", "T1689" } };
         private static readonly Regex MitreRx = new Regex(@"(?<![\w.])(AML\.T\d{4}|T1\d{3})(\.\d{3})?(?![\d])");
 
@@ -101,7 +101,7 @@ namespace HashaGoAiManager
         public static string TacticName(string id) { string n; return TacticNames.TryGetValue(id, out n) ? n : id; }
         private static string Fw(string id) { return id.StartsWith("AML.") ? "MITRE ATLAS" : "MITRE ATT&CK"; }
 
-        // Standardkopplingar per källa.
+        // Default mappings per source.
         private static ComplianceMapping MapFor(string src)
         {
             switch (src)

@@ -123,7 +123,7 @@ namespace HashaGoAiManager
                 finally { Marshal.FreeHGlobal(pFile); }
             }
             catch { }
-            // v3.1.1: Windows-komponenter är oftast signerade via en säkerhetskatalog.
+            // v3.1.1: Windows components are usually signed through a security catalog.
             return CatalogVerifier.Verify(filePath, out publisher);
         }
     }
@@ -142,7 +142,7 @@ namespace HashaGoAiManager
         private readonly PolicyEngine _policy;
         private readonly ConcurrentDictionary<string, FileSigCacheEntry> _fileCache = new ConcurrentDictionary<string, FileSigCacheEntry>(StringComparer.OrdinalIgnoreCase);
         public SuspendedPidSet SuspendedPids { get; private set; }
-        /// <summary>Alla processer från senaste skanningen (för beteenderegler).</summary>
+        /// <summary>All processes from the latest scan (for behavioral rules).</summary>
         public List<ProcessFinding> AllProcesses { get; private set; }
         public string LastError { get; private set; }
 
@@ -201,7 +201,7 @@ namespace HashaGoAiManager
                     string parentName;
                     nameByPid.TryGetValue(parentPid, out parentName);
                     parentName = parentName ?? "";
-                    // Egna hjälpprocesser (brandvägg, schtasks) som startats av en verifierad HashaGO-instans.
+                    // Own helper processes (firewall, schtasks) started by a verified HashaGO instance.
                     if (!selfProt && selfPids.Contains(parentPid) && IsOwnHelper(procName, exePath, cmdLine)) selfProt = true;
 
                     var pf = Classify(pid, exeName, exePath, cmdLine, parentPid, parentName, selfProt);
@@ -217,7 +217,7 @@ namespace HashaGoAiManager
                         all.Add(new ProcessFinding { Id = "proc:" + exeName.ToLowerInvariant(), Pid = pid, ParentPid = parentPid, ParentName = parentName, Name = exeName, ExePath = exePath, CommandLine = cmdLine, IsSelfProtected = selfProt, Category = "", RiskLevel = "low", Verdict = "unknown", Reason = "" });
                     }
                 }
-                catch (InvalidOperationException) { } // processen hann avslutas
+                catch (InvalidOperationException) { } // the process had exited
                 catch (Exception ex) { LastError = ex.Message; }
                 finally { p.Dispose(); }
             }
@@ -234,7 +234,7 @@ namespace HashaGoAiManager
             return n != "powershell" || string.IsNullOrEmpty(cmdLine) || LockdownEnforcer.IsOwnFirewallCommand(cmdLine);
         }
 
-        /// <summary>Klassar en process. Returnerar null om den saknar intresse.</summary>
+        /// <summary>Classifies a process. Returns null if it is of no interest.</summary>
         public ProcessFinding Classify(int pid, string exeName, string exePath, string cmdLine, int parentPid, string parentName, bool selfProt)
         {
             exePath = exePath ?? ""; cmdLine = cmdLine ?? ""; parentName = parentName ?? "";
@@ -256,7 +256,7 @@ namespace HashaGoAiManager
             if (sig == null && !isScript && !hasOverride && tunnel == null && !spoofed) return null;
 
             bool confirmedAi = !selfProt && (sigAi || isScript);
-            // En sparad regel gör inte en generisk tolk till AI.
+            // A saved rule does not turn a generic interpreter into AI.
             bool isAi = confirmedAi || (hasOverride && !selfProt && !generic);
             bool isRemote = tunnel != null || (sig != null && sig.IsRemoteAccess);
             string cat = isScript ? "ai_script" : (sig != null ? sig.Category : (tunnel != null ? "tunnel" : (spoofed ? "spoofing" : "overridden")));

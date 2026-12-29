@@ -88,7 +88,7 @@ namespace HashaGoAiManager
             return set;
         }
 
-        /// <summary>Översätter en nyckel i den äldre baseline.json till nuvarande format. Null om nyckeln inte gäller autostart.</summary>
+        /// <summary>Translates a key in the older baseline.json to the current format. Null if the key does not apply to autostart.</summary>
         public static string MapLegacyKey(string key, out string source)
         {
             source = null;
@@ -106,7 +106,7 @@ namespace HashaGoAiManager
             return null;
         }
 
-        /// <summary>Läser den äldre baseline.json utan att ändra den. Källor som saknas där fylls med nuläget.</summary>
+        /// <summary>Reads the older baseline.json without changing it. Sources missing there are filled with the current state.</summary>
         public static BaselineSnapshot MigrateLegacy(string json)
         {
             var root = SiemUtil.Json().DeserializeObject(json) as Dictionary<string, object>;
@@ -139,8 +139,8 @@ namespace HashaGoAiManager
         }
 
         /// <summary>
-        /// v3.1.1: skannar autostart och ser till att det alltid finns en giltig baslinje.
-        /// Äldre format migreras; saknas baslinje skapas en automatiskt vid första skanningen.
+        /// v3.1.1: scans autostart and ensures that there is always a valid baseline.
+        /// Older formats are migrated; a missing baseline is created automatically on the first scan.
         /// </summary>
         public List<PersistenceItem> ScanWithBaseline(PersistenceAuditor auditor, AuditLog audit, string ownExe)
         {
@@ -152,7 +152,7 @@ namespace HashaGoAiManager
                 {
                     if (b != null && b.PersistenceIds.Count > 0)
                     {
-                        // v3.1.0 sparade bara ett urval av tjänsterna.
+                        // v3.1.0 saved only one selection of services.
                         b.PersistenceIds = b.PersistenceIds.Select(k => { int i = k.IndexOf("::"); return i > 0 && k.Substring(0, i) == PersistenceAuditor.ServiceSource.ToLowerInvariant() ? PersistenceAuditor.BaselineKey(PersistenceAuditor.ServiceSource, k.Substring(i + 2)) : k; }).Distinct().ToList();
                         b.PendingSources = new List<string> { PersistenceAuditor.ServiceSource, "Scheduled task" };
                         b.Format = BaselineFormat; b.Origin = "Upgraded from v3.1.0";
@@ -180,7 +180,7 @@ namespace HashaGoAiManager
                     var ids = new HashSet<string>(b.PersistenceIds, StringComparer.OrdinalIgnoreCase);
                     foreach (var s in pending)
                     {
-                        if (auditor.LastFailedSources.Contains(s)) { _probeFailed.Add(s); continue; } // försök igen vid nästa start
+                        if (auditor.LastFailedSources.Contains(s)) { _probeFailed.Add(s); continue; } // try again on next startup
                         foreach (var p in probe) if (p.Source == s) ids.Add(PersistenceAuditor.BaselineKey(p.Source, p.Name));
                         string prefix = s.ToLowerInvariant() + "::";
                         ids.UnionWith(auditor.LastAllServiceKeys.Where(k => k.StartsWith(prefix)));
@@ -216,7 +216,7 @@ namespace HashaGoAiManager
             }
         }
 
-        public const int RemoteAlertThreshold = 30; // varje fjärrprocess får minst 30 poäng
+        public const int RemoteAlertThreshold = 30; // each remote process receives at least 30 points
 
         public void Analyze(ScanReport report, bool totalLockdownActive)
         {

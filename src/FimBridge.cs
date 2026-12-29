@@ -8,7 +8,7 @@ using System.Text.RegularExpressions;
 
 namespace HashaGoAiManager
 {
-    /// <summary>Minns innehållet i de egna filer som den här processen själv har skrivit.</summary>
+    /// <summary>Remembers the contents of the files this process has written itself.</summary>
     public static class OwnWrites
     {
         private static readonly HashSet<string> Names = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -32,18 +32,18 @@ namespace HashaGoAiManager
         }
     }
 
-    /// <summary>Markör som installationsskriptet lämnar vid en uppgradering (siem/upgrade-marker.json).</summary>
+    /// <summary>Marker left by the installation script at an upgrade (siem/upgrade-marker.json).</summary>
     public class UpgradeMarker
     {
         public string Version = "";
         public string CreatedUtc = "";
         public string OldExeSha256 = "";
         public string NewExeSha256 = "";
-        /// <summary>Fullständig sökväg → SHA-256 för filer som installationen skrev.</summary>
+        /// <summary>Full path → SHA-256 for files that the installation wrote.</summary>
         public Dictionary<string, string> Files = new Dictionary<string, string>();
     }
 
-    /// <summary>v3.1.1: kopplar filändringar till larmräknare, hotlogg och motåtgärder.</summary>
+    /// <summary>v3.1.1: connects file changes to alarm counters, threat log and counteractions.</summary>
     public static class FimBridge
     {
         public const string Channel = "File integrity";
@@ -80,10 +80,10 @@ namespace HashaGoAiManager
             return a;
         }
 
-        /// <summary>Karantän föreslås bara för filtyper som kan starta kod.</summary>
+        /// <summary>The quarantine is only proposed for file types that can start code.</summary>
         public static bool IsRunnable(string path) { return Runnable.IsMatch(path ?? ""); }
 
-        /// <summary>Senaste allvarliga ändring per fil. En fil som lades till och sedan togs bort räknas inte.</summary>
+        /// <summary>Last serious change per file. A file that was added and then removed does not count.</summary>
         public static List<RuleAlert> Active(IEnumerable<FimEvent> events, DateTime nowUtc)
         {
             var map = new Dictionary<string, FimEvent>(StringComparer.OrdinalIgnoreCase);
@@ -100,8 +100,8 @@ namespace HashaGoAiManager
         }
 
         /// <summary>
-        /// Avgör vilka ändringar som hör till en uppgradering. Kräver en färsk markör där den gamla hashen
-        /// stämmer med baslinjen och den nya med både den körande programfilen och app.sha256.
+        /// Decides which changes belong to an upgrade. Requires a fresh marker where the old hash
+        /// matches the baseline and the new one matches both the running program file and app.sha256.
         /// </summary>
         public static List<FimEvent> MatchUpgrade(UpgradeMarker m, List<FimEvent> events, string installDir, string runningExe, string runningVersion, string previousVersion, DateTime nowUtc)
         {

@@ -15,7 +15,7 @@ namespace HashaGoAiManager
     public enum ResponseAction { Notify, BlockIp, SuspendProcess, KillProcess, QuarantineFile, TotalLockdown }
     public enum ResponseStatus { DryRun, Executed, Refused, Failed, Reverted, Expired }
 
-    /// <summary>Kopplar larm till en åtgärd. Tom RuleIds/Groups betyder alla.</summary>
+    /// <summary>Maps alerts to an action. Empty RuleIds/Groups means all.</summary>
     public class ResponseBinding
     {
         public string Name = "";
@@ -24,16 +24,16 @@ namespace HashaGoAiManager
         public List<string> RuleIds = new List<string>();
         public List<string> Groups = new List<string>();
         public ResponseAction Action = ResponseAction.Notify;
-        /// <summary>Sekunder tills åtgärden återställs automatiskt. 0 = manuellt (gäller inte IP-blockering).</summary>
+        /// <summary>Seconds until the action is automatically restored. 0 = manually (does not apply to IP blocking).</summary>
         public int TimeoutSeconds = 600;
     }
 
     public class ActiveResponseConfig
     {
         public bool Enabled = true;
-        /// <summary>Testläge: loggar vad som skulle ha gjorts utan att ändra något. Påslaget som standard.</summary>
+        /// <summary>Dry run: logs what would have been done without changing anything. On by default.</summary>
         public bool DryRun = true;
-        /// <summary>Att avsluta en process går inte att ångra och kräver uttryckligt godkännande.</summary>
+        /// <summary>Ending a process cannot be undone and requires explicit approval.</summary>
         public bool AllowKill = false;
         public int MaxActionsPerHour = 10;
         public int MaxAlertAgeSeconds = 600;
@@ -42,10 +42,10 @@ namespace HashaGoAiManager
         public List<string> AllowlistProcesses = new List<string>();
         public List<string> AllowlistPaths = new List<string>();
         public List<ResponseBinding> Bindings = new List<ResponseBinding>();
-        /// <summary>Sant när kopplingen till filintegriteten har lagts in en gång.</summary>
+        /// <summary>True when the connection to file integrity has been added once.</summary>
         public bool FimLinked;
 
-        /// <summary>Uppgraderar sparade inställningar från v3.1.0.</summary>
+        /// <summary>Upgrades saved settings from v3.1.0.</summary>
         public void LinkFim()
         {
             if (FimLinked) return;
@@ -84,7 +84,7 @@ namespace HashaGoAiManager
 
     public class ResponseTargetProcess { public int Pid; public string Name = "", Path = ""; public long StartTicks; public bool HasWindow; }
 
-    /// <summary>Utför själva åtgärderna. Utbytbar i tester.</summary>
+    /// <summary>Performs the actions themselves. Replaceable in tests.</summary>
     public interface IResponseExecutor
     {
         bool BlockIp(string ruleName, string ip, out string error);
@@ -158,7 +158,7 @@ namespace HashaGoAiManager
         public bool Restore(string id) { return _q.RestoreQuarantinedFile(id, _audit); }
     }
 
-    /// <summary>Automatiska motåtgärder med testläge, skyddslista och automatisk återställning.</summary>
+    /// <summary>Automatic countermeasures with dry run, safety list and automatic rollback.</summary>
     public class ActiveResponse
     {
         public const string FwPrefix = "HashaGO-AR-";
@@ -173,12 +173,12 @@ namespace HashaGoAiManager
 
         public ActiveResponseConfig Config;
         public Func<DateTime> Clock = () => DateTime.UtcNow;
-        /// <summary>Kopplas av gränssnittet. Returnerar true vid lyckat utfall.</summary>
+        /// <summary>Wired up by the UI. Returns true on success.</summary>
         public Func<RuleAlert, bool> ActivateLockdown;
         public Func<bool> DeactivateLockdown;
         public Func<bool> IsLockdownActive;
         public Action<RuleAlert> Notify;
-        /// <summary>Valfri uppslagning av ProcessGuard-klassning, krävs för att få avsluta en process.</summary>
+        /// <summary>Optional lookup of the ProcessGuard classification; required before a process may be terminated.</summary>
         public Func<int, ProcessFinding> FindProcess;
 
         public ActiveResponse(string statePath, string dataDir, ActiveResponseConfig config, IResponseExecutor exec, AuditLog audit, SignatureDb sigs)
@@ -217,14 +217,14 @@ namespace HashaGoAiManager
             return a;
         }
 
-        /// <summary>Lägger till en adress som aldrig får blockeras.</summary>
+        /// <summary>Adds an address that must never be blocked.</summary>
         public void ProtectIp(string ip, string reason)
         {
             var a = ParseIp(ip);
             if (a != null) lock (_lock) _protected[a.ToString()] = reason;
         }
 
-        /// <summary>Skyddar en värd (IP eller namn). Namnuppslag kan ta tid; anropa utanför UI-tråden.</summary>
+        /// <summary>Protects a host (IP or name). Name resolution can take time; call off the UI thread.</summary>
         public void ProtectHost(string host, string reason)
         {
             if (string.IsNullOrWhiteSpace(host)) return;
@@ -233,7 +233,7 @@ namespace HashaGoAiManager
             catch (Exception ex) { SiemUtil.Log(_audit, "response", "AR_PROTECT_ERROR", host, ex.Message); }
         }
 
-        /// <summary>Läser in gateway, DNS-servrar och egna adresser.</summary>
+        /// <summary>Reloads gateway, DNS servers and custom addresses.</summary>
         public void LoadNetworkProtection()
         {
             try
@@ -263,7 +263,7 @@ namespace HashaGoAiManager
             return true;
         }
 
-        /// <summary>Returnerar orsaken till att adressen inte får blockeras, annars null.</summary>
+        /// <summary>Returns the reason the address must not be blocked, otherwise null.</summary>
         public string CheckIp(string ip)
         {
             var a = ParseIp(ip);
@@ -314,7 +314,7 @@ namespace HashaGoAiManager
             return null;
         }
 
-        // ---------- Utförande ----------
+        // ---------- Execution ----------
 
         public static string ActionName(ResponseAction a)
         {
@@ -424,7 +424,7 @@ namespace HashaGoAiManager
                 {
                     case ResponseAction.BlockIp:
                         r.Handle = FwPrefix + r.Id;
-                        // Spara före blockering så att regeln kan städas bort även efter en krasch.
+                        // Save before blocking so that the rule can be cleaned away even after a crash.
                         SetStatus(r, ResponseStatus.Executed, "In progress");
                         lock (_lock) { _records.Add(r); Persist(); }
                         ok = _exec.BlockIp(r.Handle, r.Target, out err);
@@ -461,7 +461,7 @@ namespace HashaGoAiManager
 
         private void Persist() { try { SiemUtil.Save(_statePath, _records); } catch (Exception ex) { SiemUtil.Log(_audit, "response", "AR_STATE_ERROR", _statePath, ex.Message); } }
 
-        /// <summary>Ångrar en aktiv åtgärd.</summary>
+        /// <summary>Undoes an active action.</summary>
         public bool Revert(string id) { return Undo(id, ResponseStatus.Reverted); }
 
         private bool Undo(string id, ResponseStatus end)
@@ -496,14 +496,14 @@ namespace HashaGoAiManager
             return true;
         }
 
-        /// <summary>Återställer åtgärder vars tidsgräns passerat.</summary>
+        /// <summary>Restores actions whose time limit has passed.</summary>
         public int ExpireDue()
         {
             var now = Clock();
             return GetActive().Where(r => !string.IsNullOrEmpty(r.ExpiresUtc) && SiemUtil.ParseIso(r.ExpiresUtc) <= now).Count(r => Undo(r.Id, ResponseStatus.Expired));
         }
 
-        /// <summary>Låsningen avslutades på annat sätt: en gammal åtgärd får inte senare låsa upp en ny, manuell låsning.</summary>
+        /// <summary>Lockdown ended another way: an old action must not later unlock a new, manual lockdown.</summary>
         public void MarkLockdownEnded()
         {
             foreach (var r in GetActive().Where(x => x.Action == ResponseAction.TotalLockdown))

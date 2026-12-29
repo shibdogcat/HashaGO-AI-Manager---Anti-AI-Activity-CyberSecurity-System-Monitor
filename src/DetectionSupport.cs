@@ -10,7 +10,7 @@ using System.Threading;
 
 namespace HashaGoAiManager
 {
-    /// <summary>Känner igen tunnelverktyg i kommandorader.</summary>
+    /// <summary>Recognize tunnel tools in command lines.</summary>
     public static class TunnelDetector
     {
         private const string B = @"(?:^|[\s\\/""'&;(])";
@@ -35,7 +35,7 @@ namespace HashaGoAiManager
             R("ligolo", B + @"ligolo(?:-ng)?(?:-agent)?" + E + @"\s+-connect")
         };
 
-        // ssh -R är skiftlägeskänsligt (-r är något annat).
+        // ssh -R is case sensitive (-r is something else).
         private static readonly Regex SshReverse = new Regex(
             B + @"(?i:ssh|autossh|plink)" + @"(?i:\.exe)?[""']?\s+(?:[^\r\n;|]*?\s)?(?:-[46AaCfGgKkMNnqsTtVvXxYy]*R(?:\s|\d|\[|localhost|\*)|-o\s*[""']?(?i:RemoteForward))",
             RegexOptions.CultureInvariant);
@@ -44,7 +44,7 @@ namespace HashaGoAiManager
 
         public static bool IsSshReverse(string cmdLine) { return !string.IsNullOrEmpty(cmdLine) && SshReverse.IsMatch(cmdLine); }
 
-        /// <summary>Returnerar tunnelverktygets namn eller null.</summary>
+        /// <summary>Returns the tunnel tool's name or null.</summary>
         public static string Detect(string cmdLine)
         {
             if (string.IsNullOrWhiteSpace(cmdLine)) return null;
@@ -65,7 +65,7 @@ namespace HashaGoAiManager
         private static readonly Regex VersionedBinary = new Regex(@"^(ngrok|cloudflared|frpc|frps|chisel|rathole|ligolo)[-_](?:v?\d|windows|win|amd64|x64|stable)", O);
         private static readonly Regex PortProxy = new Regex(B + @"netsh" + E + @"\s+int\w*\s+portproxy\s+(?:add|set)\b", O);
 
-        /// <summary>v3.1.1: känner igen kända tunnelbinärer på filnamnet, även med versions- eller plattformssuffix.</summary>
+        /// <summary>v3.1.1: recognizes known tunnel binaries on the file name, even with version or platform suffix.</summary>
         public static string DetectBinary(string exeName)
         {
             string n = SuspendSafety.NormalizeName(exeName);
@@ -78,7 +78,7 @@ namespace HashaGoAiManager
             return k == "ligolo" ? "ligolo" : Binaries[k];
         }
 
-        /// <summary>Omvänd SSH-tunnel eller portvidarebefordran via netsh.</summary>
+        /// <summary>Reverse SSH tunnel or port forwarding via netsh.</summary>
         public static string DetectProxy(string exeName, string cmdLine)
         {
             if (string.IsNullOrWhiteSpace(cmdLine)) return null;
@@ -107,7 +107,7 @@ namespace HashaGoAiManager
         public bool TimedOut;
     }
 
-    /// <summary>Kör hjälpprocesser utan dödläge: stdout och stderr läses asynkront.</summary>
+    /// <summary>Runs helper processes without deadlock: stdout and stderr are read asynchronously.</summary>
     public static class SafeProcess
     {
         private static readonly HashSet<Process> Running = new HashSet<Process>();
@@ -167,7 +167,7 @@ namespace HashaGoAiManager
         }
     }
 
-    /// <summary>Tidsgräns som garanterar att en hjälpprocess avslutas.</summary>
+    /// <summary>Timeout ensuring that a helper process is terminated.</summary>
     public static class Watchdog
     {
         public static Timer Start(int timeoutMs, Action onTimeout)
@@ -176,7 +176,7 @@ namespace HashaGoAiManager
         }
     }
 
-    /// <summary>Trådsäker mängd pausade PID:er med starttid som skydd mot PID-återanvändning.</summary>
+    /// <summary>Thread-safe set of suspended PIDs with start time as protection against PID reuse.</summary>
     public class SuspendedPidSet
     {
         private readonly Dictionary<int, long> _map = new Dictionary<int, long>();
@@ -202,7 +202,7 @@ namespace HashaGoAiManager
         public List<int> ToList() { List<int> l; lock (_lock) l = _map.Keys.ToList(); return l.Where(Contains).ToList(); }
     }
 
-    /// <summary>Ser till att en begärd fullskanning köas i stället för att kastas.</summary>
+    /// <summary>Makes sure a requested full scan is queued instead of dropped.</summary>
     public class ScanScheduler
     {
         private readonly object _lock = new object();
@@ -211,7 +211,7 @@ namespace HashaGoAiManager
 
         public bool IsRunning { get { lock (_lock) return _running; } }
 
-        /// <summary>Returnerar false om en skanning redan pågår (fullskanning köas då).</summary>
+        /// <summary>Returns false if a scan is already underway (full scan is queued then).</summary>
         public bool TryBegin(bool wantFull, int slowEvery, out bool doFull)
         {
             lock (_lock)
@@ -227,7 +227,7 @@ namespace HashaGoAiManager
             }
         }
 
-        /// <summary>Avslutar pågående skanning; true om en köad fullskanning väntar.</summary>
+        /// <summary>Ends ongoing scan; true if a queued full scan is waiting.</summary>
         public bool End() { lock (_lock) { _running = false; return _pendingFull; } }
     }
 
@@ -238,7 +238,7 @@ namespace HashaGoAiManager
         public bool Uncertain;
     }
 
-    /// <summary>Skriver nya hotfynd till den hash-kedjade loggen, en gång per fynd.</summary>
+    /// <summary>Writes new threat findings to the hash-chained log, once per find.</summary>
     public class ThreatLogger
     {
         private readonly Dictionary<string, DateTime> _seen = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
@@ -249,8 +249,8 @@ namespace HashaGoAiManager
         private bool _dirty;
         private bool _summaryPending;
 
-        /// <summary>Sparar mängden redan loggade fynd i threat-seen.json i programmappen så att
-        /// befintliga fynd inte loggas/notifieras igen vid varje start.</summary>
+        /// <summary>Saves the set of already logged findings in threat-seen.json in the app folder so that
+        /// existing findings are not logged/notified again at each start.</summary>
         public void EnablePersistence(string baseDir)
         {
             if (string.IsNullOrEmpty(baseDir)) return;
@@ -341,7 +341,7 @@ namespace HashaGoAiManager
 
         private static string Cut(string s) { s = s ?? ""; return s.Length > 300 ? s.Substring(0, 300) + "..." : s; }
 
-        /// <summary>Loggar nya fynd och returnerar dem (för notiser).</summary>
+        /// <summary>Logs new finds and returns them (for notifications).</summary>
         public List<ThreatEvent> LogNew(ScanReport r, AuditLog audit)
         {
             var fresh = new List<ThreatEvent>();
@@ -373,11 +373,11 @@ namespace HashaGoAiManager
                 {
                     if (_seen.ContainsKey(e.Key))
                     {
-                        // Förnya tidsstämpeln högst en gång per dygn (fyndet finns fortfarande kvar).
+                        // Renew the time stamp no more than once a day (the find still exists).
                         if ((now - _seen[e.Key]).TotalHours >= 24) { _seen[e.Key] = now; _dirty = true; }
                         continue;
                     }
-                    if (fresh.Count >= MaxPerCycle) break; // resten tas nästa varv
+                    if (fresh.Count >= MaxPerCycle) break; // the rest is handled next round
                     if (e.Action != null && audit != null) audit.Append("threat", e.Action, e.Target ?? "", e.Details ?? "");
                     _seen[e.Key] = now;
                     _dirty = true;
@@ -388,7 +388,7 @@ namespace HashaGoAiManager
             return fresh;
         }
 
-        /// <summary>Allvarliga SIEM-larm (nivå 10+) skrivs en gång var som hot. Alla larm loggas redan av regelmotorn.</summary>
+        /// <summary>Serious SIEM alarms (level 10+) are written once each as threats. All alarms are already logged by the rule engine.</summary>
         public List<ThreatEvent> LogSiemAlerts(IEnumerable<RuleAlert> alerts, AuditLog audit)
         {
             var fresh = new List<ThreatEvent>();
@@ -438,7 +438,7 @@ namespace HashaGoAiManager
         }
     }
 
-    /// <summary>Central spärr för kritiska åtgärder: Admin-PIN/tvåmanslås och gissningsspärr.</summary>
+    /// <summary>Central gate for critical actions: Admin PIN/four-eyes lock and brute-force lockout.</summary>
     public class AdminGate
     {
         public const string RemoveNetLock = "remove-net-lock", EditRule = "edit-rule", DeleteRule = "delete-rule",
@@ -458,13 +458,13 @@ namespace HashaGoAiManager
 
         public static bool RequiresAuth(AppSettings s, string action)
         {
-            // Okända åtgärder som når spärren skyddas också.
+            // Unknown actions that reach the gate are protected too.
             return s != null && s.AdminPinEnabled;
         }
 
         public int SecondsLocked(DateTime nowUtc) { return nowUtc < _lockedUntil ? (int)Math.Ceiling((_lockedUntil - nowUtc).TotalSeconds) : 0; }
 
-        /// <summary>prompt returnerar [pin1, pin2] eller null vid avbrott.</summary>
+        /// <summary>prompt returns [pin1, pin2] or null on cancel.</summary>
         public bool Authorize(AppSettings s, string action, Func<string[]> prompt, DateTime nowUtc)
         {
             if (!RequiresAuth(s, action)) return true;
@@ -479,7 +479,7 @@ namespace HashaGoAiManager
 
     public static class SafeFile
     {
-        /// <summary>Atomär skrivning via temporär fil och ersättning.</summary>
+        /// <summary>Atomic writing via temporary file and replacement.</summary>
         public static void WriteAtomic(string path, byte[] data, string backupPath)
         {
             OwnWrites.Record(path, data);
@@ -494,7 +494,7 @@ namespace HashaGoAiManager
                     catch (Exception rex)
                     {
                         if (!(rex is IOException) && !(rex is UnauthorizedAccessException)) throw;
-                        // Vissa skyddade filer (t.ex. hosts) tillåter inte File.Replace.
+                        // Some protected files (e.g. hosts) do not allow File.Replace.
                         if (backupPath != null) File.Copy(path, backupPath, true);
                         File.Copy(tmp, path, true);
                     }

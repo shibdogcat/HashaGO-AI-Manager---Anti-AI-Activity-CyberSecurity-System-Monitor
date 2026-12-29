@@ -134,7 +134,7 @@ namespace HashaGoAiManager
             c = new CleanerCategory { Id = "win-temp", Name = "Windows temporary files", Description = "Files older than 24 hours in Windows\\Temp", NeedsAdmin = true };
             c.Targets.Add(T(_windows, "Temp", 24)); l.Add(c);
 
-            c = new CleanerCategory { Id = "browser-cache", Name = "Browser cache", Description = "Cache only. Cookies, passwords and history are never touched" };
+            c = new CleanerCategory { Id = "browser-cache", Name = "Browser cache", Description = "Cache only. Keeps cookies, passwords and history" };
             foreach (var rel in new[] { @"Google\Chrome\User Data", @"Microsoft\Edge\User Data", @"BraveSoftware\Brave-Browser\User Data", @"Vivaldi\User Data" })
             {
                 string root = Path.Combine(_local, rel);
@@ -163,7 +163,7 @@ namespace HashaGoAiManager
             c = new CleanerCategory { Id = "do-cache", Name = "Delivery Optimization cache", Description = "Cached Windows update delivery files", NeedsAdmin = true, DefaultOn = false };
             c.Targets.Add(T(_windows, @"ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache")); l.Add(c);
 
-            c = new CleanerCategory { Id = "wu-cache", Name = "Windows Update download cache", Description = "Skipped while an update is running. No services are stopped", NeedsAdmin = true, DefaultOn = false, IsWindowsUpdate = true };
+            c = new CleanerCategory { Id = "wu-cache", Name = "Windows Update cache", Description = "Skipped while an update is running. No services are stopped", NeedsAdmin = true, DefaultOn = false, IsWindowsUpdate = true };
             c.Targets.Add(T(_windows, @"SoftwareDistribution\Download", 24)); l.Add(c);
 
             l.Add(new CleanerCategory { Id = "dns-cache", Name = "DNS cache", Description = "Flush the DNS resolver cache", IsDns = true });

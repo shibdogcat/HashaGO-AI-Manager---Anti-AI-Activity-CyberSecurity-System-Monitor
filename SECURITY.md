@@ -1,42 +1,34 @@
-# Säkerhetspolicy / Security policy
+# Security policy
 
-## Rapportera en sårbarhet
+## Reporting a vulnerability
 
-**Öppna inte ett publikt ärende (issue) för säkerhetsbrister.**
+**Do not open a public issue for security vulnerabilities.**
 
-Använd GitHubs privata sårbarhetsrapportering:
+Use GitHub private vulnerability reporting:
 
-1. Gå till fliken **Security** i det här arkivet.
-2. Välj **Report a vulnerability** ([direktlänk](https://github.com/GITHUB_OWNER/hashago-ai-manager/security/advisories/new)).
-3. Beskriv problemet, vilken version det gäller, hur det återskapas och vilken påverkan det har.
+1. Go to the **Security** tab of this repository.
+2. Choose **Report a vulnerability** ([direct link](https://github.com/GITHUB_OWNER/hashago-ai-manager/security/advisories/new)).
+3. Describe the problem, the affected version, how to reproduce it and the impact.
 
-Rapporten syns bara för dig och projektets ansvariga. Projektet har ingen e-postadress för rapportering. Om knappen saknas: öppna ett vanligt ärende med enbart texten "Jag vill rapportera en sårbarhet privat", utan några detaljer.
+Only you and the maintainers can see the report. There is no reporting email address. If the button is missing, open a regular issue that says only "I want to report a vulnerability privately", with no details.
 
-## Vad du kan förvänta dig
+## What to expect
 
-Projektet drivs ideellt. Vi försöker bekräfta mottagandet så snart vi kan, men kan inte lova någon fast svarstid. Vi stämmer av tidpunkten för publicering med dig och krediterar dig om du vill.
+This is a volunteer project. We will try to acknowledge reports as soon as we can but cannot promise a fixed response time. We will coordinate disclosure timing with you and credit you if you wish.
 
-## Versioner som stöds
+## Supported versions
 
-| Version | Stöds |
+| Version | Supported |
 |---|---|
-| 3.1.x (senaste utgåvan) | Ja |
-| Äldre än 3.1 | Nej |
+| 3.2.x (latest developer preview) | Yes |
+| Older than 3.2 | No |
 
-## Omfattning
+## Scope
 
-Exempel på sådant vi vill veta: kodkörning via en modellfil eller konfigurationsfil som programmet läser, behörighetshöjning via installations- eller härdningsskripten, förfalskade klusterorder och sätt att kringgå Admin-PIN.
+Examples of what we want to hear about: code execution through a model or config file the app reads, privilege escalation through the install or hardening scripts, forged cluster orders, ways around the Admin PIN, and the Cleaner deleting files outside its allowed folders.
 
-Kända begränsningar i [README](README.md#kända-begränsningar), till exempel att en lokal administratör kan stoppa ett program i användarläge, räknas normalt inte som nya sårbarheter. Förbättringsförslag kring dem är ändå välkomna.
+The [known limitations](README.md#known-limitations), such as a local administrator being able to stop a user-mode app, are normally not treated as new vulnerabilities. Suggestions for improving them are still welcome.
 
 ## Status
 
-HashaGO-AI Manager är **inte säkerhetscertifierat**. Inget oberoende penetrationstest har gjorts. Programfilen är inte kodsignerad.
-
----
-
-## English
-
-**Do not open a public issue for security vulnerabilities.** Use GitHub private vulnerability reporting: the **Security** tab → **Report a vulnerability** ([direct link](https://github.com/GITHUB_OWNER/hashago-ai-manager/security/advisories/new)). Include the affected version, steps to reproduce and impact. There is no reporting email address. If the button is unavailable, open an issue saying only that you want to report a vulnerability privately, with no details.
-
-This is a volunteer project. We will try to acknowledge reports promptly but cannot promise a fixed response time. Only the latest 3.1.x release is supported. The software is not security certified, has had no independent penetration test, and its binary is not code-signed.
+HashaGO AI-Manager is a developer preview. It is **not security certified**, has had no independent penetration test, and its binary is not code-signed.

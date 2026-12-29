@@ -1,4 +1,4 @@
-# Bevara filernas byte exakt, så att kontrollsummor inte ändras av radslut.
+# Preserve file bytes exactly so line-ending conversion does not change checksums.
 * -text
 *.ico binary
 *.jpg binary

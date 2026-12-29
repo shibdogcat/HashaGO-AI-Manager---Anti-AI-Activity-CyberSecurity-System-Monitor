@@ -15,9 +15,9 @@ namespace HashaGoAiManager
         public static readonly Color CrtBg = Color.FromArgb(12, 20, 16);           // #0C1410 CRT terminal
         public static readonly Color CrtGreen = Color.FromArgb(51, 255, 102);      // #33FF66 HashaGO green
         public static readonly Color CrtText = Color.FromArgb(214, 242, 222);      // Soft phosphor light green
-        public static readonly Color BadgeYellow = Color.FromArgb(247, 232, 158);  // #F7E89E Behöver titt
-        public static readonly Color BadgeMint = Color.FromArgb(200, 245, 208);    // #C8F5D0 Rent
-        public static readonly Color BtnBlush = Color.FromArgb(242, 198, 198);     // #F2C6C6 Blockera all AI (idle)
+        public static readonly Color BadgeYellow = Color.FromArgb(247, 232, 158);  // #F7E89E Needs review
+        public static readonly Color BadgeMint = Color.FromArgb(200, 245, 208);    // #C8F5D0 Clean
+        public static readonly Color BtnBlush = Color.FromArgb(242, 198, 198);     // #F2C6C6 Block all AI (idle)
         public static readonly Color LockdownRed = Color.FromArgb(185, 28, 28);    // #B91C1C Active Lockdown
         public static readonly Color LockdownBanner = Color.FromArgb(153, 27, 27); // #991B1B Banner
         public static readonly Color GridBg = Color.FromArgb(245, 245, 245);
@@ -63,6 +63,8 @@ namespace HashaGoAiManager
     public class RetroButton : Button
     {
         public bool IsActiveTab { get; set; }
+        private Font _fitFont;
+        private string _fitKey;
 
         public RetroButton()
         {
@@ -106,8 +108,35 @@ namespace HashaGoAiManager
             if (TextAlign == ContentAlignment.MiddleLeft) flags |= TextFormatFlags.Left;
             else flags |= TextFormatFlags.HorizontalCenter;
 
-            var rect = new Rectangle(Padding.Left + 6, 0, Math.Max(10, Width - Padding.Left - Padding.Right - 12), Height);
-            TextRenderer.DrawText(g, Text, Font, rect, fg, flags);
+            int pad = TextAlign == ContentAlignment.MiddleLeft ? 6 : 3;
+            var rect = new Rectangle(Padding.Left + pad, 0, Math.Max(10, Width - Padding.Left - Padding.Right - 2 * pad), Height);
+            TextRenderer.DrawText(g, Text, FittedFont(g, rect.Width), rect, fg, flags);
+        }
+
+        /// <summary>Shrinks the font (down to 75%) when the label would otherwise be clipped, e.g. at high DPI.</summary>
+        private Font FittedFont(Graphics g, int maxWidth)
+        {
+            string key = Text + "|" + maxWidth + "|" + Font.Size + "|" + (int)Font.Style;
+            if (key == _fitKey) return _fitFont ?? Font;
+            _fitKey = key;
+            if (_fitFont != null) { _fitFont.Dispose(); _fitFont = null; }
+            var mf = TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
+            var big = new Size(int.MaxValue, int.MaxValue);
+            if (TextRenderer.MeasureText(g, Text, Font, big, mf).Width <= maxWidth) return Font;
+            float min = Font.Size * 0.75f;
+            for (float s = Font.Size - 0.25f; s >= min - 0.01f; s -= 0.25f)
+            {
+                if (_fitFont != null) _fitFont.Dispose();
+                _fitFont = new Font(Font.FontFamily, s, Font.Style, Font.Unit);
+                if (TextRenderer.MeasureText(g, Text, _fitFont, big, mf).Width <= maxWidth) break;
+            }
+            return _fitFont ?? Font;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && _fitFont != null) { _fitFont.Dispose(); _fitFont = null; _fitKey = null; }
+            base.Dispose(disposing);
         }
     }
 
@@ -128,13 +157,16 @@ namespace HashaGoAiManager
 
         public MetricCard(string title)
         {
-            Padding = new Padding(8, 6, 8, 6);
+            Padding = new Padding(8, 4, 6, 4);
+            var titleFont = new Font("Segoe UI", 9f, FontStyle.Regular);
             _lblTitle = new Label
             {
                 Text = title,
                 Dock = DockStyle.Top,
-                Height = 20,
-                Font = new Font("Segoe UI", 9f, FontStyle.Regular),
+                Height = Math.Max(20, titleFont.Height + 2),
+                AutoEllipsis = true,
+                UseMnemonic = false,
+                Font = titleFont,
                 ForeColor = RetroColors.TextDark,
                 BackColor = Color.Transparent
             };

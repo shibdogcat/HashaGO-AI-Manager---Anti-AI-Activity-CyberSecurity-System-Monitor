@@ -11,7 +11,7 @@ using System.Windows.Forms;
 
 namespace HashaGoAiManager
 {
-    /// <summary>v3.1.0: fliken "SIEM & Efterlevnad" och inkopplingen av HashaGoSiemSuite.</summary>
+    /// <summary>v3.1.0: the "SIEM &amp; Compliance" tab and the connection of HashaGoSiemSuite.</summary>
     public partial class MainForm
     {
         private const string SiemTab = "SIEM & Compliance";
@@ -85,7 +85,7 @@ namespace HashaGoAiManager
 
         // ================= Inkoppling =================
 
-        /// <summary>Anropas från konstruktorn. Sviten läser filer och slår upp värdnamn, så den skapas i bakgrunden.</summary>
+        /// <summary>Called from the constructor. The suite reads files and looks up host names, so it is created in the background.</summary>
         private void InitSiem()
         {
             var settings = _policy.Settings;
@@ -133,7 +133,7 @@ namespace HashaGoAiManager
             return rep.Processes.FirstOrDefault(p => p != null && p.Pid == pid);
         }
 
-        /// <summary>Anropas från den vanliga bakgrundsskanningen. Cyklerna körs i egna bakgrundstrådar så att de inte fördröjer skanningen.</summary>
+        /// <summary>Called from the regular background scan. The cycles run in their own background threads so that they do not delay the scan.</summary>
         private void SiemOnScan(ScanReport report, bool full)
         {
             if (_siemStopping) return;
@@ -184,7 +184,7 @@ namespace HashaGoAiManager
             }
         }
 
-        /// <summary>Aktuella allvarliga filändringar till Översikt och Högrisk.</summary>
+        /// <summary>Current serious file changes to Overview and High Risk.</summary>
         private List<RuleAlert> SiemActiveFim()
         {
             var suite = _siem;
@@ -235,7 +235,7 @@ namespace HashaGoAiManager
             catch { return false; }
         }
 
-        /// <summary>Körs på bakgrundstråd. Väntar högst två minuter; UI-tråden väntar aldrig på en cykel.</summary>
+        /// <summary>Runs on background thread. Waits no more than two minutes; the UI thread never waits for a bike.</summary>
         private readonly object _siemLockdownLock = new object();
 
         private bool SiemSetLockdown(bool activate, string reason)
@@ -248,12 +248,12 @@ namespace HashaGoAiManager
             if (!activate)
             {
                 if (!_policy.TotalLockdownActive) return true;
-                // En automatisk upplåsning får inte kringgå Admin-PIN.
+                // An automatic unlock must not bypass Admin-PIN.
                 if (!_siemRevertAuthorized && AdminGate.RequiresAuth(_policy.Settings, AdminGate.UnlockLockdown)) return false;
             }
             if (IsHandleCreated && !InvokeRequired) return false;
             var done = new TaskCompletionSource<bool>();
-            int state = 0; // 0 väntar, 1 startad, 2 övergiven
+            int state = 0; // 0 waiting, 1 started, 2 abandoned
             _siemLockWaiter = done;
             if (!SiemUi(async () =>
             {
@@ -278,7 +278,7 @@ namespace HashaGoAiManager
 
         private volatile TaskCompletionSource<bool> _siemLockWaiter;
 
-        /// <summary>Anropas av ToggleTotalLockdownAsync när låsningen har ändrats.</summary>
+        /// <summary>Called by ToggleTotalLockdownAsync when the lockdown state has changed.</summary>
         private void SiemLockdownChanged(bool activate, bool fromSiem)
         {
             var w = _siemLockWaiter;
@@ -301,7 +301,7 @@ namespace HashaGoAiManager
             }
         }
 
-        // ================= Hjälpare för gränssnittet =================
+        // ================= Backend Helper =================
 
         private static string SiemTime(string iso)
         {
@@ -450,7 +450,7 @@ namespace HashaGoAiManager
             return MessageBox.Show(text, "SIEM & Compliance", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
         }
 
-        /// <summary>Lägger fill-kontrollen först och sedan kantkontrollerna inifrån och ut.</summary>
+        /// <summary>Adds the fill control first and then the edge controls from the inside out.</summary>
         private static void SiemStack(Control host, Control fill, params Control[] innerToOuter)
         {
             host.Controls.Add(fill);
@@ -478,27 +478,27 @@ namespace HashaGoAiManager
             SiemRender();
         }
 
-        // ================= Sidan =================
+        // ================= Page =================
 
         private Control BuildSiemPage()
         {
             _siemTabs = new TabControl { Dock = DockStyle.Fill, Font = SiemFont, Multiline = true };
 
-            // --- Översikt
+            // --- Overview
             var p = SiemPage(_siemTabs, "Overview");
             var cards = new TableLayoutPanel { Dock = DockStyle.Top, Height = 160, ColumnCount = 4, RowCount = 2, BackColor = RetroColors.Bg };
             for (int i = 0; i < 4; i++) cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
             for (int i = 0; i < 2; i++) cards.RowStyles.Add(new RowStyle(SizeType.Percent, 50f));
             _scAlerts = SiemCard(cards, "Total alerts", "Show all events", () => { _siemMinLevel.Value = 0; SiemGo(VAlerts); });
             _scHigh = SiemCard(cards, "Severe alerts (10+)", "Show alerts at level 10 and above", () => { _siemMinLevel.Value = 10; SiemGo(VAlerts); });
-            _scCrit = SiemCard(cards, "Critical Alerts (12+)", "Show alerts at level 12 and up", () => { _siemMinLevel.Value = 12; SiemGo(VAlerts); });
+            _scCrit = SiemCard(cards, "Critical alerts (12+)", "Show alerts at level 12 and up", () => { _siemMinLevel.Value = 12; SiemGo(VAlerts); });
             _scFim = SiemCard(cards, "File changes", "View changes in watched files", () => SiemGo(VFim));
             _scSca = SiemCard(cards, "Configuration score", "View the configuration assessment", () => SiemGo(VSca));
             _scVuln = SiemCard(cards, "Vulnerabilities", "View vulnerable programs. Red means that at least one vulnerability is actively exploited (CISA KEV).", () => { _siemKevOnly.Checked = false; _siemVulnTabs.SelectedIndex = 0; SiemGo(VVuln); });
             _scInv = SiemCard(cards, "Inventory changes", "View changes in inventory", () => { _siemVulnTabs.SelectedIndex = 1; SiemGo(VVuln); });
             _scResp = SiemCard(cards, "Active countermeasures", "Show countermeasures. In dry run, the number of actions that would have been performed is shown.", () => SiemGo(VResp));
             _siemCrt = new TextBox { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.FixedSingle, BackColor = RetroColors.CrtBg, ForeColor = RetroColors.CrtGreen, Font = SiemMono, Text = "Starting the SIEM modules..." };
-            _sgLevels = SiemGrid("Level", "Severity", "Number of alerts");
+            _sgLevels = SiemGrid("Level", "Severity", "Count");
             _sgLevels.Dock = DockStyle.Right; _sgLevels.Width = 300;
             _sgLevels.CellDoubleClick += (s, e) => { var lv = SiemSel<string>(_sgLevels); if (lv != null) { _siemMinLevel.Value = int.Parse(lv); SiemGo(VAlerts); } };
             var bar = SiemBar();
@@ -506,8 +506,8 @@ namespace HashaGoAiManager
             SiemBtn(bar, "Show actively exploited (KEV)", () => { _siemKevOnly.Checked = true; _siemVulnTabs.SelectedIndex = 0; SiemGo(VVuln); });
             SiemStack(p, _siemCrt, new Panel { Dock = DockStyle.Right, Width = 6 }, _sgLevels, bar, cards);
 
-            // --- Händelser
-            p = SiemPage(_siemTabs, "Events (Log Rules)");
+            // --- Events
+            p = SiemPage(_siemTabs, "Events");
             bar = SiemBar();
             SiemLbl(bar, "Min level:");
             _siemMinLevel = new NumericUpDown { Minimum = 0, Maximum = 15, Width = 55, Margin = new Padding(0, 5, 10, 0) };
@@ -559,7 +559,7 @@ namespace HashaGoAiManager
             SiemStack(p, SiemSplit(fimTop, SiemSection("Watched paths", _sgPaths, pbar), 200), bar);
 
             // --- Konfigurationsgranskning
-            p = SiemPage(_siemTabs, "Configuration assessment");
+            p = SiemPage(_siemTabs, "Configuration");
             _slSca = SiemHeader("The configuration has not been assessed yet.");
             bar = SiemBar();
             SiemLbl(bar, "Show:");
@@ -580,8 +580,8 @@ namespace HashaGoAiManager
             };
             SiemStack(p, _sgSca, _siemScaInfo, bar, _slSca);
 
-            // --- Sårbarheter & Inventering
-            p = SiemPage(_siemTabs, "Vulnerabilities & Inventory");
+            // --- Vulnerability & Inventory
+            p = SiemPage(_siemTabs, "Vulnerabilities");
             _slVuln = SiemHeader("");
             bar = SiemBar();
             SiemBtn(bar, "Import CISA KEV file…", SiemImportKev);
@@ -606,7 +606,7 @@ namespace HashaGoAiManager
             sub.Controls.Add(_sgProgs);
             SiemStack(p, _siemVulnTabs, bar, _slVuln);
 
-            // --- Motåtgärder
+            // --- Countermeasures
             p = SiemPage(_siemTabs, "Countermeasures");
             _slResp = SiemHeader("");
             bar = SiemBar();
@@ -627,7 +627,7 @@ namespace HashaGoAiManager
             SiemStack(p, SiemSplit(_sgResp, SiemSection("Rules for automatic actions", _sgBind, bbar), 200), bar, _slResp);
 
             // --- Efterlevnad & MITRE
-            p = SiemPage(_siemTabs, "Compliance & MITRE");
+            p = SiemPage(_siemTabs, "Compliance");
             _slComp = SiemHeader("");
             bar = SiemBar();
             SiemBtn(bar, "Export report (HTML/CSV)…", SiemExport);
@@ -645,7 +645,7 @@ namespace HashaGoAiManager
             var disc = new Label { Dock = DockStyle.Bottom, Height = 22, Text = new ComplianceReport().Disclaimer, ForeColor = RetroColors.TextMuted, TextAlign = ContentAlignment.MiddleLeft };
             SiemStack(p, _siemCompTabs, disc, bar, _slComp);
 
-            // --- Inställningar
+            // --- Settings
             p = SiemPage(_siemTabs, "Settings");
             var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(8) };
             _siemCfgLog = SiemChk(flow, "Log rules for the Windows Event Log");
@@ -755,7 +755,7 @@ namespace HashaGoAiManager
                     sb.AppendLine("Alerts:           " + s.Alerts + " (highest level " + s.HighestAlertLevel + ")");
                     sb.AppendLine("File integrity:   " + s.FimFiles + " watched files, " + s.FimEvents + " changes");
                     sb.AppendLine("Configuration:    " + (n.Sca == null ? "not assessed" : s.ScaPassed + " passed, " + s.ScaFailed + " failed, " + s.ScaNotApplicable + " not applicable"));
-                    sb.AppendLine("Inventory:        " + s.Programs + " program, " + s.Services + " services, " + s.ListeningPorts + " ports, " + s.Users + " accounts");
+                    sb.AppendLine("Inventory:        " + s.Programs + " programs, " + s.Services + " services, " + s.ListeningPorts + " ports, " + s.Users + " accounts");
                     sb.AppendLine("Vulnerabilities:  " + s.Vulnerabilities + " (" + s.CriticalVulnerabilities + " critical, " + s.KevVulnerabilities + " actively exploited)");
                     sb.AppendLine("Countermeasures:  " + s.ActiveResponses + " active · " + s.DryRunResponses + " in dry run · " + (!n.RespEnabled ? "disabled" : s.ResponseDryRun ? "dry run" : "LIVE MODE"));
                     sb.AppendLine("Last check:       " + (_siemFastBusy != 0 ? "in progress" : SiemTime(s.LastFastCycleUtc)) + " · full: " + (_siemSlowBusy != 0 ? "in progress" : SiemTime(s.LastSlowCycleUtc)));
@@ -829,7 +829,7 @@ namespace HashaGoAiManager
             }
         }
 
-        // ================= Åtgärder =================
+        // ================= Actions =================
 
         private bool SiemReady()
         {
@@ -1035,7 +1035,7 @@ namespace HashaGoAiManager
 
         // ================= Listredigerare (v3.1.1) =================
 
-        /// <summary>Visar en dialog med en textruta per lista, en post per rad. Returnerar null vid avbrott.</summary>
+        /// <summary>Shows a dialog with one text box per list, one entry per line. Returns null on cancel.</summary>
         private List<List<string>> SiemEditLists(string title, string intro, string[] labels, List<string>[] values, Func<List<List<string>>, string> validate)
         {
             using (var dlg = new Form { Text = title, StartPosition = FormStartPosition.CenterParent, Size = new Size(640, 180 + 130 * labels.Length), MinimumSize = new Size(480, 360),

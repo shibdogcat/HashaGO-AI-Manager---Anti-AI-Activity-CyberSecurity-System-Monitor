@@ -1,0 +1,25 @@
+name: False positive or missed detection
+description: A rule fires wrongly or not at all.
+labels: [detection]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Type
+      options:
+        - False positive
+        - Missed detection
+    validations:
+      required: true
+  - type: input
+    id: rule
+    attributes:
+      label: Rule ID or alert text
+      placeholder: HG-3001
+  - type: textarea
+    id: details
+    attributes:
+      label: Description
+      description: Program, version and path. Replace your username with x.
+    validations:
+      required: true

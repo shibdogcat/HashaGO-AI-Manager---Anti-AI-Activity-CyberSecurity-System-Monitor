@@ -8,7 +8,7 @@ namespace HashaGoAiManager
 {
     public enum AiLedState
     {
-        Idle = 0,     // Dim/Gray (AV)
+        Idle = 0,     // Dim/gray (OFF)
         Blocked = 1,  // Red (BLOCKERAD)
         Active = 2    // Green (AKTIV)
     }

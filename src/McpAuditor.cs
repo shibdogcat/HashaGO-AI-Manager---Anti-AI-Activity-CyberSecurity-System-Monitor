@@ -45,7 +45,7 @@ namespace HashaGoAiManager
             catch { return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); }
         }
 
-        // Vid skrivning får en oläsbar pin-fil aldrig ersättas tyst.
+        // When writing, an unreadable pin file must never be replaced quietly.
         private Dictionary<string, string> LoadPinsStrict()
         {
             {
@@ -69,7 +69,7 @@ namespace HashaGoAiManager
             }
         }
 
-        /// <summary>Hämtar filnamnet ur ett kommando utan att kasta undantag vid ogiltiga tecken.</summary>
+        /// <summary>Extracts the file name from a command without throwing on invalid characters.</summary>
         public static string SafeExeName(string cmd)
         {
             string c = (cmd ?? "").Trim();
@@ -80,7 +80,7 @@ namespace HashaGoAiManager
             }
             else
             {
-                // "powershell -c ..." i ett enda fält: ta första ordet om det är ett känt skal.
+                // "powershell -c ..." in a single field: take the first word if it is a known shell.
                 var first = c.Split(new[] { ' ', '	' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
                 if (first.Length < c.Length && ShellCommands.Contains(Leaf(first))) return Leaf(first);
             }
@@ -154,7 +154,7 @@ namespace HashaGoAiManager
                 catch (Exception ex) { errors.Add(cfg + ": " + ex.Message); }
             }
 
-            // Granska även lokala instruktionsfiler för agenter statiskt.
+            // Also examine local instruction files for agents statically.
             var agentFiles = new[]
             {
                 Path.Combine(home, ".cursorrules"),
@@ -178,7 +178,7 @@ namespace HashaGoAiManager
         }
 
         /// <summary>
-        /// Statisk lokal granskning av MCP-konfigurationer. Startar aldrig något serverkommando.
+        /// Static local review of MCP configurations. Never starts any server command.
         /// </summary>
         public List<McpAuditFinding> AnalyzeMcpJson(string rawJson, string configPath, Dictionary<string, string> pins)
         {
@@ -195,7 +195,7 @@ namespace HashaGoAiManager
             else if (root.ContainsKey("mcp.servers")) servers = root["mcp.servers"] as Dictionary<string, object>;
             configPath = configPath ?? "";
             if (servers != null) AnalyzeServers(servers, "", configPath, pins, list);
-            // Claude Code (.claude.json) lagrar även servrar per projekt.
+            // Claude Code (.claude.json) also stores servers per project.
             var projects = root.ContainsKey("projects") ? root["projects"] as Dictionary<string, object> : null;
             if (projects != null)
                 foreach (var pr in projects)
@@ -258,7 +258,7 @@ namespace HashaGoAiManager
                     finding.OwaspTag = "MCP-03 / LLM01";
                 }
 
-                // 2. Mönster för promptinjektion och verktygsförgiftning
+                // 2. Patterns of prompt injection and tool poisoning
                 string lowEntry = serializedEntry.ToLowerInvariant();
                 foreach (var pat in InjectionPatterns)
                 {
@@ -281,7 +281,7 @@ namespace HashaGoAiManager
                     if (finding.OwaspTag == "MCP-01") { finding.OwaspTag = "LLM03"; finding.MitreAtlas = "AML.T0053"; }
                 }
 
-                // 4. För bred åtkomst till filsystem eller nätverk
+                // 4. Overly broad access to the file system or network
                 if (argsList.Any(a => a == "/" || a == "C:\\" || a == "C:/" || a.Equals("--allow-all", StringComparison.OrdinalIgnoreCase) || a.Contains("0.0.0.0")))
                 {
                     finding.Flags.Add("Excessively wide filesystem/network access in args");
@@ -289,7 +289,7 @@ namespace HashaGoAiManager
                     if (finding.OwaspTag == "MCP-01") { finding.OwaspTag = "LLM03"; finding.MitreAtlas = "AML.T0053"; }
                 }
 
-                // 5. Kontroll mot pinnad SHA-256
+                // 5. Check against pinned SHA-256
                 if (pins != null && pins.ContainsKey(id))
                 {
                     if (string.Equals(pins[id], sha, StringComparison.OrdinalIgnoreCase))
@@ -365,7 +365,7 @@ namespace HashaGoAiManager
             for (int i = 0; i < text.Length; i++)
             {
                 char c = text[i];
-                // Osynliga tecken och riktningsstyrning
+                // Invisible characters and directional controls
                 if ((c >= '​' && c <= '‏') ||
                     (c >= '‪' && c <= '‮') ||
                     (c >= '⁠' && c <= '⁯') ||

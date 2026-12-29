@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Säkerhetsbrist / Security vulnerability
+  - name: Security vulnerability
     url: https://github.com/GITHUB_OWNER/hashago-ai-manager/security/advisories/new
-    about: Rapportera privat, inte i ett publikt ärende. / Report privately.
+    about: Report privately, not in a public issue.

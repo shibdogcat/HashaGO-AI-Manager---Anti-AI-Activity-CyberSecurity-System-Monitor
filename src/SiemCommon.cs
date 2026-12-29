@@ -11,7 +11,7 @@ using Microsoft.Win32;
 
 namespace HashaGoAiManager
 {
-    /// <summary>Gemensamma hjälpfunktioner för HashaGO:s SIEM-moduler (v3.1.0). Egen implementation.</summary>
+    /// <summary>Common auxiliary functions for HashaGO SIEM modules (v3.1.0). Own implementation.</summary>
     public static class SiemUtil
     {
         private static readonly UTF8Encoding Utf8 = new UTF8Encoding(false);
@@ -42,7 +42,7 @@ namespace HashaGoAiManager
             SafeFile.WriteAtomic(path, Utf8.GetBytes(text), null);
         }
 
-        /// <summary>Läser en JSON-fil. Returnerar default om filen saknas eller är trasig (error fylls i vid fel).</summary>
+        /// <summary>Reads a JSON file. Returns default if the file is missing or broken (error is set on failure).</summary>
         public static T Load<T>(string path, out string error) where T : class
         {
             error = null;
@@ -85,7 +85,7 @@ namespace HashaGoAiManager
             try { audit.Append(kind, action, Cut(target, 500), Cut(details, 2000)); } catch { }
         }
 
-        /// <summary>Regex med tidsgräns som skydd mot skadliga mönster.</summary>
+        /// <summary>Regex with a time limit to protect against harmful patterns.</summary>
         public static Regex SafeRegex(string pattern)
         {
             return new Regex(pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(250));
@@ -97,7 +97,7 @@ namespace HashaGoAiManager
             try { return r.IsMatch(s ?? ""); } catch (RegexMatchTimeoutException) { return false; }
         }
 
-        /// <summary>Översätter nivå 0–15 till svensk allvarlighetsgrad.</summary>
+        /// <summary>Maps level 0-15 to a severity label.</summary>
         public static string Severity(int level)
         {
             if (level >= 12) return "critical";
@@ -123,9 +123,9 @@ namespace HashaGoAiManager
 
         public static string NewId() { return Guid.NewGuid().ToString("N").Substring(0, 12); }
 
-        // ---------- Register (endast läsning) ----------
+        // ---------- Registry (read only) ----------
 
-        /// <summary>Öppnar en nyckel på formen HKLM\..., HKCU\... eller HKU\... i 64-bitarsvyn.</summary>
+        /// <summary>Opens a key on the form HKLM\..., HKCU\... or HKU\... in the 64-bit view.</summary>
         public static RegistryKey OpenKey(string path) { return OpenKey(path, RegistryView.Registry64); }
 
         public static RegistryKey OpenKey(string path, RegistryView view)
@@ -146,9 +146,9 @@ namespace HashaGoAiManager
 
         public static string Str(object o) { return o == null ? "" : Convert.ToString(o, CultureInfo.InvariantCulture); }
 
-        // ---------- WMI (endast läsning) ----------
+        // ---------- WMI (read only) ----------
 
-        /// <summary>Kör en WMI-fråga och returnerar raderna som text. Kastar undantag vid fel.</summary>
+        /// <summary>Runs a WMI query and returns the rows as text. Throws on error.</summary>
         public static List<Dictionary<string, string>> Wmi(string scope, string query, params string[] props)
         {
             var rows = new List<Dictionary<string, string>>();

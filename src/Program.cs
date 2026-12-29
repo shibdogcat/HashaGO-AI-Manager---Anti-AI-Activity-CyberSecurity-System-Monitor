@@ -28,7 +28,7 @@ namespace HashaGoAiManager
 
                 if (args[0].Equals("--elevated-action", StringComparison.OrdinalIgnoreCase) && args.Length >= 2)
                 {
-                                    // Hjälparen får aldrig bli hängande.
+                                    // The helper must never hang.
                 var dog = Watchdog.Start(LockdownEnforcer.ElevatedWatchdogMs, () => { SafeProcess.KillAllRunning(); Environment.Exit(3); });
                 int code = 2;
                 try

@@ -1,199 +1,205 @@
-<p align="center"><img src="docs/bilder/logo.jpg" width="160" alt="HashaGO-AI Manager-logotyp"></p>
+# HashaGO AI-Manager — Free to fork and completely open source!
 
-<h1 align="center">HashaGO-AI Manager</h1>
+**Free Anti-AI CyberSecurity System Monitor**
 
-<p align="center">Se vilken AI som körs på din Windows-dator, granska modellfiler och stäng av AI tillfälligt med en knapp.<br>Gratis, lokalt och öppen källkod.</p>
+> [!WARNING]
+> **v3.2.0 (developer preview).** This is a ground-zero codebase and UI project: a foundation to keep building tools and features on. It is not a finished product and not a full alpha release. Try it on a test machine or in a VM.
 
-<p align="center">
-<a href="LICENSE"><img src="https://img.shields.io/badge/licens-MIT-33AA55?style=flat-square" alt="Licens: MIT"></a>
-<a href="https://github.com/GITHUB_OWNER/hashago-ai-manager/releases"><img src="https://img.shields.io/badge/version-3.1.1-0D4F4F?style=flat-square" alt="Version 3.1.1"></a>
-<img src="https://img.shields.io/badge/plattform-Windows%2010%2F11%20x64-1C1C1C?style=flat-square" alt="Windows 10/11 x64">
-<img src="https://img.shields.io/badge/.NET%20Framework-4.8-555555?style=flat-square" alt=".NET Framework 4.8">
-<a href="https://github.com/GITHUB_OWNER/hashago-ai-manager/actions/workflows/build.yml"><img src="https://github.com/GITHUB_OWNER/hashago-ai-manager/actions/workflows/build.yml/badge.svg" alt="Byggstatus"></a>
-<a href="https://ko-fi.com/KOFI_USERNAME"><img src="https://img.shields.io/badge/st%C3%B6d-Ko--fi-FF5E5B?style=flat-square" alt="Stöd på Ko-fi"></a>
-<a href="https://liberapay.com/LIBERAPAY_USERNAME"><img src="https://img.shields.io/badge/st%C3%B6d-Liberapay-F6C915?style=flat-square" alt="Stöd på Liberapay"></a>
-</p>
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+![Status: developer preview](https://img.shields.io/badge/status-developer%20preview-orange.svg)
+![Platform: Windows](https://img.shields.io/badge/platform-Windows%2010%2F11-blue.svg)
 
-<p align="center"><b>Svenska</b> · <a href="#english">English</a></p>
+## Fork it, build on it
 
-![Översikten under ett iscensatt test](docs/bilder/test-oversikt.png)
+HashaGO AI-Manager is a Windows desktop app for looking at what AI software runs on a PC, with a retro Win95 interface, a system monitor and a set of working security modules. The point of publishing it is to give other developers a running starting point. Take the code, add your own tool tab, write better detection rules, or take the whole thing in another direction.
 
-HashaGO-AI Manager är ett Windows-program som visar AI-verktyg, lokala språkmodeller och AI-agenter på datorn. Det granskar modellfiler och MCP-konfigurationer utan att köra dem, bevakar autostart och tunnlar och har en inbyggd, enkel SIEM-vy. Allt ryms i en enda programfil på drygt 1 MB, utan externa bibliotek, utan konto och utan telemetri.
+It is plain C# and WinForms with no third-party dependencies, and it builds with the compiler that ships with Windows.
 
-> **Observera:** Programmet är **inte säkerhetscertifierat** och har inte granskats av någon oberoende part. Det är ett komplement och ersätter inte antivirus eller EDR. Läs [begränsningarna](#kända-begränsningar) innan du förlitar dig på det.
+<img src="docs/bilder/hasha.jpg" alt="Hasha Go, a shiba inu" width="150" align="left">
 
-## Funktioner
+*Design inspired by my shiba inu Hasha Go <3 thx bbb*<br>
+**/shibdog**
 
-- **Hitta AI på datorn.** Känner igen AI-appar, lokala LLM-servrar, AI-skript i PowerShell och Python, webbläsartillägg och Windows egna AI-funktioner.
-- **Blockera all AI.** En knapp stänger tillfälligt av AI, även sådan du har tillåtit. Fönsterprogram isoleras från nätverket i stället för att frysas. *Återställ* tar tillbaka dina regler. Full blockering kräver administratörsbehörighet.
-- **Granska modellfiler.** Statisk kontroll av Pickle/PyTorch, GGUF, Safetensors, ONNX och Keras utan att filerna körs. Misstänkta filer kan sättas i karantän.
-- **Granska MCP-konfigurationer.** Läser konfigurationer för bland annat Claude, Cursor och VS Code och larmar om en godkänd server ändras i efterhand.
-- **Tunnlar och exponerade portar.** Upptäcker verktyg som ngrok, frp och cloudflared, omvända SSH-tunnlar och AI-tjänster som lyssnar mot nätverket.
-- **Autostart och baslinje.** Nya Run-nycklar, autostartfiler och tjänster bedöms efter beteende, och skälen visas.
-- **SIEM & Efterlevnad.** Filintegritet, 34 konfigurationskontroller, inventering, offlinekontroll av sårbarheter med import av CISA KEV, 52 loggregler och automatiska motåtgärder som är i testläge från början.
-- **Loggning.** Hashkedjad logg (SHA-256) som kan skickas vidare med Syslog (RFC 5424). Valfri Admin-PIN.
-- **Nätverk (valfritt).** Sökning efter AI-tjänster i det egna privata nätverket, ett lokalt kluster med signerade order och export av blocklistor för bland annat Pi-hole, AdGuard Home, OPNsense och pfSense.
-- **Systemmonitor.** En liten ruta med CPU, GPU, minne, nätverk och lampor för AI, kamera och mikrofon.
+<br clear="left">
 
-## Skärmbilder
+![Overview tab](docs/bilder/overview.png)
 
-| SIEM & Efterlevnad | Motåtgärder i testläge |
+## Help wanted
+
+Contributors are welcome in all of these areas. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
+
+| Area | Ideas |
 |---|---|
-| ![SIEM-översikt](docs/bilder/siem.png) | ![Motåtgärder](docs/bilder/motatgarder.png) |
+| **New tools** | Add your own tab. The [Cleaner](src/MainForm.Cleaner.cs) is a compact example of how a tool plugs in. |
+| **Detection rules** | New AI signatures, behavior and log rules, fewer false positives, a larger vulnerability feed. |
+| **Translations** | Move UI strings into resource files and add languages. |
+| **Cross-platform** | Separate the detection logic from WinForms and explore Linux or macOS. |
+| **UI polish** | High-DPI layout, keyboard navigation, accessibility, editors for custom rules and feeds. |
+| **Tests** | More self-tests, sample files for detection rules, testing on more Windows setups. |
 
-<img src="docs/bilder/hud.png" width="280" alt="Systemmonitorn">
+## Working building blocks
 
-*Datornamn och användarnamn i bilderna har ersatts.*
+These modules run today. Treat each one as something to extend, replace or reuse.
 
-## Installation
+| Building block | What it does now |
+|---|---|
+| AI discovery | Finds known AI apps, local LLM servers, AI-related scripts and Windows AI components. |
+| Network view | Lists IPv4/IPv6 connections, exposed AI ports and known tunnel tools. |
+| Temporary lockdown | "Block all AI" pauses AI, including allowlisted AI. "Restore" brings back your rules. |
+| Model scanner | Statically inspects pickle, GGUF, Safetensors, ONNX and Keras files without running them. Includes quarantine. |
+| MCP auditor | Reads MCP and agent configs and pins approved servers by SHA-256. |
+| Behavior and autostart | Sigma-style behavior rules and scoring of new autostart entries against a baseline. |
+| SIEM tab | File integrity monitoring, 34 configuration checks, inventory, offline vulnerability lookup, event log rules and countermeasures (dry run by default). |
+| Audit log | Hash-chained local log with optional RFC 5424 syslog forwarding. |
+| Network Shield | LAN scan for AI ports, an experimental signed cluster, and blocklist export for routers, DNS and other devices. |
+| System monitor HUD | CPU, GPU, RAM, network, camera, microphone and AI activity indicators. |
+| Cleaner | Removes temp and cache files after a preview and a confirmation. |
 
-Kräver Windows 10 eller 11 (64-bitar) med .NET Framework 4.8, som ingår i aktuella Windows-versioner.
+## Screenshots
 
-1. Hämta zip-filen från [Releases](https://github.com/GITHUB_OWNER/hashago-ai-manager/releases).
-2. [Kontrollera SHA-256](#kontrollera-sha-256).
-3. Packa upp filen och kör i den uppackade mappen:
+Personal details in the screenshots are masked.
+
+| SIEM & Compliance | Cleaner |
+|---|---|
+| ![SIEM tab](docs/bilder/siem.png) | ![Cleaner tab](docs/bilder/cleaner.png) |
+
+![About tab](docs/bilder/about.png)
+
+## Architecture
+
+Everything lives in one executable. `src/` holds 48 C# files (C# 5, .NET Framework 4.8).
+
+| File | Role |
+|---|---|
+| `Program.cs` | Entry point, `--self-test` and elevated helper actions. |
+| `MainForm.cs` | Main window, sidebar tabs and the scan loop. |
+| `MainForm.Siem.cs`, `MainForm.NetShield.cs`, `MainForm.Cleaner.cs` | Larger tabs, each in its own partial class file. |
+| `RetroTheme.cs` | Colors and the Win95-style controls. |
+| `Models.cs` | Version constants and shared data types. |
+| `SignatureDb.cs`, `ProcessGuard.cs`, `NetworkGuard.cs` | Signatures and process/network detection. |
+| `BehaviorRules.cs`, `PersistenceAuditor.cs`, `AutostartScoring.cs` | Behavior rules and autostart analysis. |
+| `ModelScanner.cs`, `McpAuditor.cs`, `ShadowAiScanner.cs` | Static inspection of models, MCP configs and exposed keys. |
+| `PolicyEngine.cs`, `LockdownEnforcer.cs`, `ThreatEngine.cs` | Rules, lockdown, baseline and threat scoring. |
+| `HashaGoSiemSuite.cs` | Coordinates `FileIntegrityMonitor`, `ConfigAssessment`, `SystemInventory`, `VulnerabilityDetector`, `LogRuleEngine`, `ActiveResponse` and `ComplianceDashboard`. |
+| `AuditLog.cs`, `SecurityHardening.cs` | Hash-chained log, Admin PIN gate and syslog. |
+| `LanScanner.cs`, `NetShieldCluster.cs`, `NetworkPolicyExporter.cs`, `MultiDeviceExporter.cs` | LAN scanning, cluster and exports. |
+| `SysMonHudForm.cs` | The floating system monitor. |
+| `CleanerEngine.cs` | Cleaner logic, kept separate from its UI. |
+| `SelfTests*.cs` | 143 built-in self-tests. |
+
+### Add a new tool tab
+
+1. Put the logic in `src/MyTool.cs`.
+2. Put the page in `src/MainForm.MyTool.cs` as a `partial class MainForm` with a `BuildMyToolPage()` method.
+3. Register it in `BuildLayout()` in `src/MainForm.cs`: add the name to `tabs` and add `_pages[MyToolTab] = BuildMyToolPage();`.
+4. Add a self-test and run `build.ps1 -RunTests`. New `.cs` files are picked up automatically.
+
+A complete example is in [How to add a tool](CONTRIBUTING.md#how-to-add-a-tool).
+
+## Build from source
+
+You need 64-bit Windows 10 or 11 with .NET Framework 4.8, and Git.
+
+```powershell
+git clone https://github.com/GITHUB_OWNER/hashago-ai-manager.git
+cd hashago-ai-manager
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -RunTests
+```
+
+`build.ps1` calls `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, runs the self-tests and writes the package to `release\`. Your own build will have different checksums from the published one.
+
+## Install a prebuilt package
+
+1. Download the zip from [Releases](https://github.com/GITHUB_OWNER/hashago-ai-manager/releases) and [verify it](#verify-sha-256).
+2. Extract it and run:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-Programmet installeras i `%LOCALAPPDATA%\HashaGO-AI Manager` och får genvägar på skrivbordet, i Start-menyn och i Autostart. Vill du bara prova kan du starta `hashago-ai-manager.exe` direkt.
+The app is installed to `%LOCALAPPDATA%\HashaGO-AI Manager` with shortcuts on the Desktop, in the Start menu and in Startup. To just try it, run `hashago-ai-manager.exe` directly. The exe is unsigned, so SmartScreen may warn you. Read the scripts first, or build it yourself.
 
-Programfilen är inte kodsignerad, så Windows SmartScreen kan varna. Läs gärna skripten först, eller bygg själv.
-
-**Härdad drift (valfritt, som administratör)** installerar i `%ProgramFiles%` och startar programmet med förhöjd behörighet:
+**Optional hardened install** (administrator) copies the app to `%ProgramFiles%` and starts it elevated at logon:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install-hardened-service.ps1 -ExpectedSha256 <exe-hash>
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install-hardened-service.ps1 -ExpectedSha256 34cec1386875664f3a85d004ba72702e1721e1022ae740e49ba6a8fb02fef246
 ```
 
-**Avinstallera:** tryck först *Återställ* om en blockering är aktiv, och kör sedan:
+**Uninstall:** press *Restore* first if a lockdown is active. For a hardened install, run `install-hardened-service.ps1 -RemoveHardening` first.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1
 ```
 
-Lägg till `-KeepData` för att spara regler och loggar. Ta därefter bort genvägen i Autostart-mappen (`shell:startup`) för hand. Vid härdad drift kör du först `install-hardened-service.ps1 -RemoveHardening`.
+Add `-KeepData` to keep rules and logs.
 
-## Kontrollera SHA-256
+## Verify SHA-256
 
-| Fil | SHA-256 |
+| File | SHA-256 |
 |---|---|
-| `HashaGO-AI-Manager-v3.1.1.zip` | `SHA256_RELEASE_ZIP` |
-| `hashago-ai-manager.exe` | `SHA256_RELEASE_EXE` |
+| `HashaGO-AI-Manager-v3.2.0.zip` | `a377228986c19f920044867ff203f094a939f1bcb2ae28dc9d263cd59a931bbd` |
+| `hashago-ai-manager.exe` | `34cec1386875664f3a85d004ba72702e1721e1022ae740e49ba6a8fb02fef246` |
 
 ```powershell
-(Get-FileHash .\HashaGO-AI-Manager-v3.1.1.zip -Algorithm SHA256).Hash
+(Get-FileHash .\HashaGO-AI-Manager-v3.2.0.zip -Algorithm SHA256).Hash
 
-# Kontrollera alla filer i den uppackade mappen
+# Check every file in the extracted folder
 Get-Content .\CHECKSUMS.sha256 | ForEach-Object {
   $h, $f = $_ -split '  ', 2
-  if ((Get-FileHash $f -Algorithm SHA256).Hash -ne $h) { Write-Warning "Avviker: $f" }
+  if ((Get-FileHash $f -Algorithm SHA256).Hash -ne $h) { Write-Warning "Mismatch: $f" }
 }
 ```
 
-En kontrollsumma visar att filen är oförändrad. Den ersätter inte en kodsignatur.
+A checksum shows that a file is unchanged. It does not replace a code signature.
 
-## Bygg från källkod
+## Testing
 
-Du behöver bara Git och den C#-kompilator som följer med Windows.
+All 143 built-in self-tests pass in v3.2.0 (`hashago-ai-manager.exe --self-test`). In v3.1.1 an informal staged test on a single Windows 11 PC caught six scenarios: a fake local AI service, a tunnel tool, a disguised system process, a script in Startup, a malicious pickle file and a neutrally named Run key. These tests were done by the project itself and say little about other environments.
 
-```powershell
-git clone https://github.com/GITHUB_OWNER/hashago-ai-manager.git
-cd hashago-ai-manager
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -RunTests
-```
+## Known limitations
 
-`build.ps1` anropar `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, kör de 131 självtesterna (`--self-test`) och lägger paketet i `release\`. Ett eget bygge får en annan kontrollsumma än den publicerade filen.
+- **Early code.** No certification, independent audit or external penetration test. It does not replace antivirus.
+- **User mode only.** There is no kernel driver. A local administrator can stop the app, and short-lived processes can be missed. Microsoft Sysmon can complement it.
+- **Some features need admin rights:** firewall rules, the `hosts` file, the Security event log and some Cleaner categories.
+- **Unsigned binary.**
+- **Signatures and heuristics.** False positives and misses happen. Legitimate new autostart entries show as medium risk until you save the baseline again.
+- **Small vulnerability data set.** 20 built-in CVEs; new data is imported by hand.
+- **Limited model scanning.** At most 80 files per root folder and 16 MB per raw pickle file. Several archive formats are not unpacked.
+- **Countermeasures only log by default.** In live mode, timed blocks stay in place until the app runs again.
+- **SIEM data is not shared** between cluster nodes. Custom log rules and feeds are edited in files.
+- **Framework mappings** (NIS2, ISO 27001, CIS and others) are indicative only.
+- **Legacy internals.** Some identifiers, JSON keys and rule group tags are still Swedish, and some English wording is rough.
+- **Fixed layout.** The UI is tuned for one window size and can get cramped on small or high-DPI screens.
 
-| Mapp | Innehåll |
-|---|---|
-| `src/` | 44 C#-filer (C# 5, WinForms) inklusive självtester |
-| `package/` | Installationsskript, ikon och läsanvisning |
-| `docs/` | Webbplats och bilder |
+## Roadmap
 
-## Tester
+Ideas, not promises:
 
-De 131 inbyggda självtesterna gick igenom i v3.1.1. I ett internt, iscensatt test på en enda Windows 11-dator fångades sex scenarier: en falsk lokal AI-tjänst, ett tunnelverktyg, en förklädd systemprocess, ett skript i Autostart, en skadlig pickle-fil och en Run-nyckel med neutralt namn. Testerna är gjorda av projektet självt och säger inget säkert om hur väl programmet fungerar i andra miljöer.
+- A simple plug-in interface so tools can be added without editing `MainForm.cs`.
+- UI strings in resource files, with community translations.
+- In-app editors for custom log rules and vulnerability feeds.
+- A shared set of sample files for testing detections.
+- Splitting detection logic from the UI to make other platforms possible.
 
-## Kända begränsningar
+## Donate
 
-- **Ingen certifiering eller oberoende granskning.** Inget externt penetrationstest har gjorts.
-- **Körs i användarläge.** Det finns ingen kärndrivrutin. Någon med administratörsbehörighet kan stoppa programmet, och kortlivade processer kan missas. Microsoft Sysmon kan användas som komplement.
-- **Vissa funktioner kräver administratör:** brandväggsregler, `hosts`-filen och Windows säkerhetslogg.
-- **Osignerad programfil.**
-- **Igenkänning bygger på signaturer och heuristik.** Både falsklarm och missar förekommer. Nya legitima autostartposter visas som medelrisk tills du sparar baslinjen igen.
-- **Begränsad sårbarhetsdata.** 20 inbyggda CVE:er. Nya data importeras manuellt.
-- **Begränsad modellskanning.** Högst 80 filer per rotmapp och 16 MB per rå pickle-fil. Flera arkivformat packas inte upp.
-- **Motåtgärder loggar bara som standard.** I skarpt läge ligger tidsbegränsade blockeringar kvar tills programmet körs igen.
-- **SIEM-data delas inte** mellan datorer i klustret. Egna loggregler och flöden redigeras i filer.
-- **Kopplingar till ramverk** som NIS2, ISO 27001 och CIS är vägledande och innebär inte efterlevnad.
-- **Gränssnittet finns bara på svenska.**
+HashaGO is free and stays free. If you want to support the work, voluntary donations are welcome. They buy time for maintenance and testing. They unlock nothing extra and are not tax deductible.
 
-## Stöd projektet
+- **[Ko-fi](https://ko-fi.com/KOFI_USERNAME)** for a one-time donation
+- **[Liberapay](https://liberapay.com/LIBERAPAY_USERNAME)** for recurring support
 
-HashaGO-AI Manager är gratis och förblir gratis. Om du har nytta av det får du gärna bidra frivilligt. Bidragen ger tid till underhåll, tester och nya regler. De ger inga extra funktioner och är inte avdragsgilla.
+Bug reports, code and feedback help just as much.
 
-- **[Ko-fi](https://ko-fi.com/KOFI_USERNAME)** för ett engångsbidrag
-- **[Liberapay](https://liberapay.com/LIBERAPAY_USERNAME)** för ett återkommande bidrag
+## Contributing and security
 
-Du hjälper också genom att rapportera fel, bidra med kod eller ge projektet en stjärna.
+[Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
 
-## Bidra
+## Inspiration
 
-Se [CONTRIBUTING.md](CONTRIBUTING.md), [uppförandekoden](CODE_OF_CONDUCT.md), [säkerhetspolicyn](SECURITY.md) och [ändringsloggen](CHANGELOG.md).
+Ideas came from [Wazuh](https://github.com/wazuh/wazuh) (the SIEM modules), [Sigma](https://github.com/SigmaHQ/sigma), [modelscan](https://github.com/protectai/modelscan), [fickling](https://github.com/trailofbits/fickling), [MITRE ATT&CK](https://attack.mitre.org/) and [ATLAS](https://atlas.mitre.org/), [OWASP](https://owasp.org/) and the CIS Controls. The code and rules are independent implementations. No Wazuh code or rule files are included, and this project is not affiliated with any of them. If you need a full SIEM for many machines, use Wazuh.
 
-## Inspiration och tack
+The logo is AI-generated.
 
-Projektet har hämtat idéer från [Wazuh](https://github.com/wazuh/wazuh) (SIEM-funktionerna), [Sigma](https://github.com/SigmaHQ/sigma), [modelscan](https://github.com/protectai/modelscan), [fickling](https://github.com/trailofbits/fickling), [MITRE ATT&CK](https://attack.mitre.org/) och [ATLAS](https://atlas.mitre.org/), [OWASP](https://owasp.org/) och CIS Controls. Koden och reglerna är egna implementationer. Ingen kod eller regelfil från Wazuh ingår, och projektet är inte knutet till något av dessa projekt. Behöver du en fullskalig SIEM för många datorer är Wazuh ett bättre val.
+## License
 
-Logotypen är AI-genererad.
-
-## Licens
-
-[MIT](LICENSE). Du får använda, ändra, forka och sprida koden fritt, även kommersiellt, så länge licenstexten följer med. Programmet levereras utan garantier.
-
----
-
-<a id="english"></a>
-
-# English
-
-**HashaGO-AI Manager** is a free, open-source Windows tool that shows which AI apps, local LLM servers and AI agents are running on your PC, inspects model files and MCP configs without running them, and can temporarily block AI with one button. It is a single ~1.2 MB executable with no third-party libraries, no account and no telemetry. **The user interface is currently Swedish only.**
-
-> Not security certified and not independently audited. It complements, and does not replace, antivirus or EDR.
-
-### Features
-
-- Discovery of AI apps, local LLM servers, AI scripts, browser extensions and built-in Windows AI features.
-- One-click temporary AI lockdown, including allowed AI. Windowed apps are network-isolated rather than suspended. Full blocking needs admin rights.
-- Static scanning of Pickle/PyTorch, GGUF, Safetensors, ONNX and Keras model files, with quarantine.
-- MCP config auditing with SHA-256 pinning to catch later changes.
-- Detection of tunnels (ngrok, frp, cloudflared, `ssh -R`) and exposed AI ports.
-- Behaviour-based scoring of new autostart entries.
-- A lightweight local SIEM view: file integrity monitoring, 34 configuration checks, inventory, offline vulnerability checks with CISA KEV import, 52 event log rules, and active response in dry-run mode by default.
-- SHA-256 hash-chained audit log with optional Syslog forwarding, optional admin PIN, optional LAN cluster and blocklist export.
-
-### Install and build
-
-Requires 64-bit Windows 10/11 with .NET Framework 4.8. Download from [Releases](https://github.com/GITHUB_OWNER/hashago-ai-manager/releases), verify the SHA-256 listed [above](#kontrollera-sha-256) with `Get-FileHash`, extract and run `install.ps1`. The binary is unsigned, so SmartScreen may warn. The installer adds a Startup shortcut; remove it manually after running `uninstall.ps1`.
-
-```powershell
-git clone https://github.com/GITHUB_OWNER/hashago-ai-manager.git
-cd hashago-ai-manager
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -RunTests
-```
-
-This uses the `csc.exe` included with Windows and runs 131 built-in self-tests. Output goes to `release\`.
-
-### Limitations
-
-User-mode only, so an administrator can stop it and short-lived processes can be missed. Detection relies on signatures and heuristics, so expect false positives and misses. The built-in vulnerability list has 20 CVEs. Model scanning is capped at 80 files per root folder. Testing so far is internal, on a single machine. Compliance mappings are indicative only.
-
-### Support
-
-The project is free. Voluntary donations are welcome on [Ko-fi](https://ko-fi.com/KOFI_USERNAME) or [Liberapay](https://liberapay.com/LIBERAPAY_USERNAME). Donations come with no perks and are not tax-deductible.
-
-### Credits and license
-
-Inspired by ideas from Wazuh, Sigma, modelscan, fickling, MITRE ATT&CK/ATLAS and OWASP. The implementation is independent and contains no Wazuh code or rules. Licensed under [MIT](LICENSE). Contributions in English are welcome, and an English UI translation would be a great one.
+[MIT](LICENSE). Use, modify, fork and share the code freely, including commercially, as long as the license notice is kept. The software comes with no warranty.

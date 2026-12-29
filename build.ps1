@@ -1,7 +1,6 @@
-# Bygger HashaGO-AI Manager med csc.exe som foljer med .NET Framework 4.x.
-# Builds HashaGO-AI Manager using the csc.exe shipped with .NET Framework 4.x.
-#   .\build.ps1              kompilera och paketera / compile and package
-#   .\build.ps1 -RunTests    kor aven sjalvtesterna / also run the self-tests
+# Builds HashaGO AI-Manager using the csc.exe shipped with .NET Framework 4.x.
+#   .\build.ps1              compile and package
+#   .\build.ps1 -RunTests    also run the self-tests
 param(
     [switch]$RunTests,
     [int]$TestTimeoutSeconds = 300
@@ -9,10 +8,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-if (-not (Test-Path $csc)) { throw "Hittar inte / cannot find: $csc (64-bit Windows with .NET Framework 4.x required)" }
+if (-not (Test-Path $csc)) { throw "Cannot find: $csc (64-bit Windows with .NET Framework 4.x required)" }
 
 $m = Select-String -Path (Join-Path $root 'src\AssemblyInfo.cs') -Pattern 'AssemblyVersion\("(\d+\.\d+\.\d+)'
-if (-not $m) { throw 'AssemblyVersion saknas / missing' }
+if (-not $m) { throw 'AssemblyVersion missing' }
 $version = $m.Matches[0].Groups[1].Value
 
 $releaseDir = Join-Path $root 'release'
@@ -25,7 +24,7 @@ Copy-Item -Path (Join-Path $root 'LICENSE') -Destination (Join-Path $pkgDir 'LIC
 $outExe = Join-Path $pkgDir 'hashago-ai-manager.exe'
 $ico = Join-Path $pkgDir 'hashago-ai-manager.ico'
 $csFiles = @(Get-ChildItem -Path (Join-Path $root 'src') -Filter '*.cs' | Sort-Object Name | ForEach-Object { $_.FullName })
-Write-Host "Kompilerar / compiling $($csFiles.Count) C# files (v$version)..."
+Write-Host "Compiling $($csFiles.Count) C# files (v$version)..."
 $cscArgs = @(
   '/nologo', '/target:winexe', '/platform:x64', '/optimize+', '/debug-', '/utf8output', '/codepage:65001',
   ('/out:' + $outExe), ('/win32icon:' + $ico), ('/resource:' + (Join-Path $root 'src\hasha.png') + ',hasha.png'),
@@ -43,7 +42,7 @@ if ($RunTests) {
     $null = $p.Handle
     if (-not $p.WaitForExit($TestTimeoutSeconds * 1000)) {
         Stop-Process -Id $p.Id -Force
-        Write-Host 'Sjalvtesterna tog for lang tid / self-test timeout'
+        Write-Host 'Self-test timed out'
         exit 124
     }
     $p.WaitForExit()
@@ -52,7 +51,7 @@ if ($RunTests) {
     $err = Get-Content $e -Encoding UTF8
     if ($err) { $err | ForEach-Object { Write-Host $_ } }
     if ($p.ExitCode -ne 0) { Write-Host "self-test exit: $($p.ExitCode)"; exit $p.ExitCode }
-    if (-not ($lines -match '=== RESULT: \d+ passed, 0 failed ===')) { Write-Host 'Resultatrad saknas / no result line'; exit 1 }
+    if (-not ($lines -match '=== RESULT: \d+ passed, 0 failed ===')) { Write-Host 'No result line in self-test output'; exit 1 }
 }
 
 $enc = New-Object Text.UTF8Encoding($false)

@@ -149,7 +149,7 @@ namespace HashaGoAiManager
                 "Write-Host 'HashaGO AI lockdown enabled in Windows Firewall. Run with -Undo to restore.' -ForegroundColor Cyan\n";
             WriteExportFile(targetFolder, "windows-firewall-ai-lockdown.ps1", winPs1, res);
 
-            // 10. GUIDE-ANDRA-ENHETER.txt
+            // 10. GUIDE-OTHER-DEVICES.txt
             string guide =
 @"HASHAGO-AI MANAGER v" + AppMeta.Version + @" — GUIDE FOR OTHER DEVICES
 ======================================================================
@@ -194,7 +194,7 @@ dependency. Always check file integrity against CHECKSUMS.sha256.
        .\windows-firewall-ai-lockdown.ps1 -BlockDoh  (incl. public DoH IP)
        .\windows-firewall-ai-lockdown.ps1 -Undo      (undo everything)
 ";
-            WriteExportFile(targetFolder, "GUIDE-ANDRA-ENHETER.txt", guide, res);
+            WriteExportFile(targetFolder, "GUIDE-OTHER-DEVICES.txt", guide, res);
 
             // 11. CHECKSUMS.sha256
             var sbSha = new StringBuilder();

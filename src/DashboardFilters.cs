@@ -18,8 +18,8 @@ namespace HashaGoAiManager
     }
 
     /// <summary>
-    /// v2.1.1: Single source of truth for the Overview status boxes (Poster, Trovärdiga, Okända,
-    /// Osäkra, Högrisk, Fjärr/Tunnel) so the number on each box matches 1-to-1 the list it opens.
+    /// v2.1.1: Single source of truth for the Overview status boxes (Items, Trusted, Unknown,
+    /// Unsafe, High risk, Remote/Tunnel) so the number on each box matches the list it opens.
     /// </summary>
     public static class DashboardFilters
     {

@@ -26,7 +26,7 @@ namespace HashaGoAiManager
             _cleaner = new CleanerEngine(_audit);
             var root = new Panel { BackColor = RetroColors.Bg };
             var top = new BevelPanel { Dock = DockStyle.Top, Height = 84, Padding = new Padding(8) };
-            top.Controls.Add(new Label { Text = "HashaGO Cleaner: removes temporary and cache files only. Documents, the Recycle Bin and locked files are left alone.", Location = new Point(10, 8), AutoSize = true, Font = new Font("Segoe UI", 9f, FontStyle.Bold) });
+            top.Controls.Add(new Label { Text = "HashaGO Cleaner removes only temp and cache files. Documents, Recycle Bin and locked files are kept.", Location = new Point(10, 8), AutoSize = true, Font = new Font("Segoe UI", 9f, FontStyle.Bold) });
             _btnCleanScan = new RetroButton { Text = "Scan (preview)", Location = new Point(10, 40), Size = new Size(150, 30), BackColor = RetroColors.BadgeMint };
             _btnCleanRun = new RetroButton { Text = "Clean selected", Location = new Point(170, 40), Size = new Size(150, 30), BackColor = RetroColors.BtnBlush, Enabled = false };
             _lblCleanTotal = new Label { Text = "Run a preview first. Nothing is deleted during preview.", Location = new Point(332, 47), AutoSize = true, Font = new Font("Segoe UI", 9f) };
@@ -37,7 +37,7 @@ namespace HashaGoAiManager
             _cleanGrid = CreateRetroGrid();
             _cleanGrid.ReadOnly = false;
             _cleanGrid.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = "Clean", FillWeight = 30 });
-            foreach (var col in new[] { "Category|120", "Files|40", "Size|50", "Skipped|40", "Details|220" })
+            foreach (var col in new[] { "Category|130", "Files|38", "Size|50", "Skipped|44", "Details|215" })
             {
                 var p = col.Split('|');
                 int i = _cleanGrid.Columns.Add(p[0], p[0]);
@@ -55,7 +55,7 @@ namespace HashaGoAiManager
                 CleanerUpdateTotal();
             };
 
-            _txtCleanLog = new TextBox { Dock = DockStyle.Bottom, Height = 170, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Font = new Font("Consolas", 9.5f), BackColor = Color.FromArgb(28, 28, 28), ForeColor = RetroColors.CrtGreen, Text = "hashagocleaner :: ready" };
+            _txtCleanLog = new TextBox { Dock = DockStyle.Bottom, Height = 200, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Font = new Font("Consolas", 9.5f), BackColor = Color.FromArgb(28, 28, 28), ForeColor = RetroColors.CrtGreen, Text = "hashagocleaner :: ready" };
 
             var initial = new CleanerReport { DryRun = true };
             foreach (var c in _cleaner.Categories())
@@ -177,13 +177,41 @@ namespace HashaGoAiManager
         private Control BuildCreditsPanel()
         {
             var p = new BevelPanel { Dock = DockStyle.Top, Height = 236 };
-            p.Controls.Add(new PictureBox { Location = new Point(14, 12), Size = new Size(130, 212), SizeMode = PictureBoxSizeMode.Zoom, Image = LoadDogPhoto(), BackColor = Color.Transparent });
-            p.Controls.Add(new Label { Text = AppMeta.ProductLine, Location = new Point(160, 14), Size = new Size(620, 50), Font = new Font("Segoe UI", 13f, FontStyle.Bold), ForeColor = RetroColors.TealActive });
-            p.Controls.Add(new Label { Text = AppMeta.Tagline, Location = new Point(162, 68), AutoSize = true, Font = new Font("Segoe UI", 11f, FontStyle.Bold) });
-            p.Controls.Add(new Label { Text = AppMeta.PreviewLabel, Location = new Point(162, 96), AutoSize = true, Font = new Font("Segoe UI", 10f, FontStyle.Bold) });
-            p.Controls.Add(new Label { Text = AppMeta.PreviewNote, Location = new Point(162, 118), Size = new Size(600, 40), Font = new Font("Segoe UI", 9.5f) });
-            p.Controls.Add(new Label { Text = AppMeta.Credit, Location = new Point(162, 166), AutoSize = true, Font = new Font("Segoe UI", 11f, FontStyle.Italic), UseMnemonic = false });
-            p.Controls.Add(new Label { Text = AppMeta.Signature, Location = new Point(162, 194), AutoSize = true, Font = new Font("Segoe UI", 11f, FontStyle.Bold) });
+            var pic = new PictureBox { Location = new Point(14, 12), Size = new Size(130, 212), SizeMode = PictureBoxSizeMode.Zoom, Image = LoadDogPhoto(), BackColor = Color.Transparent };
+            p.Controls.Add(pic);
+            var labels = new[]
+            {
+                new Label { Text = AppMeta.ProductLine, Font = new Font("Segoe UI", 12.5f, FontStyle.Bold), ForeColor = RetroColors.TealActive },
+                new Label { Text = AppMeta.Tagline, Font = new Font("Segoe UI", 11f, FontStyle.Bold) },
+                new Label { Text = AppMeta.PreviewLabel, Font = new Font("Segoe UI", 10f, FontStyle.Bold) },
+                new Label { Text = AppMeta.PreviewNote, Font = new Font("Segoe UI", 9.5f) },
+                new Label { Text = AppMeta.Credit, Font = new Font("Segoe UI", 11f, FontStyle.Italic) },
+                new Label { Text = AppMeta.Signature, Font = new Font("Segoe UI", 11f, FontStyle.Bold) }
+            };
+            int[] gaps = { 10, 6, 2, 12, 4, 0 };
+            foreach (var l in labels) { l.AutoSize = false; l.UseMnemonic = false; p.Controls.Add(l); }
+
+            // Stack the labels and size each one to its wrapped text, so nothing is clipped at any width or DPI.
+            bool busy = false;
+            EventHandler layout = (s, e) =>
+            {
+                if (busy) return;
+                busy = true;
+                int width = Math.Max(300, p.ClientSize.Width - 160 - 16);
+                int y = 14;
+                for (int k = 0; k < labels.Length; k++)
+                {
+                    var l = labels[k];
+                    int h = l.GetPreferredSize(new Size(width, 0)).Height + 2;
+                    l.SetBounds(160, y, width, h);
+                    y += h + gaps[k];
+                }
+                int total = Math.Max(236, y + 14);
+                if (p.Height != total) p.Height = total;
+                busy = false;
+            };
+            p.Resize += layout;
+            layout(p, EventArgs.Empty);
             return p;
         }
     }

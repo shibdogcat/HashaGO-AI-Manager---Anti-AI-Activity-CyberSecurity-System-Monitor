@@ -1,56 +1,159 @@
-# Bidra till HashaGO-AI Manager
+# Contributing to HashaGO AI-Manager
 
-Tack för att du vill hjälpa till. Felrapporter, förbättrade detekteringsregler, dokumentation, översättningar och kod är alla välkomna. Du får skriva på svenska eller engelska.
+Thanks for stopping by. HashaGO is a ground-zero codebase and UI project, so the whole idea is that other people build on it. New tools, detection rules, translations, cross-platform experiments, UI polish, tests, docs and bug reports are all welcome. You are also free to fork it and go your own way.
 
-Alla som deltar följer [uppförandekoden](CODE_OF_CONDUCT.md). Säkerhetsbrister rapporteras privat enligt [SECURITY.md](SECURITY.md).
+Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md). Report security vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
-## Kom igång
+## Getting started
 
-1. Leta efter befintliga ärenden innan du skapar ett nytt.
-2. Öppna ett ärende och beskriv idén innan du gör en större ändring.
-3. Forka arkivet och skapa en gren för ändringen.
-4. Bygg och kör självtesterna (se nedan).
-5. Öppna en pull request och fyll i mallen.
+1. Search existing issues before opening a new one.
+2. Open an issue and describe the idea before starting a larger change.
+3. Fork the repository and create a branch.
+4. Build and run the self-tests.
+5. Open a pull request and fill in the template.
 
-## Skydda personuppgifter
-
-Loggar, skärmbilder och exporter från programmet innehåller ofta användarnamn, datornamn, IP-adresser och installerade program. Ta bort sådant innan du bifogar något. Skicka aldrig in `settings.v2.json`, `pin.json` eller klusternycklar.
-
-## Bygga och testa
+## Build and test
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -RunTests
 ```
 
-Resultatet hamnar i `release\`. Självtesterna kan också köras direkt med `hashago-ai-manager.exe --self-test`.
+Output goes to `release\`. You can also run `hashago-ai-manager.exe --self-test` directly.
 
-## Riktlinjer för kod
+## Protect personal data
 
-- **C# 5.** Projektet byggs med kompilatorn som följer med .NET Framework 4.x. Undvik nyare syntax som stränginterpolering (`$"..."`), `?.`, `nameof` och uttryckskroppar.
-- **Inga externa beroenden.** Använd bara .NET Framework 4.8 och Windows inbyggda API:er.
-- **Ingen telemetri.** Lägg inte till nätverksanrop som sker utan att användaren bett om det.
-- **Säkra standardlägen.** Åtgärder som ändrar systemet ska vara avstängda eller i testläge från början och gå att ångra där det är möjligt.
-- **Tester.** Lägg till ett självtest i `src/SelfTests*.cs` för ny detekteringslogik och för rättade fel. Använd påhittade sökvägar som `C:\Users\x`.
-- **Gränssnitt.** Behåll Win95-stilen i `src/RetroTheme.cs`.
-- **Ändringslogg.** Beskriv synliga ändringar i `CHANGELOG.md` under "Ej utgiven".
+Logs, screenshots and exports often contain usernames, hostnames, IP addresses and installed software. Remove them before attaching anything. Never submit `settings.v2.json`, `pin.json` or cluster keys.
 
-## Egen kod
+## Code guidelines
 
-Skicka bara in kod och regler som du själv har skrivit eller har rätt att licensiera under MIT. Kopiera inte kod, regler eller policyfiler från projekt med andra licenser, till exempel GPL- eller AGPL-licensierade projekt. Idéer och inspiration är välkomna; ange gärna källan.
+- **C# 5.** The project builds with the compiler bundled with .NET Framework 4.x. Avoid newer syntax such as string interpolation (`$"..."`), `?.`, `nameof` and expression-bodied members.
+- **No external dependencies.** Use only .NET Framework 4.8 and built-in Windows APIs.
+- **No telemetry.** Don't add network calls the user didn't ask for.
+- **Safe defaults.** Actions that change the system should be off or in dry run by default, and reversible where possible.
+- **Tests.** Add a self-test in `src/SelfTests*.cs` for new logic and fixed bugs. Use made-up paths like `C:\Users\x`.
+- **UI.** Keep the Win95 style from `src/RetroTheme.cs`. Leave room for text at 125% scaling.
+- **Compatibility.** Keep existing JSON keys and IDs, even the Swedish ones, or migrate them.
+- **Changelog.** Describe visible changes under "Unreleased" in `CHANGELOG.md`.
 
-## Bra ställen att börja
+## How to add a tool
 
-- Engelsk översättning av gränssnittet.
-- Redigerare i gränssnittet för egna loggregler och sårbarhetsflöden.
-- Färre falsklarm.
-- `uninstall.ps1` lämnar kvar genvägen i Autostart-mappen.
+Each sidebar tab is a `Control` built by a method on the partial class `MainForm`. Keep logic and UI in separate files so the logic can be tested. `src/CleanerEngine.cs` and `src/MainForm.Cleaner.cs` are a real example.
 
-## Licens
+### 1. Write the logic: `src/MyTool.cs`
 
-Genom att bidra godkänner du att ditt bidrag publiceras under [MIT-licensen](LICENSE).
+```csharp
+using System.IO;
+using System.Linq;
 
----
+namespace HashaGoAiManager
+{
+    public static class MyTool
+    {
+        public static long FreeBytes(string drive)
+        {
+            return DriveInfo.GetDrives().Where(d => d.IsReady && d.Name == drive).Sum(d => d.AvailableFreeSpace);
+        }
+    }
+}
+```
 
-## English summary
+### 2. Write the page: `src/MainForm.MyTool.cs`
 
-Contributions in English or Swedish are welcome. Open an issue before larger changes, then fork, branch and send a pull request. Build and test with `build.ps1 -RunTests`. Keep to C# 5 syntax and add no external dependencies or telemetry. Strip usernames, hostnames and IP addresses from logs and screenshots. Only submit code you have the right to license under MIT; do not copy code or rules from incompatibly licensed projects. Contributions are licensed under MIT.
+```csharp
+using System;
+using System.Drawing;
+using System.IO;
+using System.Windows.Forms;
+
+namespace HashaGoAiManager
+{
+    public partial class MainForm
+    {
+        private const string MyToolTab = "My tool";
+
+        private Control BuildMyToolPage()
+        {
+            var root = new Panel { BackColor = RetroColors.Bg };
+            var output = new Label { Location = new Point(12, 56), AutoSize = true, Text = "Ready." };
+            var run = new RetroButton { Text = "Check free space", Location = new Point(12, 12), Size = new Size(180, 30), BackColor = RetroColors.BadgeMint };
+            run.Click += (s, e) =>
+            {
+                string drive = Path.GetPathRoot(Environment.SystemDirectory);
+                output.Text = CleanerEngine.FormatSize(MyTool.FreeBytes(drive)) + " free on " + drive;
+            };
+            root.Controls.Add(run);
+            root.Controls.Add(output);
+            return root;
+        }
+    }
+}
+```
+
+### 3. Register the tab
+
+In `BuildLayout()` in `src/MainForm.cs`, add `MyToolTab` to the `tabs` array:
+
+```csharp
+"Log (SIEM)", "Other devices", CleanerTab, MyToolTab, "Settings", "Changelog", "About"
+```
+
+Then add the page next to the others:
+
+```csharp
+_pages[MyToolTab] = BuildMyToolPage();
+```
+
+### 4. Add a self-test: `src/SelfTests.MyTool.cs`
+
+```csharp
+using System;
+
+namespace HashaGoAiManager
+{
+    public static partial class SelfTests
+    {
+        private static void RunMyToolTests(string tmpDir, Action<bool, string> A)
+        {
+            Check(A, "144. MyTool returns 0 for an unknown drive", () => MyTool.FreeBytes("?:\\") == 0);
+        }
+    }
+}
+```
+
+Call `RunMyToolTests(tmpDir, Assert);` right after `RunV320Tests(tmpDir, Assert);` in `src/SelfTests.cs`. Use the next free test number.
+
+### 5. Build
+
+Run `build.ps1 -RunTests`. Every `.cs` file in `src/` is compiled automatically.
+
+### Useful hooks inside MainForm
+
+| Need | Use |
+|---|---|
+| App data folder | `_baseDir` |
+| A styled table | `CreateRetroGrid()` |
+| Switch tabs | `SwitchTab("Overview")` |
+| Write to the audit log | `SiemUtil.Log(_audit, "mytool", "MYTOOL_RUN", "target", "details")` |
+| Require the Admin PIN, if enabled | `if (!RequireAdminAuthIfEnabled("Run my tool", AdminGate.Other)) return;` |
+
+Run slow work on a background thread and marshal results back with `BeginInvoke`, as `CleanerBackground` in `MainForm.Cleaner.cs` does. If an action deletes or changes anything, show a preview and ask for confirmation first.
+
+## Adding detection rules
+
+| Kind | Where |
+|---|---|
+| AI app and process signatures | `src/SignatureDb.cs` (or a local `signatures.toml` to experiment) |
+| Behavior rules | `src/BehaviorRules.cs` |
+| Event log rules | `src/LogRuleEngine.cs` (or a local `rules.local.json`) |
+| Configuration checks | `src/ConfigAssessment.cs` |
+| Vulnerability entries | `src/VulnerabilityDetector.cs` (or a local `vuln-feed.json`) |
+
+Include one test case that should match and one that should not.
+
+## Original work
+
+Only submit code and rules you wrote yourself or have the right to license under MIT. Don't copy code, rules or policy files from projects with other licenses, such as GPL or AGPL projects. Ideas and inspiration are welcome; please credit the source.
+
+## License
+
+By contributing, you agree that your contribution is published under the [MIT license](LICENSE).

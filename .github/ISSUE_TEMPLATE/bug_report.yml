@@ -1,0 +1,44 @@
+name: Bug report
+description: Something is broken.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Remove usernames, hostnames and IP addresses from logs and screenshots before posting."
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: 3.2.0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Run mode
+      options:
+        - Standard user
+        - Administrator
+        - Hardened install
+        - Not sure
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior

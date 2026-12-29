@@ -569,7 +569,7 @@ namespace HashaGoAiManager
                        SuspendSafety.IsUnsafeToSuspend("grokbot.exe", "", IntPtr.Zero),
                     "62. IsUnsafeToSuspend: Grok Bot.exe is NEVER frozen (GUI-safe, network-isolated instead)");
 
-                // === v3.1.0: härdning och detektering (63–85) ===
+                // === v3.1.0: hardening and detection (63-85) ===
                 RunV310Tests(tmpDir, Assert);
                 RunSiemTests(tmpDir, Assert);
                 RunV310bTests(tmpDir, Assert);
@@ -609,7 +609,7 @@ namespace HashaGoAiManager
             ms.Write(new byte[] { 0x80, 0x04, 0x95, 0, 0, 0, 0, 0, 0, 0, 0 }, 0, 11);
             if (viaMemo)
             {
-                // Strängarna läggs i memo och hämtas tillbaka; LONG1, INT och FLOAT före importen.
+                // The strings are placed in memo and retrieved; LONG1, INT and FLOAT before import.
                 ms.Write(new byte[] { 0x8A, 0x01, 0x2E, 0x30 }, 0, 4);
                 var pre = Encoding.ASCII.GetBytes("I1\n0F1.5\n0"); ms.Write(pre, 0, pre.Length);
                 s(mod); ms.WriteByte(0x94); ms.WriteByte((byte)'0');
@@ -811,7 +811,7 @@ namespace HashaGoAiManager
                 string locked = Path.Combine(d, "a.pkl");
                 File.WriteAllBytes(locked, evil);
                 File.WriteAllBytes(Path.Combine(d, "b.pkl"), evil);
-                File.SetLastWriteTimeUtc(locked, DateTime.UtcNow.AddMinutes(5)); // granskas först
+                File.SetLastWriteTimeUtc(locked, DateTime.UtcNow.AddMinutes(5)); // examined first
                 using (new FileStream(locked, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
                 {
                     var r = sc.ScanRoots(new[] { d }, 10);
@@ -1170,14 +1170,14 @@ namespace HashaGoAiManager
             finally { try { Directory.Delete(root, true); } catch { } }
         }
 
-        // === v3.1.0: beständighet, PIN-återställning och SIEM-inkoppling (102–113) ===
+        // === v3.1.0: persistence, PIN recovery and SIEM integration (102-113) ===
         private static string PinDir(string root, string name, string pin)
         {
             string d = Path.Combine(root, name);
             var pe = new PolicyEngine(d);
             PinManager.SetPrimaryPin(pe.Settings, pin);
             pe.Save();
-            pe.Save(); // säkerhetskopian skapas först när en befintlig fil ersätts
+            pe.Save(); // backup is created only when replacing an existing file
             return d;
         }
 
@@ -1296,7 +1296,7 @@ namespace HashaGoAiManager
                     var log = new AuditLog(d);
                     using (var suite = new HashaGoSiemSuite(d, log, new SignatureDb(), new AppSettings()))
                     {
-                        // Begränsa till testmappen så att självtestet går snabbt.
+                        // Limit to the test folder so that the self-test runs quickly.
                         var cfg = new FimConfig(); cfg.Paths.Add(new FimPath { Path = w });
                         suite.Fim.Configure(cfg);
                         suite.Inventory.Collector = () => new InventorySnapshot { HostName = "TEST" };

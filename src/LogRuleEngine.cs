@@ -20,7 +20,7 @@ namespace HashaGoAiManager
         public static readonly string[] All = { Security, System, PowerShell, Defender, Sysmon };
     }
 
-    /// <summary>Avkodad logghändelse, oberoende av källa.</summary>
+    /// <summary>Decoded log event, regardless of source.</summary>
     public class LogEvent
     {
         public string Channel = "", Provider = "", Computer = "";
@@ -46,13 +46,13 @@ namespace HashaGoAiManager
 
     public interface ILogEventSource
     {
-        /// <summary>Returnerar händelser nyare än afterRecordId, nyast först. Kastar vid fel.</summary>
+        /// <summary>Returns events newer than afterRecordId, newest first. Throws on error.</summary>
         List<LogEvent> Read(string channel, long afterRecordId, ICollection<int> eventIds, int max, DateTime notBeforeUtc);
-        /// <summary>Högsta postnummer i kanalen (0 om okänt). Används för att upptäcka rensad logg.</summary>
+        /// <summary>Highest record ID in the channel (0 if unknown). Used to detect a cleared log.</summary>
         long NewestRecordId(string channel);
     }
 
-    /// <summary>Syntetisk källa för tester.</summary>
+    /// <summary>Synthetic source for tests.</summary>
     public class MemoryLogSource : ILogEventSource
     {
         public List<LogEvent> Events = new List<LogEvent>();
@@ -71,7 +71,7 @@ namespace HashaGoAiManager
         public long NewestRecordId(string channel) { return Events.Where(e => e.Channel == channel).Select(e => e.RecordId).DefaultIfEmpty(0).Max(); }
     }
 
-    /// <summary>Läser Windows händelseloggar.</summary>
+    /// <summary>Reading Windows event logs.</summary>
     public class WindowsLogSource : ILogEventSource
     {
         public long NewestRecordId(string channel)
@@ -86,7 +86,7 @@ namespace HashaGoAiManager
             var cond = new List<string>();
             if (after > 0) cond.Add("EventRecordID > " + after.ToString(CultureInfo.InvariantCulture));
             else cond.Add("timediff(@SystemTime) <= " + (long)Math.Max(1000, (DateTime.UtcNow - notBefore).TotalMilliseconds));
-            // XPath i händelseloggen tål bara ett begränsat antal uttryck; filtrera i koden vid många id.
+            // XPath in the event log can tolerate only a limited number of expressions; filter in the code at many ids.
             if (ids != null && ids.Count > 0 && ids.Count <= 15) cond.Add("(" + string.Join(" or ", ids.Select(i => "EventID=" + i).ToArray()) + ")");
             var q = new EventLogQuery(channel, PathType.LogName, "*[System[" + string.Join(" and ", cond.ToArray()) + "]]") { ReverseDirection = true };
             var res = new List<LogEvent>();
@@ -110,7 +110,7 @@ namespace HashaGoAiManager
 
     public class LogCondition { public string field = "", pattern = ""; public bool negate; }
 
-    /// <summary>Regeldefinition. Samma format används i rules.local.json.</summary>
+    /// <summary>Rule definition. The same format is used in rules.local.json.</summary>
     public class LogRule
     {
         public string id = "";
@@ -121,12 +121,12 @@ namespace HashaGoAiManager
         public List<LogCondition> conditions = new List<LogCondition>();
         public List<string> mitre = new List<string>();
         public List<string> groups = new List<string>();
-        /// <summary>Korrelation: regeln utlöses när ifMatchedRule träffat frequency gånger inom timeframeSeconds.</summary>
+        /// <summary>Correlation: the rule fires when ifMatchedRule has matched frequency times within timeframeSeconds.</summary>
         public string ifMatchedRule = "";
         public int frequency;
         public int timeframeSeconds;
         public string groupBy = "";
-        /// <summary>Minsta tid mellan två larm för samma regel och grupp.</summary>
+        /// <summary>Minimum time between two alarms for the same rule and group.</summary>
         public int ignoreSeconds;
         public bool disabled;
     }
@@ -142,13 +142,13 @@ namespace HashaGoAiManager
         public List<string> Groups = new List<string>();
         public string SourceIp = "", User = "", ProcessName = "", ProcessPath = "", FilePath = "";
         public int Pid;
-        /// <summary>Tid då händelsen inträffade, används för att inte agera på en återanvänd PID.</summary>
+        /// <summary>Time when the event occurred, is used not to act on a re-used PID.</summary>
         public long EventTicks;
     }
 
     public class LogBookmarks { public Dictionary<string, long> Channels = new Dictionary<string, long>(); }
 
-    /// <summary>Regelsystem för händelseloggar med nivåer 0–15 och frekvenskorrelation.</summary>
+    /// <summary>Rule engine for event logs with levels 0-15 and frequency correlation.</summary>
     public class LogRuleEngine
     {
         private readonly ILogEventSource _src;
@@ -165,7 +165,7 @@ namespace HashaGoAiManager
         public int MaxEventsPerChannel = 500;
         public int FirstRunLookbackMinutes = 60;
         public List<string> Errors = new List<string>();
-        /// <summary>Kanalstatus för gränssnittet, t.ex. "OK" eller "Kräver administratör".</summary>
+        /// <summary>Channel status of the interface, such as "OK" or "Requires administrator".</summary>
         public Dictionary<string, string> ChannelStatus = new Dictionary<string, string>();
 
         public LogRuleEngine(ILogEventSource source, string bookmarkPath, AuditLog audit, IEnumerable<string> aiDomains)
@@ -224,7 +224,7 @@ namespace HashaGoAiManager
             catch (XmlException) { return null; }
         }
 
-        // ---------- Regler ----------
+        // ---------- Rules ----------
 
         public bool AddRule(LogRule r)
         {
@@ -259,7 +259,7 @@ namespace HashaGoAiManager
             catch (Exception ex) { Errors.Add("rules.local.json: " + ex.Message); return 0; }
         }
 
-        /// <summary>Läser egna regler. Samma id som en inbyggd regel ersätter den.</summary>
+        /// <summary>Reads own rules. Same ID as a built-in rule replaces it.</summary>
         public int LoadCustomRulesJson(string json)
         {
             try
@@ -273,9 +273,9 @@ namespace HashaGoAiManager
             catch (Exception ex) { Errors.Add("rules.local.json: " + ex.Message); return 0; }
         }
 
-        // ---------- Inläsning ----------
+        // ---------- Reading ----------
 
-        /// <summary>Läser nya händelser sedan bokmärket och returnerar larm.</summary>
+        /// <summary>Reads new events after the bookmark and returns alerts.</summary>
         public List<RuleAlert> Poll()
         {
             var all = new List<LogEvent>();
@@ -288,7 +288,7 @@ namespace HashaGoAiManager
                 {
                     long mark; _marks.Channels.TryGetValue(ch, out mark);
                     long newest = _src.NewestRecordId(ch);
-                    if (newest > 0 && newest < mark) mark = 0; // loggen har rensats och numreringen börjat om
+                    if (newest > 0 && newest < mark) mark = 0; // the log has been cleared and the numbering has started over
                     if (mark > 0 && newest == mark) { ChannelStatus[ch] = "OK"; continue; }
                     ICollection<int> ids = g.Any(r => r.eventIds.Count == 0) ? null : new HashSet<int>(g.SelectMany(r => r.eventIds));
                     var since = mark > 0 ? DateTime.MinValue : DateTime.UtcNow.AddMinutes(-FirstRunLookbackMinutes);
@@ -309,7 +309,7 @@ namespace HashaGoAiManager
             return alerts;
         }
 
-        /// <summary>Utvärderar händelser i tidsordning.</summary>
+        /// <summary>Assesses events in time order.</summary>
         public List<RuleAlert> Evaluate(IEnumerable<LogEvent> events)
         {
             var res = new List<RuleAlert>();
@@ -332,8 +332,8 @@ namespace HashaGoAiManager
             return res;
         }
 
-        // Ofarlig återställning av miljövariabler som vissa utvecklarverktyg använder. Bara exakt detta uttryck tas bort;
-        // all annan avkodning i samma skript bedöms som vanligt.
+        // Harmless restoration of environmental variables used by some developer tools. Only this exact expression is removed;
+        // any other decoding in the same script is assessed as usual.
         private static readonly Regex EnvRestore = new Regex(@"Set-Item -LiteralPath 'Env:[A-Za-z0-9_().\- ]{1,128}' -Value \(\[System\.Text\.Encoding\]::UTF8\.GetString\(\[System\.Convert\]::FromBase64String\('[A-Za-z0-9+/=]*'\)\)\)(?=\s|$)", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(250));
         private static readonly Regex EnvTemplate = new Regex(@"'Set-Item -LiteralPath ''Env:\{0\}'' -Value \(\[System\.Text\.Encoding\]::UTF8\.GetString\(\[System\.Convert\]::FromBase64String\(''\{1\}''\)\)\)'", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(250));
 
@@ -424,7 +424,7 @@ namespace HashaGoAiManager
             return a;
         }
 
-        // ---------- Inbyggda regler (egna formuleringar) ----------
+        // ---------- Embedded rules (own formulations) ----------
 
         private static LogRule R(string id, int lvl, string ch, string ids, string desc, string mitre, string groups, params string[] conds)
         {

@@ -51,7 +51,7 @@ namespace HashaGoAiManager
         public string Policy { get; set; }
         public bool AutoBlockOsaker { get; set; }
         public int PollSecs { get; set; }
-        public int SlowEvery { get; set; } // antal varv mellan djupskanningar
+        public int SlowEvery { get; set; } // number of turns between depth scans
         public bool StartWithWindows { get; set; }
         public bool ToastOsaker { get; set; }
         public bool ToastHighRisk { get; set; }
@@ -134,7 +134,7 @@ namespace HashaGoAiManager
         public string Reason { get; set; }
         public bool IsSuspended { get; set; }
         public PolicyDecision Decision { get; set; }
-        public bool IsConfirmedAi { get; set; } // bekräftad AI-träff (krävs för att avsluta vid låsning)
+        public bool IsConfirmedAi { get; set; } // confirmed AI hit (required for termination on lockdown)
         public bool IsTunnel { get; set; }
         public long StartTicks { get; set; }
     }
@@ -356,10 +356,10 @@ namespace HashaGoAiManager
         public List<string> ProcessIds { get; set; }
         public List<string> PersistenceIds { get; set; }
         public List<string> ShadowAiIds { get; set; }
-        /// <summary>3 = v3.1.1 med fullständig täckning av autostartkällor.</summary>
+        /// <summary>3 = v3.1.1 with full autostart source coverage.</summary>
         public int Format { get; set; }
         public string Origin { get; set; }
-        /// <summary>Källor som ska fyllas med nuläget vid nästa lyckade skanning.</summary>
+        /// <summary>Sources to be filled with current status at the next successful scan.</summary>
         public List<string> PendingSources { get; set; }
 
         public BaselineSnapshot()
@@ -395,7 +395,7 @@ namespace HashaGoAiManager
         public bool DohBlocked { get; set; }
         public AuditVerifyResult AuditVerify { get; set; }
         public List<AuditEntry> AuditEntries { get; set; }
-        /// <summary>Aktuella allvarliga filändringar från filintegriteten.</summary>
+        /// <summary>Current serious file changes from file integrity.</summary>
         public List<RuleAlert> FimAlerts { get; set; }
 
         public ScanReport()

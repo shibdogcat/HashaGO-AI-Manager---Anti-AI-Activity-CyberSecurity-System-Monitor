@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 
 namespace HashaGoAiManager
 {
-    /// <summary>v3.1.1: tolkning och kontroll av listorna som redigeras i gränssnittet.</summary>
+    /// <summary>v3.1.1: interpretation and control of the lists edited in the interface.</summary>
     public static class SiemLists
     {
         public const int MaxEntries = 200;

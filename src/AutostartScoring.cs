@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 
 namespace HashaGoAiManager
 {
-    /// <summary>v3.1.1: beteendebaserad poängsättning av autostartposter.</summary>
+    /// <summary>v3.1.1: behavioral scoring of autostart entries.</summary>
     public static class AutostartScoring
     {
         private const RegexOptions O = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
@@ -38,7 +38,7 @@ namespace HashaGoAiManager
             return i >= 0 ? n.Substring(i).ToLowerInvariant() : "";
         }
 
-        /// <summary>Plockar ut målfilen ur en kommandorad. Returnerar resten i args.</summary>
+        /// <summary>Extracts the target file from a command line. Returns the rest in args.</summary>
         public static string ExtractTarget(string cmd, out string args)
         {
             args = "";
@@ -100,7 +100,7 @@ namespace HashaGoAiManager
             return m.Success ? m.Value.Trim(' ', '\\', '/', '"', '\'') : null;
         }
 
-        /// <summary>Läser målet i en .lnk-fil utan att köra den. Returnerar null om det inte går.</summary>
+        /// <summary>Reading target in a .lnk file without running it. Returns null if not possible.</summary>
         public static string ResolveShortcut(string lnk)
         {
             try
@@ -120,7 +120,7 @@ namespace HashaGoAiManager
             catch { return null; }
         }
 
-        /// <summary>Kommandot som faktiskt körs (genvägar i autostartmappen slås upp).</summary>
+        /// <summary>The command that actually runs (shortcuts in the Startup folder are resolved).</summary>
         public static string EffectiveCommand(string source, string cmd)
         {
             if ((source ?? "").StartsWith("Startup") && ExtOf(cmd) == ".lnk") return ResolveShortcut(cmd) ?? cmd;
@@ -137,8 +137,8 @@ namespace HashaGoAiManager
         }
 
         /// <summary>
-        /// Poängsätter en post. Nya poster får minst 45 och vägs på beteende.
-        /// För redan kända poster räknas bara de starkaste signalerna, så att vanliga program inte ger brus.
+        /// Scores an entry. New entries receive at least 45 and are weighed on behavior.
+        /// For already known records, only the strongest signals are counted, so that regular programs do not give rise to noise.
         /// </summary>
         public static int Score(string source, string name, string cmd, bool isNew, ref bool isAi, bool legacySuspicious, Func<string, string> signer, out string reason)
         {
@@ -148,7 +148,7 @@ namespace HashaGoAiManager
             string target = ExtractTarget(eff, out args);
             string all = (name ?? "") + " " + eff;
             bool startup = (source ?? "").StartsWith("Startup");
-            // Själva autostartmappen ligger i användarprofilen; bedöm genvägens mål.
+            // The autostart folder itself is in the user profile; assess the shortcut's target.
             string loc = startup && target == cmd ? "" : target;
             string tunnel = TunnelIndicator(target, eff);
             if (!isAi && HasModelIndicator(all)) isAi = true;
@@ -191,11 +191,11 @@ namespace HashaGoAiManager
             return Math.Min(100, risk);
         }
 
-        // ---------- Legitima Windows-tjänster med "mcp" i namnet ----------
+        // ---------- Legitimate Windows services with "mcp" in the name ----------
 
         /// <summary>
-        /// Windows egen McpManagementService (Universal Print) har inget med Model Context Protocol att göra.
-        /// Undantaget kräver rätt namn, exakt systemsökväg för både värd och tjänst-DLL samt verifierad Microsoft-signatur.
+        /// Windows' own McpManagementService (Universal Print) has nothing to do with Model Context Protocol.
+        /// The exemption requires the right name, the exact system path for both host and service DLL, and a verified Microsoft signature.
         /// </summary>
         public static bool IsLegitWindowsMcpService(string name, string imagePath, string serviceDll, string systemDir, Func<string, string> signer)
         {

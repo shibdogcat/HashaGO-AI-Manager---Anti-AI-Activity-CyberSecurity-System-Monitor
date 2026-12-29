@@ -119,7 +119,7 @@ namespace HashaGoAiManager
                     }
                 }
 
-                // SIGMA-TUN-001/002 (v3.1.1): tunnlar och omvända vidarebefordringar.
+                // SIGMA-TUN-001/002 (v3.1.1): tunnels and reverse forwarding.
                 if (!(pf.Decision != null && pf.Decision.Status == EffectiveStatus.Allowlisted))
                 {
                     var tun = CheckTunnel(pf);
@@ -184,7 +184,7 @@ namespace HashaGoAiManager
             };
         }
 
-        /// <summary>Tunnelregel för processhändelser i händelseloggen, oavsett förälder.</summary>
+        /// <summary>Tunnel rule for process events in the event log, regardless of parent.</summary>
         public static BehaviorAlert EvaluateTunnelEventXml(string xml)
         {
             if (string.IsNullOrEmpty(xml)) return null;
@@ -244,7 +244,7 @@ namespace HashaGoAiManager
                 var parts = entry.Split('|');
                 try
                 {
-                    var query = new EventLogQuery(parts[0], PathType.LogName, parts[1]) { ReverseDirection = true }; // nyaste först
+                    var query = new EventLogQuery(parts[0], PathType.LogName, parts[1]) { ReverseDirection = true }; // newest first
                     using (var reader = new EventLogReader(query))
                     {
                         int checkedEvents = 0;
@@ -297,7 +297,7 @@ namespace HashaGoAiManager
         private static readonly System.Text.RegularExpressions.Regex EncodedRx = new System.Text.RegularExpressions.Regex(@"(?:^|\s)[-/](?:e|ec|en|enc|enco|encod|encode|encoded|encodedc\w*)\s+[a-z0-9+/=]{16,}");
         private static readonly Dictionary<string, string[]> PeCache = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>Normaliserar processnamn till gemener med .exe.</summary>
+        /// <summary>Normalizes process names to lowercase with .exe.</summary>
         public static string WithExe(string name)
         {
             string n = SuspendSafety.NormalizeName(name);

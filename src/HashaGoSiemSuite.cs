@@ -9,7 +9,7 @@ using System.Threading;
 
 namespace HashaGoAiManager
 {
-    /// <summary>Inställningar för sviten, sparas i siem/siem-config.json.</summary>
+    /// <summary>Suite settings, saved in siem/siem-config.json.</summary>
     public class SiemSuiteConfig
     {
         public bool FimEnabled = true;
@@ -31,7 +31,7 @@ namespace HashaGoAiManager
     public class SiemCycleResult
     {
         public string TimeUtc = "";
-        /// <summary>True om en likadan cykel redan pågick och denna hoppades över.</summary>
+        /// <summary>True if a similar cycle was already running and this one was skipped.</summary>
         public bool Skipped;
         public List<FimEvent> FimEvents = new List<FimEvent>();
         public List<RuleAlert> Alerts = new List<RuleAlert>();
@@ -53,7 +53,7 @@ namespace HashaGoAiManager
         public string LastFastCycleUtc = "", LastSlowCycleUtc = "", LastError = "", Text = "";
     }
 
-    /// <summary>Samlingspunkt för filintegritet, konfigurationsgranskning, inventering, sårbarheter, loggregler, åtgärder och efterlevnad.</summary>
+    /// <summary>Collection point for file integrity, configuration review, inventory, vulnerabilities, log rules, actions and compliance.</summary>
     public class HashaGoSiemSuite : IDisposable
     {
         private readonly string _dataDir, _installDir, _dir, _cfgPath;
@@ -77,7 +77,7 @@ namespace HashaGoAiManager
         public VulnerabilityDetector Vulnerabilities { get; private set; }
         public LogRuleEngine Rules { get; private set; }
         public ActiveResponse Response { get; private set; }
-        /// <summary>Valfri ersättningskälla för konfigurationsgranskningen.</summary>
+        /// <summary>Optional substitute source for the configuration assessment.</summary>
         public IScaProbe ScaProbe;
         public string StateDir { get { return _dir; } }
         public string VulnFeedPath { get { return Path.Combine(_dataDir, "vuln-feed.json"); } }
@@ -126,7 +126,7 @@ namespace HashaGoAiManager
             foreach (var e in Vulnerabilities.Errors.Concat(Rules.Errors).Take(20)) { _lastError = e; SiemUtil.Log(audit, "siem", "SIEM_LOAD_ERROR", "", e); }
         }
 
-        /// <summary>Skyddar klusterkontrollern och syslog-servern från blockering.</summary>
+        /// <summary>Protects the cluster controller and syslog server from blocking.</summary>
         public void ApplySettings(AppSettings s)
         {
             if (s == null) return;
@@ -138,13 +138,13 @@ namespace HashaGoAiManager
         {
             var c = FileIntegrityMonitor.CreateDefaultConfig(_installDir, _dataDir, Config.FimUserFolders);
             c.Realtime = Config.FimRealtime;
-            c.ScanIntervalSeconds = 0; // schemaläggningen sköts av RunFastCycle
+            c.ScanIntervalSeconds = 0; // scheduling is managed by RunFastCycle
             if (Config.FimIgnorePatterns != null) c.IgnorePatterns.AddRange(Config.FimIgnorePatterns);
             if (Config.FimIgnoreExtensions != null) c.IgnoreExtensions.AddRange(Config.FimIgnoreExtensions);
             return c;
         }
 
-        /// <summary>Sparar och tillämpar Config. Gränssnittet bör kräva Admin-PIN före anropet.</summary>
+        /// <summary>Saves and applies Config. The interface should require Admin-PIN before the call.</summary>
         public void SaveConfig()
         {
             Config.Response = Response.Config;
@@ -157,7 +157,7 @@ namespace HashaGoAiManager
             SiemUtil.Log(_audit, "siem", "SIEM_CONFIG_SAVED", _cfgPath, "Actions: " + (Response.Config.Enabled ? (Response.Config.DryRun ? "dry run" : "live mode") : "off"));
         }
 
-        /// <summary>Startar realtidsbevakning av filer.</summary>
+        /// <summary>Starts real-time monitoring of files.</summary>
         private volatile bool _started;
         public void Start() { _started = true; if (Config.FimEnabled) Fim.Start(); }
         public void Stop() { _started = false; Fim.Stop(); }
@@ -175,7 +175,7 @@ namespace HashaGoAiManager
             }
         }
 
-        /// <summary>Snabb cykel (ca var 10–60 s): loggregler, åtgärder, utgångna åtgärder och filintegritet.</summary>
+        /// <summary>Fast cycle (about 10-60 s): log rules, actions, expired actions and file integrity.</summary>
         public SiemCycleResult RunFastCycle()
         {
             var r = new SiemCycleResult { TimeUtc = SiemUtil.Iso(DateTime.UtcNow) };
@@ -198,7 +198,7 @@ namespace HashaGoAiManager
                         Step(r, "File integrity", () => r.FimEvents.AddRange(Fim.Scan()));
                     }
                 }
-                // v3.1.1: filändringar blir larm och går vidare till räknare, hotlogg och motåtgärder.
+                // v3.1.1: file changes become alerts and feed counters, the threat log and countermeasures.
                 if (r.FimEvents.Count > 0)
                 {
                     var fa = r.FimEvents.Where(e => e.Level > 0 && e.Level >= Math.Max(1, Config.MinAlertLevel)).OrderByDescending(e => e.Level).Take(200).Select(FimBridge.ToAlert).ToList();
@@ -222,7 +222,7 @@ namespace HashaGoAiManager
 
         public bool HasPendingFim { get { lock (_pendingFim) return Config.FimEnabled && _pendingFim.Count > 0; } }
 
-        /// <summary>Byter ignoreringslistan. Filer som inte längre ignoreras tas tyst in i baslinjen.</summary>
+        /// <summary>Changes the ignore list. Files no longer ignored are silently added to the baseline.</summary>
         public void SetFimIgnore(List<string> patterns, List<string> extensions)
         {
             if (Config.FimEnabled && Fim.HasBaseline) ScanFimNow();
@@ -238,7 +238,7 @@ namespace HashaGoAiManager
             SiemUtil.Log(_audit, "fim", "FIM_IGNORE_CHANGED", _cfgPath, patterns.Count + " patterns, " + extensions.Count + " file extensions: " + SiemUtil.Cut(string.Join(" ; ", patterns.Concat(extensions).ToArray()), 600));
         }
 
-        /// <summary>Manuell filskanning vars fynd också går till larm och motåtgärder.</summary>
+        /// <summary>Manual file scan whose findings also go to alarms and countermeasures.</summary>
         public List<FimEvent> ScanFimNow()
         {
             var ev = Fim.Scan("manual");
@@ -249,7 +249,7 @@ namespace HashaGoAiManager
         public const string LiveChannel = "Process monitoring";
         private readonly HashSet<string> _liveSeen = new HashSet<string>();
 
-        /// <summary>Tunnelprocesser från den vanliga skanningen, så att de syns i SIEM även utan Sysmon och administratörsrätt.</summary>
+        /// <summary>Tunnel processes from the usual scan, so that they can be seen in SIEM even without Sysmon and admin rights.</summary>
         private List<RuleAlert> LiveTunnelAlerts()
         {
             ScanReport s; lock (_lock) s = _scan;
@@ -271,7 +271,7 @@ namespace HashaGoAiManager
             return l;
         }
 
-        /// <summary>Långsam cykel (ca en gång per timme till dygn): inventering, sårbarheter och konfigurationsgranskning.</summary>
+        /// <summary>Slow cycle (about once per hour to once per day): inventory, vulnerabilities and configuration assessment.</summary>
         public SiemCycleResult RunSlowCycle()
         {
             var r = new SiemCycleResult { TimeUtc = SiemUtil.Iso(DateTime.UtcNow) };
@@ -319,7 +319,7 @@ namespace HashaGoAiManager
         public List<VulnFinding> GetVulnerabilities() { lock (_lock) return _vulns.ToList(); }
         public ScaReport GetScaReport() { lock (_lock) return _sca; }
 
-        /// <summary>Lämnar över senaste skanningsrapporten från huvudprogrammet till efterlevnadsvyn.</summary>
+        /// <summary>Handing over the latest scan report from the main program to the compliance view.</summary>
         public void UpdateScanReport(ScanReport report) { lock (_lock) _scan = report; }
 
         public ComplianceReport GetComplianceReport()
@@ -331,7 +331,7 @@ namespace HashaGoAiManager
         public void ExportReportHtml(string path) { ComplianceDashboard.ExportHtml(GetComplianceReport(), path); }
         public void ExportReportCsv(string path) { ComplianceDashboard.ExportCsv(GetComplianceReport(), path); }
 
-        /// <summary>Importerar en CISA KEV-fil och sparar en kopia. Returnerar antal CVE:er.</summary>
+        /// <summary>Importing a CISA KEV file and saving a copy. Returns the number of CVEs.</summary>
         public int ImportKev(string path)
         {
             int n = Vulnerabilities.ImportKevFile(path);

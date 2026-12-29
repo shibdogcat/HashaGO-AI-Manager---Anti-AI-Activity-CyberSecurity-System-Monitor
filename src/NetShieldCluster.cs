@@ -44,7 +44,7 @@ namespace HashaGoAiManager
         public string Signature { get; set; }
         public string DesiredAction { get; set; } // "LOCK", "UNLOCK", "NONE"
         public string StatusMessage { get; set; }
-        public string ReplyTo { get; set; } // nonce för begäran som svaret gäller
+        public string ReplyTo { get; set; } // nonce of the request to which the reply relates
     }
 
     public static class ClusterCrypto
@@ -84,7 +84,7 @@ namespace HashaGoAiManager
             return !string.IsNullOrWhiteSpace(secret) && secret.Trim().Length >= MinSecretLength && secret.Distinct().Count() >= 8;
         }
 
-        /// <summary>Läser en rad med övre gräns för längd och tid.</summary>
+        /// <summary>Reads a line with upper limit for length and time.</summary>
         public static string ReadBoundedLine(TextReader r, int maxChars, int timeoutMs)
         {
             var sb = new StringBuilder();
@@ -114,7 +114,7 @@ namespace HashaGoAiManager
         {
             if (!IsAcceptableSecret(secret) || env == null) return "";
             var inv = System.Globalization.CultureInfo.InvariantCulture;
-            // Alla fält ingår, längdkodade så att avgränsare inte kan flyttas.
+            // All fields are included, length coded so that delimiters cannot be moved.
             var fields = new string[]
             {
                 "hashago-cluster-v2", env.Command, env.NodeId, env.Hostname, env.Version,
@@ -588,7 +588,7 @@ using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
         public NetShieldController Controller { get; private set; }
         public NetShieldAgent Agent { get; private set; }
         public string ActiveMode { get; private set; }
-        /// <summary>Mapp där nod-ID sparas (cluster-node-id.txt) så att samma ID används vid varje start.</summary>
+        /// <summary>Folder where node ID is saved (cluster-node-id.txt) so that the same ID is used for each startup.</summary>
         public string NodeIdStoreDir { get; set; }
         public string NodeIdStoreError { get; private set; }
 
@@ -610,7 +610,7 @@ using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
             }
             if (string.IsNullOrWhiteSpace(settings.ClusterNodeId))
                 settings.ClusterNodeId = Environment.MachineName + "-" + Guid.NewGuid().ToString("N").Substring(0, 8);
-            // Spara direkt vid första skapandet (oberoende av om inställningarna får skrivas).
+            // Save directly at first creation (independent of whether the settings can be written).
             if (path != null)
             {
                 try

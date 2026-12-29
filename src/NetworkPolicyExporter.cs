@@ -198,7 +198,7 @@ namespace HashaGoAiManager
             sbGpo.AppendLine("}");
             WriteOut(targetFolder, "deploy-windows-server-dns-gpo.ps1", sbGpo.ToString(), res);
 
-            // 6. Skript för härdad drift
+            // 6. Script for hardened operation
             WriteOut(targetFolder, "install-hardened-service.ps1", BuildHardenedServiceScript(), res);
 
             // 7. README
@@ -211,7 +211,7 @@ namespace HashaGoAiManager
             sbReadme.AppendLine("3. Pi-hole:            Add pihole-gravity-ai-blocklist.txt & pihole-regex-ai-block.txt");
             sbReadme.AppendLine("4. Windows Server/AD:  Run deploy-windows-server-dns-gpo.ps1 -ApplyDns -ApplyFirewall");
             sbReadme.AppendLine("5. Hardened operation: Run install-hardened-service.ps1 as administrator (copies to %ProgramFiles% and schedules elevated startup from there)");
-            WriteOut(targetFolder, "README-NETSHIELD-SV.txt", sbReadme.ToString(), res);
+            WriteOut(targetFolder, "README-NETSHIELD.txt", sbReadme.ToString(), res);
 
             // SHA-256 checksums
             res.ChecksumsPath = WriteChecksumsFile(targetFolder, res.GeneratedFiles);
@@ -223,7 +223,7 @@ namespace HashaGoAiManager
             return res;
         }
 
-        /// <summary>Härdningsskript: SID-baserade behörigheter och upphöjd start endast från %ProgramFiles%.</summary>
+        /// <summary>Hardening script: SID-based permissions and elevated start only from %ProgramFiles%.</summary>
         public static string BuildHardenedServiceScript()
         {
             return @"#Requires -Version 5.1
@@ -362,7 +362,7 @@ if (-not $sameDir) {
         throw 'The program file SHA-256 does not match -ExpectedSha256. Aborting.'
     }
     Move-Item -LiteralPath $staging -Destination $targetExe -Force
-    foreach ($f in @('hashago-ai-manager.ico', 'hashago-ai-manager-logo.jpg', 'CHANGELOG.md', 'LASAMIG.txt')) {
+    foreach ($f in @('hashago-ai-manager.ico', 'hashago-ai-manager-logo.jpg', 'CHANGELOG.md', 'README.txt', 'LASAMIG.txt')) {
         $src = Join-Path $SourceDir $f
         if (Test-Path -LiteralPath $src -PathType Leaf) { Copy-Safe $src (Join-Path $targetDir $f) }
     }
@@ -547,7 +547,7 @@ Write-Host 'Start the program now with: Start-ScheduledTask -TaskName HashaGO-Ne
         private static void WriteOut(string dir, string name, string content, NetworkSuiteExportResult res)
         {
             string p = Path.Combine(dir, name);
-            // BOM krävs för att Windows PowerShell 5.1 ska läsa å, ä och ö rätt.
+            // BOM is required for Windows PowerShell 5.1 to read å, ä and ö right.
             File.WriteAllText(p, content, new UTF8Encoding(name.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase)));
             res.GeneratedFiles.Add(name);
         }

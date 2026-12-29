@@ -200,7 +200,7 @@ namespace HashaGoAiManager
                     "Continues monitoring in the system tray (0% telemetry). Double-click the icon to open.", ToolTipIcon.Info);
                 return;
             }
-            // Andra stängningsförsök (utom Windows-avstängning) kräver också behörighet.
+            // Other closure attempts (except Windows shutdown) also require permission.
             if (!_allowClose && (e.CloseReason == CloseReason.TaskManagerClosing || e.CloseReason == CloseReason.None)
                 && !RequireAdminAuthIfEnabled("Exit HashaGO AI-Manager", AdminGate.ExitApp))
             {
@@ -266,7 +266,7 @@ namespace HashaGoAiManager
             var lblTitle = new Label
             {
                 Text = AppMeta.Name,
-                Location = new Point(66, 8),
+                Location = new Point(66, 5),
                 AutoSize = true,
                 Font = new Font("Segoe UI", 14.5f, FontStyle.Bold),
                 ForeColor = RetroColors.TextDark
@@ -276,7 +276,7 @@ namespace HashaGoAiManager
             var lblVerBadge = new Label
             {
                 Text = "v" + AppMeta.Version,
-                Location = new Point(338, 13),
+                Location = new Point(lblTitle.Left + lblTitle.PreferredWidth + 8, 12),
                 AutoSize = true,
                 BackColor = RetroColors.TealActive,
                 ForeColor = Color.White,
@@ -288,7 +288,7 @@ namespace HashaGoAiManager
             var lblRulesBadge = new Label
             {
                 Text = "Rules " + AppMeta.RulesVersion,
-                Location = new Point(408, 13),
+                Location = new Point(lblVerBadge.Left + lblVerBadge.PreferredWidth + 6, 12),
                 AutoSize = true,
                 BackColor = RetroColors.PanelBg,
                 ForeColor = RetroColors.TextDark,
@@ -299,8 +299,8 @@ namespace HashaGoAiManager
 
             _lblSubtitle = new Label
             {
-                Text = "Monitoring · Policy: Allow all · " + AppMeta.Edition,
-                Location = new Point(68, 36),
+                Text = AppMeta.Edition,
+                Location = new Point(68, Math.Max(38, lblTitle.Top + lblTitle.PreferredHeight - 2)),
                 AutoSize = true,
                 Font = new Font("Segoe UI", 9f),
                 ForeColor = RetroColors.TextMuted,
@@ -311,7 +311,8 @@ namespace HashaGoAiManager
             var rightFlow = new FlowLayoutPanel
             {
                 Dock = DockStyle.Right,
-                Width = 540,
+                Width = 520,
+                WrapContents = false,
                 FlowDirection = FlowDirection.RightToLeft,
                 Padding = new Padding(0, 10, 4, 0),
                 BackColor = Color.Transparent
@@ -320,7 +321,7 @@ namespace HashaGoAiManager
             var btnRefresh = new RetroButton
             {
                 Text = "Refresh",
-                Size = new Size(92, 30),
+                Size = new Size(88, 30),
                 Font = new Font("Segoe UI", 9f),
                 Margin = new Padding(6, 0, 0, 0)
             };
@@ -328,9 +329,9 @@ namespace HashaGoAiManager
 
             _lblFackBadge = new Label
             {
-                Text = "Status: Scanning...",
+                Text = "Scanning...",
                 AutoSize = false,
-                Size = new Size(150, 30),
+                Size = new Size(140, 30),
                 TextAlign = ContentAlignment.MiddleCenter,
                 BackColor = RetroColors.BadgeMint,
                 ForeColor = RetroColors.TextDark,
@@ -343,7 +344,7 @@ namespace HashaGoAiManager
             {
                 Text = "ALLOW ALL",
                 AutoSize = false,
-                Size = new Size(124, 30),
+                Size = new Size(150, 30),
                 TextAlign = ContentAlignment.MiddleCenter,
                 BackColor = Color.White,
                 ForeColor = RetroColors.TextDark,
@@ -355,7 +356,7 @@ namespace HashaGoAiManager
             _btnHudToggle = new RetroButton
             {
                 Text = _policy.Settings.ShowSysMonHud ? "HUD: ON" : "HUD: OFF",
-                Size = new Size(82, 30),
+                Size = new Size(96, 30),
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
                 BackColor = _policy.Settings.ShowSysMonHud ? RetroColors.BadgeMint : RetroColors.PanelBg,
                 Margin = new Padding(6, 0, 0, 0)
@@ -374,7 +375,7 @@ namespace HashaGoAiManager
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleLeft,
                 Font = new Font("Segoe UI", 9f),
-                Text = "Default policy: Allow all. The app detects, classifies and warns. 'Block All AI' temporarily blocks ALL AI — including allowed/allowlisted AI."
+                Text = "Default: allow all and monitor. 'Block all AI' temporarily blocks ALL AI, including allowlisted AI."
             };
             _bannerPanel.Controls.Add(_lblBanner);
 
@@ -528,7 +529,7 @@ namespace HashaGoAiManager
             var metricsPanel = new TableLayoutPanel
             {
                 Dock = DockStyle.Top,
-                Height = 82,
+                Height = 92,
                 ColumnCount = 6,
                 RowCount = 1,
                 Padding = new Padding(0, 8, 0, 8),
@@ -571,7 +572,7 @@ namespace HashaGoAiManager
             });
             actions.Controls.Add(new Label
             {
-                Text = "'Block All AI' TEMPORARILY blocks ALL AI — including allowlisted AI (plus DoT 853 & AI-IP). Saved rules are automatically restored on Restore.",
+                Text = "'Block all AI' temporarily blocks ALL AI, including allowlisted AI. 'Restore' brings back your saved rules.",
                 UseMnemonic = false,
                 Location = new Point(12, 34),
                 AutoSize = true,
@@ -582,7 +583,7 @@ namespace HashaGoAiManager
             {
                 Text = "Block all AI",
                 Location = new Point(12, 66),
-                Size = new Size(148, 36),
+                Size = new Size(160, 36),
                 BackColor = RetroColors.BtnBlush,
                 Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
             };
@@ -591,16 +592,16 @@ namespace HashaGoAiManager
             var btnRestore = new RetroButton
             {
                 Text = "Restore",
-                Location = new Point(168, 66),
-                Size = new Size(96, 36)
+                Location = new Point(180, 66),
+                Size = new Size(100, 36)
             };
             btnRestore.Click += async (s, e) => await ToggleTotalLockdownAsync(false);
 
             var btnNetLock = new RetroButton
             {
                 Text = "Network Lock (Admin)",
-                Location = new Point(272, 66),
-                Size = new Size(172, 36)
+                Location = new Point(288, 66),
+                Size = new Size(200, 36)
             };
             btnNetLock.Click += async (s, e) =>
             {
@@ -612,17 +613,17 @@ namespace HashaGoAiManager
 
             var btnExport = new RetroButton
             {
-                Text = "Other devices (Export)",
-                Location = new Point(452, 66),
-                Size = new Size(184, 36)
+                Text = "Export for other devices",
+                Location = new Point(496, 66),
+                Size = new Size(210, 36)
             };
             btnExport.Click += (s, e) => RunMultiDeviceExport();
 
             var btnIntegrity = new RetroButton
             {
                 Text = "Verify integrity",
-                Location = new Point(644, 66),
-                Size = new Size(168, 36)
+                Location = new Point(714, 66),
+                Size = new Size(160, 36)
             };
             btnIntegrity.Click += (s, e) => RunSelfIntegrityPopup();
 
@@ -666,7 +667,7 @@ namespace HashaGoAiManager
             var bar = new BevelPanel { Dock = DockStyle.Top, Height = 44, Padding = new Padding(8, 6, 8, 6) };
 
             bar.Controls.Add(new Label { Text = "Search:", Location = new Point(8, 12), AutoSize = true });
-            _txtSearchProcs = new TextBox { Location = new Point(44, 9), Width = 220 };
+            _txtSearchProcs = new TextBox { Location = new Point(68, 9), Width = 200 };
             _txtSearchProcs.TextChanged += (s, e) => PopulateProcessGrid();
             bar.Controls.Add(_txtSearchProcs);
 
@@ -678,7 +679,7 @@ namespace HashaGoAiManager
                 bar.Controls.Add(b);
                 bx += w + 6;
             };
-            addBtn("Allow (Allowlist)", 118, async (s, e) => await ActOnSelectedProcess("allow"));
+            addBtn("Allow", 90, async (s, e) => await ActOnSelectedProcess("allow"));
             addBtn("Block", 88, async (s, e) => await ActOnSelectedProcess("block"));
             addBtn("Pause", 74, async (s, e) => await ActOnSelectedProcess("suspend"));
             addBtn("Resume", 92, async (s, e) => await ActOnSelectedProcess("resume"));
@@ -688,11 +689,11 @@ namespace HashaGoAiManager
             _gridProcs.Columns.Add("Pid", "PID");
             _gridProcs.Columns.Add("Name", "Process");
             _gridProcs.Columns.Add("Category", "Category");
-            _gridProcs.Columns.Add("Signed", "Signature / Publisher");
+            _gridProcs.Columns.Add("Signed", "Publisher");
             _gridProcs.Columns.Add("Risk", "Risk");
-            _gridProcs.Columns.Add("Policy", "Effective Policy");
+            _gridProcs.Columns.Add("Policy", "Policy");
             _gridProcs.Columns.Add("Parent", "Parent");
-            _gridProcs.Columns.Add("Sha256", "SHA-256 (short)");
+            _gridProcs.Columns.Add("Sha256", "SHA-256");
 
             root.Controls.Add(_gridProcs);
             root.Controls.Add(bar);
@@ -759,20 +760,22 @@ namespace HashaGoAiManager
 
             _lblNetSummary = new Label
             {
-                Location = new Point(8, 16),
-                Size = new Size(520, 22),
-                Text = "IPv4 + IPv6 TCP & UDP · LAN Exposure (0.0.0.0 / ::) · Reverse tunnels · DoH/DoT protection"
+                Location = new Point(8, 5),
+                Size = new Size(500, 44),
+                TextAlign = ContentAlignment.MiddleLeft,
+                UseMnemonic = false,
+                Text = "IPv4/IPv6 TCP & UDP · LAN exposure · tunnels · DoH/DoT"
             };
             bar.Controls.Add(_lblNetSummary);
 
-            var btnFwOn = new RetroButton { Text = "Enable Network Lock + DoT (Admin)", Location = new Point(540, 10), Size = new Size(230, 30), BackColor = RetroColors.BtnBlush };
+            var btnFwOn = new RetroButton { Text = "Network Lock + DoT (Admin)", Location = new Point(516, 10), Size = new Size(240, 30), BackColor = RetroColors.BtnBlush };
             btnFwOn.Click += async (s, e) =>
             {
                 string extra = _policy.Settings.BlockPublicDohOnLockdown ? " --block-doh" : "";
                 await Task.Run(() => LockdownEnforcer.RunElevatedSelf("--elevated-action block-all" + extra));
                 await RunScanAsync(true);
             };
-            var btnFwOff = new RetroButton { Text = "Remove Network Lock", Location = new Point(778, 10), Size = new Size(156, 30) };
+            var btnFwOff = new RetroButton { Text = "Remove Network Lock", Location = new Point(764, 10), Size = new Size(196, 30) };
             btnFwOff.Click += async (s, e) =>
             {
                 if (!RequireAdminAuthIfEnabled("Remove Network Lock", AdminGate.RemoveNetLock)) return;
@@ -787,11 +790,11 @@ namespace HashaGoAiManager
             _gridNet.Columns.Add("Proto", "Protocol");
             _gridNet.Columns.Add("Pid", "PID");
             _gridNet.Columns.Add("Proc", "Process");
-            _gridNet.Columns.Add("Local", "Local address");
-            _gridNet.Columns.Add("Remote", "Remote address");
+            _gridNet.Columns.Add("Local", "Local");
+            _gridNet.Columns.Add("Remote", "Remote");
             _gridNet.Columns.Add("State", "Status");
-            _gridNet.Columns.Add("Label", "Assessment / Exposure");
-            _gridNet.Columns.Add("Tags", "MITRE / OWASP");
+            _gridNet.Columns.Add("Label", "Assessment");
+            _gridNet.Columns.Add("Tags", "Tags");
             _gridNet.Columns.Add("Policy", "Policy");
 
             root.Controls.Add(_gridNet);
@@ -804,9 +807,9 @@ namespace HashaGoAiManager
             var tabs = new TabControl { Dock = DockStyle.Fill, Font = new Font("Segoe UI", 9f) };
 
             // Sub-tab 1: Static Model Scanner & Quarantine
-            var tpModels = new TabPage("Static Model Scanner & Quarantine") { BackColor = RetroColors.Bg };
+            var tpModels = new TabPage("Models && quarantine") { BackColor = RetroColors.Bg };
             var barM = new BevelPanel { Dock = DockStyle.Top, Height = 46, Padding = new Padding(8, 6, 8, 6) };
-            var btnScanFile = new RetroButton { Text = "Scan any model file...", Location = new Point(8, 8), Size = new Size(178, 28) };
+            var btnScanFile = new RetroButton { Text = "Scan model file...", Location = new Point(8, 8), Size = new Size(180, 28) };
             btnScanFile.Click += (s, e) =>
             {
                 using (var ofd = new OpenFileDialog
@@ -833,7 +836,7 @@ namespace HashaGoAiManager
                     }
                 }
             };
-            var btnQuarantine = new RetroButton { Text = "Quarantine selected file", Location = new Point(194, 8), Size = new Size(170, 28), BackColor = RetroColors.BtnBlush };
+            var btnQuarantine = new RetroButton { Text = "Quarantine selected", Location = new Point(196, 8), Size = new Size(190, 28), BackColor = RetroColors.BtnBlush };
             btnQuarantine.Click += async (s, e) =>
             {
                 if (_gridModels.SelectedRows.Count == 0) return;
@@ -851,7 +854,7 @@ namespace HashaGoAiManager
                     catch (Exception ex) { MessageBox.Show("Couldn't move to quarantine: " + ex.Message, AppMeta.Name, MessageBoxButtons.OK, MessageBoxIcon.Error); }
                 }
             };
-            var btnRestoreQ = new RetroButton { Text = "View / Restore Quarantine", Location = new Point(372, 8), Size = new Size(176, 28) };
+            var btnRestoreQ = new RetroButton { Text = "View / restore quarantine", Location = new Point(394, 8), Size = new Size(230, 28) };
             btnRestoreQ.Click += async (s, e) =>
             {
                 var qList = _modelScanner.ListQuarantined();
@@ -878,16 +881,16 @@ namespace HashaGoAiManager
             _gridModels.Columns.Add("Name", "Model file");
             _gridModels.Columns.Add("Fmt", "Format");
             _gridModels.Columns.Add("Risk", "Risk");
-            _gridModels.Columns.Add("Tags", "MITRE / OWASP");
-            _gridModels.Columns.Add("Details", "Static opcode/header analysis");
+            _gridModels.Columns.Add("Tags", "Tags");
+            _gridModels.Columns.Add("Details", "Analysis");
             _gridModels.Columns.Add("Path", "Path");
             tpModels.Controls.Add(_gridModels);
             tpModels.Controls.Add(barM);
 
             // Sub-tab 2: MCP & Agent Auditor with Rug-Pull Pinning
-            var tpMcp = new TabPage("MCP & Agent Auditor (Rug-Pull Protection)") { BackColor = RetroColors.Bg };
+            var tpMcp = new TabPage("MCP && agents") { BackColor = RetroColors.Bg };
             var barMcp = new BevelPanel { Dock = DockStyle.Top, Height = 46, Padding = new Padding(8, 6, 8, 6) };
-            var btnPinMcp = new RetroButton { Text = "Approve & Pin selected MCP (SHA-256)", Location = new Point(8, 8), Size = new Size(248, 28) };
+            var btnPinMcp = new RetroButton { Text = "Approve & pin MCP (SHA-256)", Location = new Point(8, 8), Size = new Size(260, 28) };
             btnPinMcp.Click += async (s, e) =>
             {
                 if (_gridMcp.SelectedRows.Count == 0) return;
@@ -899,29 +902,29 @@ namespace HashaGoAiManager
                     "MCP pinning saved", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 await RunScanAsync(true);
             };
-            var lblMcpHint = new Label { Text = "100% static analysis — no MCP servers are ever started during scanning.", Location = new Point(268, 14), AutoSize = true, ForeColor = RetroColors.TextMuted };
+            var lblMcpHint = new Label { Text = "100% static analysis — no MCP servers are ever started during scanning.", Location = new Point(280, 13), AutoSize = true, ForeColor = RetroColors.TextMuted };
             barMcp.Controls.Add(btnPinMcp);
             barMcp.Controls.Add(lblMcpHint);
 
             _gridMcp = CreateRetroGrid();
-            _gridMcp.Columns.Add("Srv", "MCP Server / Rules File");
+            _gridMcp.Columns.Add("Srv", "Server / file");
             _gridMcp.Columns.Add("Pin", "Pin status");
             _gridMcp.Columns.Add("Risk", "Risk");
-            _gridMcp.Columns.Add("Tags", "MITRE / OWASP");
+            _gridMcp.Columns.Add("Tags", "Tags");
             _gridMcp.Columns.Add("Cmd", "Command");
-            _gridMcp.Columns.Add("Details", "Findings (Unicode / Injection / Rug-Pull)");
+            _gridMcp.Columns.Add("Details", "Findings");
             _gridMcp.Columns.Add("Path", "Config file");
             tpMcp.Controls.Add(_gridMcp);
             tpMcp.Controls.Add(barMcp);
 
             // Sub-tab 3: Shadow-AI & Masked API Keys
-            var tpShadow = new TabPage("Shadow AI & Masked API Keys") { BackColor = RetroColors.Bg };
+            var tpShadow = new TabPage("Shadow AI && API keys") { BackColor = RetroColors.Bg };
             _gridShadow = CreateRetroGrid();
             _gridShadow.Columns.Add("Kind", "Type");
             _gridShadow.Columns.Add("Title", "Findings");
             _gridShadow.Columns.Add("Risk", "Risk");
             _gridShadow.Columns.Add("Location", "Location");
-            _gridShadow.Columns.Add("Details", "Details (Secrets Masked)");
+            _gridShadow.Columns.Add("Details", "Details (masked)");
             tpShadow.Controls.Add(_gridShadow);
 
             tabs.TabPages.Add(tpModels);
@@ -944,10 +947,10 @@ namespace HashaGoAiManager
             _gridBehavior.Columns.Add("Rule", "Rule ID");
             _gridBehavior.Columns.Add("Name", "Behavior rule");
             _gridBehavior.Columns.Add("Risk", "Risk");
-            _gridBehavior.Columns.Add("Tags", "MITRE / OWASP");
+            _gridBehavior.Columns.Add("Tags", "Tags");
             _gridBehavior.Columns.Add("Proc", "Process (PID)");
             _gridBehavior.Columns.Add("Parent", "Parent");
-            _gridBehavior.Columns.Add("Details", "Details / Command line");
+            _gridBehavior.Columns.Add("Details", "Details");
 
             root.Controls.Add(_gridBehavior);
             root.Controls.Add(info);
@@ -958,10 +961,10 @@ namespace HashaGoAiManager
         {
             var root = new Panel { BackColor = RetroColors.Bg };
             _gridWinAi = CreateRetroGrid();
-            _gridWinAi.Columns.Add("Comp", "Windows AI component");
+            _gridWinAi.Columns.Add("Comp", "Component");
             _gridWinAi.Columns.Add("Status", "Status");
             _gridWinAi.Columns.Add("Risk", "Risk");
-            _gridWinAi.Columns.Add("Path", "Registry / Path");
+            _gridWinAi.Columns.Add("Path", "Path");
             root.Controls.Add(_gridWinAi);
             return root;
         }
@@ -971,7 +974,7 @@ namespace HashaGoAiManager
             var root = new Panel { BackColor = RetroColors.Bg };
             _gridRemote = CreateRetroGrid();
             _gridRemote.Columns.Add("Type", "Type");
-            _gridRemote.Columns.Add("Name", "Process / Resource");
+            _gridRemote.Columns.Add("Name", "Resource");
             _gridRemote.Columns.Add("Risk", "Risk");
             _gridRemote.Columns.Add("Details", "Details");
             root.Controls.Add(_gridRemote);
@@ -982,26 +985,26 @@ namespace HashaGoAiManager
         {
             var tabs = new TabControl { Dock = DockStyle.Fill, Font = new Font("Segoe UI", 9f) };
 
-            var tpDeep = new TabPage("Deep Persistence (Run · Scheduled · Services · WMI · PowerShell)") { BackColor = RetroColors.Bg };
+            var tpDeep = new TabPage("Deep persistence") { BackColor = RetroColors.Bg };
             _gridPersist = CreateRetroGrid();
             _gridPersist.Columns.Add("Source", "Source");
             _gridPersist.Columns.Add("Name", "Name");
             _gridPersist.Columns.Add("Risk", "Risk");
-            _gridPersist.Columns.Add("New", "New since baseline");
-            _gridPersist.Columns.Add("Tags", "MITRE / OWASP");
+            _gridPersist.Columns.Add("New", "New");
+            _gridPersist.Columns.Add("Tags", "Tags");
             _gridPersist.Columns.Add("Why", "Assessment");
-            _gridPersist.Columns.Add("Cmd", "Command / Target");
+            _gridPersist.Columns.Add("Cmd", "Target");
             tpDeep.Controls.Add(_gridPersist);
 
-            var tpExt = new TabPage("Browser Extensions & Permissions (All Chrome/Edge/Brave Profiles)") { BackColor = RetroColors.Bg };
+            var tpExt = new TabPage("Browser extensions") { BackColor = RetroColors.Bg };
             _gridExtensions = CreateRetroGrid();
-            _gridExtensions.Columns.Add("Browser", "Web browser");
+            _gridExtensions.Columns.Add("Browser", "Browser");
             _gridExtensions.Columns.Add("Profile", "Profile");
             _gridExtensions.Columns.Add("Name", "Extension");
             _gridExtensions.Columns.Add("Ai", "AI related");
             _gridExtensions.Columns.Add("Risk", "Risk");
-            _gridExtensions.Columns.Add("Perms", "High risk permissions");
-            _gridExtensions.Columns.Add("Tags", "MITRE / OWASP");
+            _gridExtensions.Columns.Add("Perms", "Risky permissions");
+            _gridExtensions.Columns.Add("Tags", "Tags");
             tpExt.Controls.Add(_gridExtensions);
 
             tabs.TabPages.Add(tpDeep);
@@ -1013,7 +1016,7 @@ namespace HashaGoAiManager
         {
             var root = new Panel { BackColor = RetroColors.Bg };
             var bar = new BevelPanel { Dock = DockStyle.Top, Height = 46, Padding = new Padding(8, 6, 8, 6) };
-            var btnSave = new RetroButton { Text = "Save new baseline now", Location = new Point(8, 8), Size = new Size(170, 28) };
+            var btnSave = new RetroButton { Text = "Save new baseline now", Location = new Point(8, 8), Size = new Size(220, 28) };
             btnSave.Click += async (s, e) =>
             {
                 if (!RequireAdminAuthIfEnabled("Save new system baseline", AdminGate.SaveBaseline)) return;
@@ -1045,7 +1048,7 @@ namespace HashaGoAiManager
             var bar = new BevelPanel { Dock = DockStyle.Top, Height = 54, Padding = new Padding(8, 6, 8, 6) };
             _lblRulesHeader = new Label { Location = new Point(8, 6), AutoSize = true, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), Text = "Saved rules (overrides.json)" };
             _lblPolicyIntegrity = new Label { Location = new Point(8, 28), AutoSize = true, ForeColor = RetroColors.TextMuted, Text = "" };
-            var btnDel = new RetroButton { Text = "Delete selected rule", Location = new Point(540, 12), Size = new Size(150, 28) };
+            var btnDel = new RetroButton { Text = "Delete selected rule", Location = new Point(560, 12), Size = new Size(190, 28) };
             btnDel.Click += async (s, e) =>
             {
                 if (_gridRules.SelectedRows.Count == 0) return;
@@ -1062,7 +1065,7 @@ namespace HashaGoAiManager
             bar.Controls.Add(_lblRulesHeader);
             bar.Controls.Add(_lblPolicyIntegrity);
             bar.Controls.Add(btnDel);
-            _btnAcceptPolicy = new RetroButton { Text = "Accept changed policy", Location = new Point(698, 12), Size = new Size(180, 28), BackColor = RetroColors.BadgeYellow, Visible = _policy.TamperDetected };
+            _btnAcceptPolicy = new RetroButton { Text = "Accept changed policy", Location = new Point(758, 12), Size = new Size(200, 28), BackColor = RetroColors.BadgeYellow, Visible = _policy.TamperDetected };
             _btnAcceptPolicy.Click += async (s, e) =>
             {
                 if (!_policy.TamperDetected || !EnsurePolicyWritable(true) || !EnsurePolicyWritable(false)) return;
@@ -1077,8 +1080,8 @@ namespace HashaGoAiManager
 
             _gridRules = CreateRetroGrid();
             _gridRules.Columns.Add("Id", "Rule ID");
-            _gridRules.Columns.Add("Saved", "Saved rule (overrides.json)");
-            _gridRules.Columns.Add("Effective", "Effective status right now");
+            _gridRules.Columns.Add("Saved", "Saved rule");
+            _gridRules.Columns.Add("Effective", "Effective status");
 
             root.Controls.Add(_gridRules);
             root.Controls.Add(bar);
@@ -1090,24 +1093,24 @@ namespace HashaGoAiManager
             var root = new Panel { BackColor = RetroColors.Bg };
             var bar = new BevelPanel { Dock = DockStyle.Top, Height = 46, Padding = new Padding(8, 6, 8, 6) };
 
-            var btnVerify = new RetroButton { Text = "Verify SHA-256 chain", Location = new Point(8, 8), Size = new Size(176, 28) };
+            var btnVerify = new RetroButton { Text = "Verify SHA-256 chain", Location = new Point(8, 8), Size = new Size(200, 28) };
             btnVerify.Click += (s, e) => UpdateAuditView(true);
 
-            var btnCsv = new RetroButton { Text = "Export CSV", Location = new Point(192, 8), Size = new Size(116, 28) };
+            var btnCsv = new RetroButton { Text = "Export CSV", Location = new Point(216, 8), Size = new Size(116, 28) };
             btnCsv.Click += (s, e) =>
             {
                 using (var sfd = new SaveFileDialog { Filter = "CSV|*.csv", FileName = "hashago-ai-siem-log.csv" })
                     if (sfd.ShowDialog() == DialogResult.OK) { _audit.ExportCsv(sfd.FileName); MessageBox.Show("Exported to " + sfd.FileName); }
             };
 
-            var btnJson = new RetroButton { Text = "Export JSON", Location = new Point(316, 8), Size = new Size(120, 28) };
+            var btnJson = new RetroButton { Text = "Export JSON", Location = new Point(340, 8), Size = new Size(126, 28) };
             btnJson.Click += (s, e) =>
             {
                 using (var sfd = new SaveFileDialog { Filter = "JSON|*.json", FileName = "hashago-ai-siem-log.json" })
                     if (sfd.ShowDialog() == DialogResult.OK) { _audit.ExportJson(sfd.FileName); MessageBox.Show("Exported to " + sfd.FileName); }
             };
 
-            _lblLogVerify = new Label { Location = new Point(450, 14), AutoSize = true, Font = new Font("Segoe UI", 9f, FontStyle.Bold) };
+            _lblLogVerify = new Label { Location = new Point(478, 13), AutoSize = true, Font = new Font("Segoe UI", 9f, FontStyle.Bold) };
             bar.Controls.Add(btnVerify);
             bar.Controls.Add(btnCsv);
             bar.Controls.Add(btnJson);
@@ -1130,7 +1133,7 @@ namespace HashaGoAiManager
         private Control BuildMultiDevicePage()
         {
             var root = new Panel { BackColor = RetroColors.Bg };
-            var top = new BevelPanel { Dock = DockStyle.Top, Height = 86, Padding = new Padding(12) };
+            var top = new BevelPanel { Dock = DockStyle.Top, Height = 100, Padding = new Padding(12) };
             top.Controls.Add(new Label
             {
                 Text = "Protect other devices (Android · Router/DNS · Linux · Windows)",
@@ -1141,15 +1144,15 @@ namespace HashaGoAiManager
             top.Controls.Add(new Label
             {
                 Text = "Exports ready-made, 100% local blocklists and firewall scripts with SHA-256 checksums to the Desktop.",
-                Location = new Point(12, 34),
+                Location = new Point(12, 36),
                 AutoSize = true,
                 ForeColor = RetroColors.TextMuted
             });
             var btnExp = new RetroButton
             {
                 Text = "Export all to Desktop now",
-                Location = new Point(12, 52),
-                Size = new Size(240, 28),
+                Location = new Point(12, 62),
+                Size = new Size(250, 28),
                 BackColor = RetroColors.BadgeMint,
                 Font = new Font("Segoe UI", 9f, FontStyle.Bold)
             };
@@ -1175,10 +1178,10 @@ namespace HashaGoAiManager
   7. technitium-blocklist.txt          — Technitium DNS Server
   8. linux-nftables-ai-block.sh        — Linux nftables (with --undo)
   9. windows-firewall-ai-lockdown.ps1  — Windows Firewall + DoT 853 + optional -BlockDoh (with -Undo)
- 10. GUIDE-ANDRA-ENHETER.txt           — Step-by-step guide (incl. Android RethinkDNS & NetGuard)
+ 10. GUIDE-OTHER-DEVICES.txt           — Step-by-step guide (incl. Android RethinkDNS & NetGuard)
  11. CHECKSUMS.sha256                  — SHA-256 checksums for all exported files
 
-Click 'Export all to Desktop now' to create a time-stamped export folder."
+Click 'Export all to Desktop now' to create a time-stamped export folder.".Replace("\r\n", "\n").Replace("\n", "\r\n")
             };
 
             root.Controls.Add(_txtExportStatus);
@@ -1310,7 +1313,7 @@ Click 'Export all to Desktop now' to create a time-stamped export folder."
         {
             var root = new Panel { BackColor = RetroColors.Bg };
             var bar = new BevelPanel { Dock = DockStyle.Top, Height = 46, Padding = new Padding(8, 6, 8, 6) };
-            var btnVerifySelf = new RetroButton { Text = "Verify application integrity (SHA-256)", Location = new Point(8, 8), Size = new Size(256, 28), BackColor = RetroColors.BadgeMint };
+            var btnVerifySelf = new RetroButton { Text = "Verify app integrity (SHA-256)", Location = new Point(8, 8), Size = new Size(280, 28), BackColor = RetroColors.BadgeMint };
             btnVerifySelf.Click += (s, e) => RunSelfIntegrityPopup();
             bar.Controls.Add(btnVerifySelf);
 
@@ -1417,7 +1420,7 @@ Click 'Export all to Desktop now' to create a time-stamped export folder."
                 }
                 else if (remote)
                 {
-                    // Fjärrorder får aldrig blockera med en modal dialog.
+                    // Remote order must never block with a modal dialogue.
                     string title = activate ? "Remote command: Total AI lockdown ENABLED" : "Remote command: Total AI lockdown ENDED";
                     _audit.Append("cluster", "REMOTE_ORDER_APPLIED", remoteFrom, res.Summary);
                     _stickyStatus = DateTime.Now.ToString("HH:mm:ss") + " " + title + " (" + remoteFrom + ")" + (res.CleanupIncomplete ? " · rules remain" : "");
@@ -1478,7 +1481,7 @@ Click 'Export all to Desktop now' to create a time-stamped export folder."
             catch { }
         }
 
-        /// <summary>Kör ett skanningssteg; vid fel loggas felet en gång och föregående resultat behålls.</summary>
+        /// <summary>Run a scan step; in case of error, the error is logged once and the previous result is retained.</summary>
         private T SafeScan<T>(string source, Func<T> scan, T fallback)
         {
             try
@@ -1555,7 +1558,7 @@ Click 'Export all to Desktop now' to create a time-stamped export folder."
                             r.Persistence = SafeScan("Persistence", () => _threatEngine.ScanWithBaseline(_persistAuditor, _audit, Application.ExecutablePath), prev.Persistence);
                             r.Extensions = SafeScan("Browser extension", () => _persistAuditor.ScanAllBrowserExtensions(), prev.Extensions);
                             r.SelfIntegrity = SafeScan("Program Integrity", () => SelfIntegrityChecker.Verify(_baseDir, _audit, _policy, _mcpAuditor), prev.SelfIntegrity);
-                            // Skanningsfel (oläsbara filer/nycklar m.m.) skrivs en gång var till revisionsloggen.
+                            // Scan errors (unreadable files/keys etc.) are written once each to the audit log.
                             try
                             {
                                 if (_modelScanner.LastResult != null) _modelScanner.LastResult.LogErrors(_threatLogger, _audit);
@@ -1584,7 +1587,7 @@ Click 'Export all to Desktop now' to create a time-stamped export folder."
                         r.FimAlerts = SafeScan("File integrity", () => SiemActiveFim(), new List<RuleAlert>());
                         _threatEngine.Analyze(r, _policy.TotalLockdownActive);
 
-                        // Nya hotfynd skrivs en gång var till den hash-kedjade loggen (och därmed Syslog/SIEM).
+                        // New threat findings are written once each to the hash-chained log (and thus Syslog/SIEM).
                         fresh = SafeScan("Threat logging", () => _threatLogger.LogNew(r, _audit), fresh);
                         try { SiemOnScan(r, full); } catch (Exception sex) { _threatLogger.LogErrorOnce(_audit, "SIEM", sex.Message); }
                         r.AuditVerify = VerifyChainSafe();
@@ -1781,19 +1784,19 @@ Click 'Export all to Desktop now' to create a time-stamped export folder."
 
             if (locked)
             {
-                _lblSubtitle.Text = "TOTAL AI LOCKDOWN ACTIVE · ALL AI BLOCKED (even allowed AI) · " + AppMeta.Edition;
+                _lblSubtitle.Text = "TOTAL AI LOCKDOWN · all AI blocked";
                 _lblSubtitle.ForeColor = RetroColors.LockdownRed;
                 _lblPolicyBadge.Text = "TOTAL LOCKDOWN";
                 _lblPolicyBadge.BackColor = RetroColors.LockdownRed;
                 _lblPolicyBadge.ForeColor = Color.White;
-                _lblFackBadge.Text = "Status: LOCKED";
+                _lblFackBadge.Text = "LOCKED";
                 _lblFackBadge.BackColor = RetroColors.LockdownRed;
                 _lblFackBadge.ForeColor = Color.White;
 
                 _bannerPanel.BackColor = RetroColors.LockdownBanner;
                 _lblBanner.ForeColor = Color.White;
                 _lblBanner.Font = BannerFontBold;
-                _lblBanner.Text = "TOTAL AI LOCKDOWN ACTIVE — ALL AI IS TEMPORARILY BLOCKED (including all " + allowCount + " allowed/allowlisted AI entries). Saved rules are safely preserved and are automatically restored on Restore.";
+                _lblBanner.Text = "TOTAL AI LOCKDOWN: all AI blocked, including " + allowCount + " allowlisted. 'Restore' brings back saved rules.";
 
                 _btnLockdown.Text = "END LOCKDOWN";
                 _btnLockdown.BackColor = RetroColors.LockdownRed;
@@ -1803,20 +1806,20 @@ Click 'Export all to Desktop now' to create a time-stamped export folder."
             }
             else
             {
-                _lblSubtitle.Text = "Monitoring · Policy: Allow all · " + AppMeta.Edition;
+                _lblSubtitle.Text = AppMeta.Edition;
                 _lblSubtitle.ForeColor = RetroColors.TextMuted;
                 _lblPolicyBadge.Text = "ALLOW ALL";
                 _lblPolicyBadge.BackColor = Color.White;
                 _lblPolicyBadge.ForeColor = RetroColors.TextDark;
                 bool needsLook = osak > 0 || hog > 0 || _lastReport.Alerts.Count > 0;
-                _lblFackBadge.Text = needsLook ? "Status: Needs review" : "Status: Clean";
+                _lblFackBadge.Text = needsLook ? "Needs review" : "All clear";
                 _lblFackBadge.BackColor = needsLook ? RetroColors.BadgeYellow : RetroColors.BadgeMint;
                 _lblFackBadge.ForeColor = RetroColors.TextDark;
 
                 _bannerPanel.BackColor = RetroColors.Bg;
                 _lblBanner.ForeColor = RetroColors.TextDark;
                 _lblBanner.Font = BannerFontRegular;
-                _lblBanner.Text = "Default policy: Allow all. The app detects, classifies, cryptographically logs and warns against threats. 'Block All AI' temporarily blocks ALL AI — including permitted AI.";
+                _lblBanner.Text = "Default: allow all, monitor, log and warn. 'Block all AI' temporarily blocks ALL AI, including allowlisted AI.";
 
                 _btnLockdown.Text = "Block all AI";
                 _btnLockdown.BackColor = RetroColors.BtnBlush;
@@ -1836,7 +1839,7 @@ Click 'Export all to Desktop now' to create a time-stamped export folder."
                 "Allowed AI:   " + allowCount + " saved rules" + (locked ? " [TEMPORARILY OVERRIDDEN]" : " [ACTIVE]") + "\r\n" +
                 "Network lock: Firewall=" + (_lastReport.FirewallLockdownActive ? "ACTIVE" : "OFF") + " · DoT(853)=" + (_lastReport.DotBlocked ? "BLOCKED" : "OFF") + " · DoH=" + (_lastReport.DohBlocked ? "BLOCKED" : "OFF") + " · Hosts=" + (_lastReport.HostsLockdownActive ? "ACTIVE" : "OFF") + "\r\n" +
                 "Defense:      Models=" + _lastReport.Models.Count + " · MCP=" + _lastReport.McpConfigs.Count + " · Sigma=" + _lastReport.BehaviorAlerts.Count + " · Extensions=" + _lastReport.Extensions.Count + "\r\n" +
-                "Integrity:    " + (integOk && vr.Valid ? "INTACT (" + vr.TotalEntries + " SHA-256 SIEM records)" : "WARNING — run Verify application integrity") + "\r\n" +
+                "Integrity:    " + (integOk && vr.Valid ? "INTACT (" + vr.TotalEntries + " SHA-256 SIEM records)" : "WARNING — run Verify integrity") + "\r\n" +
                 "Last scan:    " + _lastReport.ScannedAt.ToString("HH:mm:ss") + " · Camera=" + _lastReport.ActiveCameraUsers + " · Microphone=" + _lastReport.ActiveMicUsers;
 
             _cardPoster.SetValue(totalItems);

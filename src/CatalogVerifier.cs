@@ -7,7 +7,7 @@ using System.Text;
 
 namespace HashaGoAiManager
 {
-    /// <summary>v3.1.1: kontrollerar katalogsignerade filer (de flesta Windows-komponenter saknar inbäddad signatur).</summary>
+    /// <summary>v3.1.1: checks catalog-signed files (most Windows components have no embedded signature).</summary>
     public static class CatalogVerifier
     {
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -67,7 +67,7 @@ namespace HashaGoAiManager
 
         private static readonly Guid ActionVerify = new Guid("{00AAC56B-CD44-11d0-8CC2-00C04FC295EE}");
 
-        /// <summary>Returnerar true om filens innehåll finns i en giltigt signerad säkerhetskatalog.</summary>
+        /// <summary>Returns true if the file contents are in a valid signed security catalog.</summary>
         public static bool Verify(string filePath, out string publisher)
         {
             publisher = "";
@@ -101,7 +101,7 @@ namespace HashaGoAiManager
                     IntPtr prev = IntPtr.Zero;
                     for (int i = 0; i < 5; i++)
                     {
-                        // Enum frigör den tidigare kontexten själv.
+                        // Enum releases the previous context itself.
                         cat = CryptCATAdminEnumCatalogFromHash(admin, hash, len, 0, ref prev);
                         if (cat == IntPtr.Zero) break;
                         prev = cat;
@@ -164,7 +164,7 @@ namespace HashaGoAiManager
 
         private static readonly ConcurrentDictionary<string, string> Cache = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>Cachad kontroll (inbäddad eller katalog). Returnerar utgivaren eller null om filen är osignerad.</summary>
+        /// <summary>Cached check (embedded or catalog). Returns the publisher, or null if the file is unsigned.</summary>
         public static string CachedSigner(string path)
         {
             try
@@ -185,7 +185,7 @@ namespace HashaGoAiManager
             catch { return null; }
         }
 
-        /// <summary>Exakt jämförelse. "Microsoft Windows Hardware Compatibility Publisher" signerar tredjepartsdrivrutiner och godtas inte.</summary>
+        /// <summary>Accurate comparison. "Microsoft Windows Hardware Compatibility Publisher" signs third-party drivers and is not accepted.</summary>
         public static bool IsMicrosoftSigner(string signer)
         {
             return string.Equals(signer, "Microsoft Windows", StringComparison.OrdinalIgnoreCase) ||

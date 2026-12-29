@@ -20,7 +20,7 @@ namespace HashaGoAiManager
         public Dictionary<string, OverrideEntry> Overrides { get; private set; }
         public string PolicyIntegrityStatus { get; private set; }
         public string PolicySha256 { get; private set; }
-        /// <summary>Sant om overrides.json inte kunde läsas: filen skrivs då aldrig över.</summary>
+        /// <summary>True if overrides.json could not be read: the file will never be overwritten.</summary>
         public bool RulesReadOnly { get; private set; }
         public bool SettingsReadOnly { get; private set; }
         public string LoadWarning { get; private set; }
@@ -28,7 +28,7 @@ namespace HashaGoAiManager
         private string _loadedOverrides;
         private readonly string _settingsBakPath;
         private readonly string _pinPath;
-        /// <summary>Sant om Admin-PIN återställdes från pin.json eller säkerhetskopia efter skadad inställningsfil.</summary>
+        /// <summary>True if Admin-PIN was restored from pin.json or backup after corrupted configuration file.</summary>
         public bool PinRecovered { get; private set; }
 
         public bool TotalLockdownActive
@@ -70,7 +70,7 @@ namespace HashaGoAiManager
                     Settings = _json.Deserialize<AppSettings>(File.ReadAllText(_settingsJsonPath, Encoding.UTF8));
                     if (Settings == null) throw new InvalidDataException("empty file");
                     UnprotectSecret();
-                    // slow_every från äldre settings.toml gäller även när settings.v2.json finns.
+                    // slow_every from older settings.toml also applies when settings.v2.json exists.
                     int legacySlow = ReadLegacySlowEvery(_settingsTomlPath);
                     if (legacySlow > 0) Settings.SlowEvery = legacySlow;
                     if (Settings.SlowEvery <= 0) Settings.SlowEvery = 12;
@@ -99,7 +99,7 @@ namespace HashaGoAiManager
             }
             else
             {
-                // Inställningsfilen saknas. Om en separat PIN-fil finns får skyddet inte försvinna bara för att filen raderats.
+                // The configuration file is missing. If a separate PIN file exists, the protection must not disappear just because the file has been deleted.
                 Settings = new AppSettings();
                 if (File.Exists(_pinPath) || File.Exists(_settingsBakPath))
                 {
@@ -155,7 +155,7 @@ namespace HashaGoAiManager
 
             VerifyIntegrity();
             TamperDetected = PolicyIntegrityStatus.StartsWith("WARNING");
-            // Uppgradering från äldre version: skapa pin.json från giltiga, oförändrade inställningar.
+            // Upgrade from older version: create pin.json from valid, unchanged settings.
             if (!SettingsReadOnly && !TamperDetected && File.Exists(_settingsJsonPath) && !File.Exists(_pinPath))
             {
                 try { WritePinFile(); } catch { }
@@ -180,8 +180,8 @@ namespace HashaGoAiManager
             catch { return null; }
         }
 
-        /// <summary>Skadad settings.v2.json: använd säkerhetskopian om den går att läsa, annars standard.
-        /// Admin-PIN tas alltid från den separata pin.json om den finns, så en skadad fil inte kan ta bort PIN-skyddet.</summary>
+        /// <summary>Damaged settings.v2.json: use the backup if readable, otherwise default.
+        /// Admin-PIN is always taken from the separate pin.json if it exists, so a damaged file cannot remove the PIN protection.</summary>
         private void RecoverSettingsAfterCorruption()
         {
             var bak = TryReadSettings(_settingsBakPath);
@@ -207,7 +207,7 @@ namespace HashaGoAiManager
                 Settings.FourEyesEnabled = d.ContainsKey("FourEyesEnabled") && Convert.ToBoolean(d["FourEyesEnabled"]);
                 Settings.SecondAdminPinSalt = g("SecondAdminPinSalt");
                 Settings.SecondAdminPinHash = g("SecondAdminPinHash");
-                // Aktiverad PIN utan hash får aldrig tolkas som "ingen PIN".
+                // Activated PIN without hash must never be interpreted as "no PIN".
                 if (enabled && (string.IsNullOrEmpty(Settings.AdminPinHash) || string.IsNullOrEmpty(Settings.AdminPinSalt)))
                 {
                     Settings.AdminPinHash = "!"; Settings.AdminPinSalt = "!";
@@ -216,7 +216,7 @@ namespace HashaGoAiManager
             }
             catch (Exception ex)
             {
-                // pin.json finns men kan inte läsas: kräv PIN som ingen kan ange hellre än att släppa skyddet.
+                // pin.json exists but cannot be read: demand PIN that no one can enter rather than release the protection.
                 Settings.AdminPinEnabled = true;
                 Settings.AdminPinSalt = "!"; Settings.AdminPinHash = "!";
                 string w = "pin.json could not be read (" + ex.Message + "). The Admin PIN is treated as active until the file is restored.";
@@ -260,7 +260,7 @@ namespace HashaGoAiManager
             return 0;
         }
 
-        // Klusterhemligheten skyddas med DPAPI (ProtectedData nås via reflektion för att undvika nytt byggberoende).
+        // Cluster secret is protected with DPAPI (ProtectedData is accessed via reflection to avoid new build dependency).
         private const string SecretPrefix = "dpapi:";
         private static byte[] Dpapi(string method, byte[] data)
         {
@@ -432,7 +432,7 @@ namespace HashaGoAiManager
             return _json.Serialize(wrapper);
         }
 
-        /// <summary>Kvitterar en upptäckt ändring utanför appen (efter användarens godkännande).</summary>
+        /// <summary>Acknowledges a detected change made outside the app (after user approval).</summary>
         public void AcceptCurrentState() { TamperDetected = false; Save(); }
 
         public void Save()
@@ -442,7 +442,7 @@ namespace HashaGoAiManager
             if (!SettingsReadOnly)
             {
                 SafeFile.WriteAtomic(_settingsJsonPath, utf8.GetBytes(SerializeSettings()), _settingsBakPath);
-                // Separat kopia av PIN-hashen så att en skadad inställningsfil inte kan ta bort PIN-skyddet.
+                // Separate copy of the PIN hash so that a corrupted configuration file cannot remove the PIN protection.
                 try { WritePinFile(); } catch { }
             }
 
@@ -453,7 +453,7 @@ namespace HashaGoAiManager
                 _loadedOverrides = ov;
             }
 
-            // En upptäckt manipulation ska inte döljas av en automatisk sparning.
+            // Detected tampering must not be hidden by an automatic save.
             if (TamperDetected) { VerifyIntegrity(); return; }
             PolicySha256 = ComputePolicySha256();
             OwnWrites.Record(_integrityPath, utf8.GetBytes(PolicySha256));

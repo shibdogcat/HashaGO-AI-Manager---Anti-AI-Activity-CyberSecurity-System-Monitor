@@ -11,7 +11,7 @@ namespace HashaGoAiManager
 {
     public enum FimChangeType { Added, Modified, Deleted }
 
-    /// <summary>En övervakad fil eller mapp.</summary>
+    /// <summary>A supervised file or folder.</summary>
     public class FimPath
     {
         public string Path = "";
@@ -19,7 +19,7 @@ namespace HashaGoAiManager
         public bool Recursive = true;
         public int Level = 7;
         public string Mitre = "T1565.001";
-        /// <summary>Valfritt filnamnsmönster (regex) som begränsar vilka filer som tas med.</summary>
+        /// <summary>Optional file name pattern (regex) that limits which files are included.</summary>
         public string IncludePattern = "";
     }
 
@@ -28,7 +28,7 @@ namespace HashaGoAiManager
         public List<FimPath> Paths = new List<FimPath>();
         public List<string> IgnorePatterns = new List<string>();
         public List<string> IgnoreExtensions = new List<string>();
-        /// <summary>Större filer hashas inte; de följs via storlek och ändringstid.</summary>
+        /// <summary>Larger files are not hashed; they are tracked by size and modification time.</summary>
         public long MaxFileSizeBytes = 50L * 1024 * 1024;
         public int MaxFiles = 20000;
         public int ScanIntervalSeconds = 3600;
@@ -36,7 +36,7 @@ namespace HashaGoAiManager
         public int DebounceMs = 2000;
         public bool RecordOwner = true;
         public bool ReportMtimeOnlyChanges = false;
-        /// <summary>Bortse från HashaGO:s eget låsningsblock i hosts-filen (endast rena sinkhole-rader).</summary>
+        /// <summary>Ignore HashaGO's own lockdown block in the hosts file (pure sinkhole lines only).</summary>
         public bool IgnoreOwnHostsBlock = true;
     }
 
@@ -86,7 +86,7 @@ namespace HashaGoAiManager
         public string Source = "";
     }
 
-    /// <summary>Filintegritetsövervakning med SHA-256-baslinje, schemalagd skanning och realtidsbevakning.</summary>
+    /// <summary>File integrity monitoring with SHA-256 base line, scheduled scanning and real-time monitoring.</summary>
     public class FileIntegrityMonitor : IDisposable
     {
         private readonly object _lock = new object();
@@ -103,9 +103,9 @@ namespace HashaGoAiManager
         public FimConfig Config { get; private set; }
         public List<string> LastErrors { get; private set; }
         public string LastScanUtc { get; private set; }
-        /// <summary>Anropas från bakgrundstråd när realtid eller schema hittar ändringar.</summary>
+        /// <summary>Called from background thread when real time or schedule find changes.</summary>
         public Action<List<FimEvent>> OnEvents;
-        /// <summary>Sätts av sviten för att godta en verifierad uppgradering vid första skanningen.</summary>
+        /// <summary>Set by the suite to accept a verified upgrade at the first scan.</summary>
         public string UpgradeMarkerPath, UpgradeInstallDir, UpgradeRunningExe;
 
         public FileIntegrityMonitor(string baselinePath, FimConfig config, AuditLog audit)
@@ -149,7 +149,7 @@ namespace HashaGoAiManager
 
         private Func<string, bool> _adopt;
 
-        /// <summary>Skannar och tar tyst in filer som den tidigare konfigurationen ignorerade.</summary>
+        /// <summary>Scans and silently inserts files that the previous configuration ignored.</summary>
         public List<FimEvent> AdoptUnignored(FimConfig previous)
         {
             lock (_lock)
@@ -173,7 +173,7 @@ namespace HashaGoAiManager
             return new FimPath { Path = path, Category = cat, Level = level, Mitre = mitre, Recursive = rec };
         }
 
-        /// <summary>Standardkonfiguration för Windows.</summary>
+        /// <summary>Standard configuration for Windows.</summary>
         public static FimConfig CreateDefaultConfig(string installDir, string dataDir, IEnumerable<string> userFolders)
         {
             var c = new FimConfig();
@@ -251,7 +251,7 @@ namespace HashaGoAiManager
             catch { return ""; }
         }
 
-        /// <summary>Normaliserar hosts-innehåll. Eget block tas bara bort om alla rader i det pekar på 0.0.0.0 eller ::.</summary>
+        /// <summary>Normalizes hosts content. Our own block is removed only if every line in it points to 0.0.0.0 or ::.</summary>
         public static string NormalizeHosts(string content)
         {
             content = content ?? "";
@@ -274,7 +274,7 @@ namespace HashaGoAiManager
         {
             var fi = new FileInfo(path);
             var e = new FimEntry { Path = path, Root = root, Size = fi.Length, MtimeUtc = SiemUtil.Iso(fi.LastWriteTimeUtc) };
-            // Arkivbiten och indexeringsflaggor ändras ofta utan betydelse.
+            // Archive bits and indexing flags often change without significance.
             e.Attributes = (fi.Attributes & (FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System | FileAttributes.Encrypted)).ToString();
             if (e.Size > Config.MaxFileSizeBytes) e.HashSkipped = true;
             else if (Config.IgnoreOwnHostsBlock && string.Equals(fi.Name, "hosts", StringComparison.OrdinalIgnoreCase))
@@ -305,7 +305,7 @@ namespace HashaGoAiManager
                 if (!rec) return;
                 foreach (var d in Directory.GetDirectories(dir))
                 {
-                    // Följ inte länkar/junctions.
+                    // Do not follow links/junctions.
                     if ((File.GetAttributes(d) & FileAttributes.ReparsePoint) != 0) continue;
                     Walk(d, true, files, failed, errors, depth + 1);
                 }
@@ -314,7 +314,7 @@ namespace HashaGoAiManager
             catch (Exception ex) { failed.Add(dir); errors.Add(dir + ": " + ex.Message); }
         }
 
-        /// <summary>Skapar en ny baslinje utan att rapportera ändringar.</summary>
+        /// <summary>Creates a new baseline without reporting changes.</summary>
         public int RebuildBaseline()
         {
             lock (_lock)
@@ -326,7 +326,7 @@ namespace HashaGoAiManager
             }
         }
 
-        /// <summary>Jämför nuläget med baslinjen. Första körningen skapar bara baslinjen.</summary>
+        /// <summary>Compare the current situation with baseline. First run only creates baseline.</summary>
         public List<FimEvent> Scan() { return Scan("scheduled"); }
 
         public List<FimEvent> Scan(string source)
@@ -367,7 +367,7 @@ namespace HashaGoAiManager
                     else if (File.Exists(root)) files.Add(root);
                     else
                     {
-                        // File.Exists returnerar false även vid nekad åtkomst.
+                        // File.Exists returns false even when denied access.
                         try { File.GetAttributes(root); }
                         catch (UnauthorizedAccessException ex) { failed.Add(root); errors.Add(root + ": " + ex.Message); }
                         catch (IOException) { }
@@ -445,7 +445,7 @@ namespace HashaGoAiManager
             return events;
         }
 
-        /// <summary>Tar bort ändringar som programmet eller dess installation själv har gjort. De loggas som information.</summary>
+        /// <summary>Removes changes made by the program or its installation itself. They are logged as information.</summary>
         private bool AbsorbOwnChanges(List<FimEvent> events, string prevVersion)
         {
             if (UpgradeMarkerPath == null) return false;
@@ -474,7 +474,7 @@ namespace HashaGoAiManager
                         SiemUtil.Log(_audit, "fim", "FIM_OWN_WRITE", e.Path, "Modified by HashaGO itself | before=" + e.BeforeSha256 + " after=" + e.AfterSha256);
                     }
                     else if (e.Category == "hosts file" && e.Change == FimChangeType.Modified && e.BeforeSha256.Length > 0 && e.BeforeSha256 == e.AfterSha256 && !e.ChangedFields.Contains("attributes"))
-                        e.Level = Math.Min(e.Level, 5); // bara ägare/tid ändrad, t.ex. efter egen låsning
+                        e.Level = Math.Min(e.Level, 5); // only owner/time changed, for example after own locking
                 }
             }
             catch (Exception ex) { SiemUtil.Log(_audit, "fim", "FIM_ERROR", "own changes", ex.Message); }
@@ -505,11 +505,11 @@ namespace HashaGoAiManager
             return ev;
         }
 
-        // ---------- Realtid och schema ----------
+        // ---------- Real time and schedule ----------
 
         public bool IsRunning { get { return _schedule != null || _debounce != null; } }
 
-        /// <summary>Startar schemalagd skanning och (om påslaget) realtidsbevakning.</summary>
+        /// <summary>Launches scheduled scanning and (if switched on) real-time monitoring.</summary>
         public void Start()
         {
             Stop();
@@ -542,7 +542,7 @@ namespace HashaGoAiManager
                     w.Created += (s, e) => Touch(e.FullPath);
                     w.Deleted += (s, e) => Touch(e.FullPath);
                     w.Renamed += (s, e) => { Touch(e.OldFullPath); Touch(e.FullPath); };
-                    w.Error += (s, e) => Touch(null); // överflöd: gör en fullständig jämförelse
+                    w.Error += (s, e) => Touch(null); // overflow: do a full comparison
                     w.EnableRaisingEvents = true;
                     _watchers.Add(w);
                 }
@@ -560,7 +560,7 @@ namespace HashaGoAiManager
                 int ms = Math.Max(100, Config.DebounceMs);
                 var now = DateTime.UtcNow;
                 if (_firstDirty == DateTime.MinValue) _firstDirty = now;
-                // Skjut upp, men aldrig mer än tio gånger fördröjningen.
+                // Postpone, but never more than ten times the delay.
                 if ((now - _firstDirty).TotalMilliseconds > ms * 10.0) { t.Change(0, Timeout.Infinite); return; }
                 t.Change(ms, Timeout.Infinite);
             }

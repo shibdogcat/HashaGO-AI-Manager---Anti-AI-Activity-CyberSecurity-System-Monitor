@@ -16,7 +16,7 @@ namespace HashaGoAiManager
         public string Risk;
         public List<string> ExeNames = new List<string>();
         public List<string> CmdPatterns = new List<string>();
-        // Äldre nycklar i signatures.toml (path_contains, mode, remote_shell).
+        // Older keys in signatures.toml (path_contains, mode, remote_shell).
         public List<string> PathPatterns = new List<string>();
         public List<string> ModulePatterns = new List<string>();
         public string Mode = "";
@@ -159,7 +159,7 @@ namespace HashaGoAiManager
             catch (Exception ex) { LastLoadError = ex.Message; }
         }
 
-        /// <summary>Läser signatures.toml, både nya och äldre nycklar (cmdline_contains, path_contains, mode m.fl.).</summary>
+        /// <summary>Reads signatures.toml, both new and older keys (cmdline_contains, path_contains, mode etc.).</summary>
         public void LoadTomlText(string text)
         {
             var lines = (text ?? "").Replace("\r\n", "\n").Split('\n');
@@ -183,7 +183,7 @@ namespace HashaGoAiManager
                 if (eq <= 0) continue;
                 string key = line.Substring(0, eq).Trim().ToLowerInvariant();
                 string val = line.Substring(eq + 1).Trim();
-                // Flerradiga listor.
+                // Multiple-line lists.
                 if (val.StartsWith("["))
                 {
                     while (!ArrayClosed(val) && li + 1 < lines.Length)
@@ -250,7 +250,7 @@ namespace HashaGoAiManager
             string cat = (s.Category ?? "").ToLowerInvariant();
             if (!s.IsAi && (cat.StartsWith("remote") || cat == "tunnel")) s.IsRemoteAccess = true;
             if (cat == "remote_shell") s.IsRemoteShell = true;
-            // Dubbletter av inbyggda id:n ignoreras som tidigare.
+            // Duplicates of built-in IDs are ignored as before.
             if (ProcessSignatures.Any(p => p.Id.Equals(s.Id, StringComparison.OrdinalIgnoreCase))) return;
             ProcessSignatures.Add(s);
         }
@@ -334,18 +334,18 @@ namespace HashaGoAiManager
             return n == "powershell" || n == "powershell_ise" || n == "pwsh" || n == "cmd";
         }
 
-        // Mönster som är för allmänna för att ensamma bekräfta AI.
+        // Patterns that are too general to confirm AI alone.
         private static readonly HashSet<string> WeakPatterns = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         { "--model", "model", "recall", "agent", "server", "serve", "chat", "mcp", "llm", "torchlight" };
 
-        // Mönster som räcker för att känna igen en okänd (icke-tolk) binär via kommandoraden.
+        // Pattern sufficient to recognize an unknown (non-interpreter) binary via the command line.
         private static readonly string[] StrongAiPatterns =
         { ".gguf", "ollama serve", "ollama run", "llama_cpp", "llama-server", "mcp-server", "modelcontextprotocol", "@anthropic-ai", "claude-code", "cursor-agent" };
 
         private static readonly string[] ExtraAiScriptPatterns =
         { "ollama", "llama.cpp", "llamafile", "openai", "anthropic", "langchain", "safetensors", "huggingface", "localai", "deepseek", "openrouter", "generativelanguage.googleapis.com", "api.mistral.ai", "api.groq.com", "gemini-cli", "@openai/codex", "fastmcp", "mcp.server" };
 
-        /// <summary>Delsträngsmatchning med ordgräns i början (så att "torch" inte träffar mitt i ett ord).</summary>
+        /// <summary>Substring matching with word boundary at the beginning (so that "torch" does not hit in the middle of a word).</summary>
         public static bool PatternHit(string haystackLower, string pattern)
         {
             if (string.IsNullOrEmpty(haystackLower) || string.IsNullOrEmpty(pattern) || pattern.Length < 3) return false;
@@ -363,7 +363,7 @@ namespace HashaGoAiManager
             return false;
         }
 
-        /// <summary>Returnerar första AI-mönstret i en kommandorad, annars null.</summary>
+        /// <summary>Returns the first AI pattern in a command line, otherwise null.</summary>
         public string FindAiPattern(string cmdLine)
         {
             string cmd = (cmdLine ?? "").ToLowerInvariant();
@@ -411,7 +411,7 @@ namespace HashaGoAiManager
             string path = (exePath ?? "").ToLowerInvariant();
             bool generic = IsGenericInterpreter(exe);
 
-            // 1. Namnträff. Generiska tolkar kräver alltid en indikator i kommandoraden.
+            // 1. Name hit. Generic interpreters always require an indicator in the command line.
             foreach (var sig in ProcessSignatures)
             {
                 if (!NameMatches(sig, exe)) continue;
@@ -424,7 +424,7 @@ namespace HashaGoAiManager
                 if (sig.IsExternal && sig.ExeNames.Count == 0 && IndicatorMatches(sig, cmd, generic ? "" : path)) return sig;
             }
             if (cmd.Length == 0) return null;
-            // 3. Inbyggda kommandoradsmönster.
+            // 3. Built-in command line pattern.
             foreach (var sig in ProcessSignatures)
             {
                 if (sig.IsExternal) continue;
@@ -439,7 +439,7 @@ namespace HashaGoAiManager
             return null;
         }
 
-        /// <summary>Sant om en process bär ett skyddat systemnamn men körs från fel plats.</summary>
+        /// <summary>True if a process carries a protected system name but runs from the wrong place.</summary>
         public bool IsSpoofedSystemName(string processName, string exePath, int pid)
         {
             string n = StripExe(processName);

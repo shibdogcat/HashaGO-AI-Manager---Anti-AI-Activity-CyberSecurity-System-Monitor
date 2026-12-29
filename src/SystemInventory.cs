@@ -39,7 +39,7 @@ namespace HashaGoAiManager
         public List<InvInterface> Interfaces = new List<InvInterface>();
         public List<InvService> Services = new List<InvService>();
         public List<InvUser> Users = new List<InvUser>();
-        /// <summary>Avsnitt som inte gick att samla in. De jämförs inte.</summary>
+        /// <summary>Sections that could not be collected. They are not compared.</summary>
         public List<string> FailedSections = new List<string>();
         public List<string> Errors = new List<string>();
     }
@@ -50,7 +50,7 @@ namespace HashaGoAiManager
         public int Level;
     }
 
-    /// <summary>Inbyggda Windows-anrop för konton, lösenordsprincip och granskningsprincip (endast läsning).</summary>
+    /// <summary>Built-in Windows calls for accounts, password policy and audit policy (read only).</summary>
     public static class SiemNative
     {
         [DllImport("netapi32.dll", CharSet = CharSet.Unicode)]
@@ -105,7 +105,7 @@ namespace HashaGoAiManager
             return list;
         }
 
-        /// <summary>Medlemmar i den lokala administratörsgruppen, uppslagen via SID (språkoberoende).</summary>
+        /// <summary>Members of the local Administrators group, looked up by SID (language independent).</summary>
         public static List<InvUser> LocalAdmins()
         {
             var acct = (System.Security.Principal.NTAccount)new System.Security.Principal.SecurityIdentifier("S-1-5-32-544").Translate(typeof(System.Security.Principal.NTAccount));
@@ -147,7 +147,7 @@ namespace HashaGoAiManager
         }
     }
 
-    /// <summary>Systeminventering med ögonblicksbild och jämförelse mot föregående.</summary>
+    /// <summary>System inventory with snapshot and comparison to previous.</summary>
     public class SystemInventory
     {
         private readonly string _path;
@@ -164,7 +164,7 @@ namespace HashaGoAiManager
             Current = SiemUtil.Load<InventorySnapshot>(snapshotPath);
         }
 
-        /// <summary>Samlar in, jämför med förra bilden, loggar och sparar.</summary>
+        /// <summary>Collects, compares with the previous snapshot, logs and saves.</summary>
         public List<InventoryEvent> Refresh()
         {
             var now = Collector();
@@ -179,7 +179,7 @@ namespace HashaGoAiManager
         private static void CarryOver(InventorySnapshot a, InventorySnapshot b)
         {
             if (a == null) return;
-            // Behåll gamla data för avsnitt som misslyckades, så att nästa jämförelse inte ger falsklarm.
+            // Keep old data for failed sections, so that the next comparison does not give false alarms.
             foreach (var s in b.FailedSections.ToList())
             {
                 if (a.FailedSections != null && a.FailedSections.Contains(s)) continue;
@@ -201,7 +201,7 @@ namespace HashaGoAiManager
             return new InventoryEvent { Id = SiemUtil.NewId(), TimeUtc = SiemUtil.Iso(DateTime.UtcNow), Type = type, Level = level, Title = title, Target = target, Details = details, Mitre = mitre };
         }
 
-        /// <summary>Tar bort versionsnummer ur programnamn så att en uppdatering inte räknas som ny installation.</summary>
+        /// <summary>Removes version number from program name so that an update does not count as new installation.</summary>
         public static string ProgramKey(InvProgram p)
         {
             string n = Regex.Replace(p.Name ?? "", @"(?i)\s*(version|v)?\s*\d+(\.\d+)+[\w.-]*", "").Trim();
@@ -222,7 +222,7 @@ namespace HashaGoAiManager
 
         private static string PortKey(InvPort p)
         {
-            // Dynamiska portar för systemtjänster byts vid omstart.
+            // Dynamic ports for system services change on restart.
             string proc = (p.ProcessName ?? "").ToLowerInvariant();
             bool dyn = p.Port >= 49152 && (proc == "svchost" || proc == "lsass" || proc == "wininit" || proc == "services" || proc == "spoolsv");
             return p.Protocol + "|" + (dyn ? "dyn" : p.Port.ToString(CultureInfo.InvariantCulture)) + "|" + proc;
@@ -269,7 +269,7 @@ namespace HashaGoAiManager
             }
             if (Ok(a, b, "services"))
             {
-                // Per-användartjänster får nytt suffix vid varje inloggning.
+                // Per-user services receive new suffix at each login.
                 Func<InvService, string> k = s => Regex.Replace(s.Name ?? "", "_[0-9a-fA-F]{4,8}$", "");
                 var o = Index(a.Services, k); var n = Index(b.Services, k);
                 foreach (var kv in n)
@@ -408,7 +408,7 @@ namespace HashaGoAiManager
             try { return Directory.Exists(d) ? Directory.GetDirectories(d, pat) : new string[0]; } catch { return new string[0]; }
         }
 
-        /// <summary>Tolkar namnet på en dist-info-mapp, t.ex. llama_cpp_python-0.2.70.dist-info.</summary>
+        /// <summary>Interpreting the name of a dist-info folder, for example llama_cpp_python-0.2.70.dist-info.</summary>
         public static InvProgram ParseDistInfo(string dirName)
         {
             var m = Regex.Match(dirName ?? "", @"^([A-Za-z0-9_.]+)-(\d[^-]*)(-py[\d.]+)?\.(dist|egg)-info$", RegexOptions.IgnoreCase);
@@ -476,7 +476,7 @@ namespace HashaGoAiManager
             foreach (int af in new[] { 2, 23 })
             {
                 int size = 0;
-                GetExtendedTcpTable(IntPtr.Zero, ref size, false, af, 3, 0); // 3 = endast lyssnande
+                GetExtendedTcpTable(IntPtr.Zero, ref size, false, af, 3, 0); // 3 = listening only
                 size += 4096;
                 IntPtr buf = Marshal.AllocHGlobal(size);
                 try

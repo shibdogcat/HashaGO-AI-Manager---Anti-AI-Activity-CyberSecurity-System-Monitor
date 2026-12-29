@@ -12,7 +12,7 @@ namespace HashaGoAiManager
 {
     public enum ScaResult { Pass, Fail, NotApplicable }
 
-    /// <summary>Koppling till regelverk. Vägledande, inte ett intyg om efterlevnad.</summary>
+    /// <summary>Link to regulatory framework. Indicative, not a certificate of compliance.</summary>
     public class ComplianceMapping
     {
         public List<string> Cis = new List<string>();
@@ -57,19 +57,19 @@ namespace HashaGoAiManager
         public string TimeUtc = "";
         public List<ScaCheck> Checks = new List<ScaCheck>();
         public int Passed, Failed, NotApplicable;
-        /// <summary>Andel godkända av de kontroller som gick att bedöma (0–100).</summary>
+        /// <summary>Percentage passed of the checks that could be assessed (0-100).</summary>
         public int ScorePercent;
         public string Summary = "";
     }
 
-    /// <summary>Läskälla för konfigurationsgranskningen. Utbytbar i tester.</summary>
+    /// <summary>Read source for the configuration assessment. Replaceable in tests.</summary>
     public interface IScaProbe
     {
-        /// <summary>Registervärde som text, eller null om det saknas. Kastar vid nekad åtkomst.</summary>
+        /// <summary>Registry value as text, or null if missing. Throws when access is denied.</summary>
         string Reg(string key, string name);
         bool KeyExists(string key);
         string[] SubKeys(string key);
-        /// <summary>Övriga fakta (se ScaFacts). null = kunde inte avgöras.</summary>
+        /// <summary>Other facts (see ScaFacts). null = could not be determined.</summary>
         string Fact(string name);
     }
 
@@ -87,7 +87,7 @@ namespace HashaGoAiManager
         public const string LockoutThreshold = "pwd.lockout";
     }
 
-    /// <summary>Enkel minnesbaserad källa för tester.</summary>
+    /// <summary>Simple memory-based source for tests.</summary>
     public class MemoryScaProbe : IScaProbe
     {
         public Dictionary<string, string> Values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -112,7 +112,7 @@ namespace HashaGoAiManager
         public string Fact(string name) { string v; return !DenyAll && Facts.TryGetValue(name, out v) ? v : null; }
     }
 
-    /// <summary>Läser verklig Windows-konfiguration utan att ändra något.</summary>
+    /// <summary>Reads real Windows configuration without changing anything.</summary>
     public class WindowsScaProbe : IScaProbe
     {
         private readonly Dictionary<string, string> _cache = new Dictionary<string, string>();
@@ -191,7 +191,7 @@ namespace HashaGoAiManager
                 if (r != null && r["ProtectionStatus"] == "0") return "0";
             }
             catch { }
-            // Utan adminrätt: läs samma egenskap som Utforskaren visar.
+            // Without admin rights: read the same property as the Explorer displays.
             try
             {
                 Type t = Type.GetTypeFromProgID("Shell.Application");
@@ -222,7 +222,7 @@ namespace HashaGoAiManager
         }
     }
 
-    /// <summary>Konfigurationsgranskning (SCA) för Windows 10/11. Endast läsning.</summary>
+    /// <summary>Configuration assessment (SCA) for Windows 10/11. Read only.</summary>
     public class ConfigAssessment
     {
         private const string Sys = @"HKLM\SYSTEM\CurrentControlSet\";

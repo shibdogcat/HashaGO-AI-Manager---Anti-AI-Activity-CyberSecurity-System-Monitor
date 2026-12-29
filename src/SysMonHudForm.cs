@@ -18,7 +18,7 @@ namespace HashaGoAiManager
     /// </summary>
     public sealed class SysMonHudForm : Form
     {
-        // Månsvart palette
+        // Moon-black palette
         private static readonly Color ColBack = Color.FromArgb(0x1C, 0x1C, 0x1C);
         private static readonly Color ColBorder = Color.FromArgb(0x32, 0x32, 0x32);
         private static readonly Color ColBorderLocked = Color.FromArgb(0xFF, 0x3B, 0x30);

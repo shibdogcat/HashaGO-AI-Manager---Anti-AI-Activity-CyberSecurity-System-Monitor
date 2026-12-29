@@ -130,7 +130,7 @@ namespace HashaGoAiManager
 
         private Dictionary<int, string> _tunnelCache = new Dictionary<int, string>();
 
-        // ssh-processer som inte flaggats av processkannern saknade tidigare kommandorad.
+        // ssh processes not flagged by the process scanner previously lacked a command line.
         private static void FillMissingSshCommandLines(Dictionary<int, string> names, Dictionary<int, string> cmds)
         {
             if (!names.Any(kv => IsSshName(kv.Value) && !cmds.ContainsKey(kv.Key))) return;

@@ -31,7 +31,7 @@ namespace HashaGoAiManager
         private bool _clusterSecretSync;
         private RetroButton _btnShowSecret, _btnCopySecret;
 
-        /// <summary>Visar klusternyckeln maskerad (••••) eller i klartext.</summary>
+        /// <summary>Shows the cluster key masked (••••) or in plain text.</summary>
         private void SetClusterSecretBox(string value)
         {
             _clusterSecretValue = value ?? "";
@@ -138,7 +138,7 @@ namespace HashaGoAiManager
             return true;
         }
 
-        /// <summary>Verkställer den senaste fjärrordern utan modala dialoger. Ordern sparas tills fönstret är redo.</summary>
+        /// <summary>Applies the latest remote order without modal dialogs. The order is kept until the window is ready.</summary>
         private async void ProcessPendingRemoteOrder()
         {
             if (_remoteProcessing) return;
@@ -182,7 +182,7 @@ namespace HashaGoAiManager
                         {
                             if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)(() => ProcessPendingRemoteOrder()));
                         }
-                        catch (InvalidOperationException) { } // verkställs när fönstret visas
+                        catch (InvalidOperationException) { } // applied when the window is shown
                     },
                     () =>
                     {
@@ -190,7 +190,7 @@ namespace HashaGoAiManager
                             BeginInvoke((Action)(() => UpdateClusterUi()));
                     });
 
-                // Vid start sparas ingenting; bara när användaren själv verkställer.
+                // At startup, nothing is saved; only when the user applies.
                 if (showFeedback) _policy.Save();
                 UpdateClusterUi();
                 if (showFeedback)
@@ -264,7 +264,7 @@ namespace HashaGoAiManager
             var topCrt = new BevelPanel { Dock = DockStyle.Top, Height = 58, BackColor = RetroColors.CrtBg, Inset = true, Padding = new Padding(10, 6, 10, 6) };
             var lblHero = new Label
             {
-                Text = "NETSHIELD v" + AppMeta.Version + " — NETWORK PROTECTION (LAN SCANNER · CLUSTER KILL SWITCH · ROUTER/DNS/GPO · AIR GAP · SIEM)",
+                Text = "NETSHIELD v" + AppMeta.Version + " — LAN SCANNER · CLUSTER · ROUTER/DNS · AIR GAP · SIEM",
                 Dock = DockStyle.Top,
                 Height = 20,
                 Font = new Font("Consolas", 9.5f, FontStyle.Bold),
@@ -299,13 +299,13 @@ namespace HashaGoAiManager
             var cardLan = new BevelPanel { Width = 960, Height = 230, Padding = new Padding(10), Margin = new Padding(0, 0, 0, 8) };
             var lblLanTitle = new Label
             {
-                Text = "1. LAN AI SCANNER & NETWORK GUARD (Strictly RFC1918 private network — detects hidden AI servers & remote ports)",
+                Text = "1. LAN AI SCANNER (private RFC1918 networks only: finds AI servers and remote ports)",
                 Location = new Point(10, 8),
                 Size = new Size(930, 20),
                 Font = new Font("Segoe UI", 9.2f, FontStyle.Bold),
                 ForeColor = RetroColors.TealActive
             };
-            var lblSub = new Label { Text = "Subnet (CIDR):", Location = new Point(10, 34), Size = new Size(92, 22) };
+            var lblSub = new Label { Text = "Subnet:", Location = new Point(10, 34), Size = new Size(92, 22) };
             _txtLanSubnet = new TextBox
             {
                 Text = LanScanner.DetectLocalPrivateSubnetCidr(),
@@ -326,7 +326,7 @@ namespace HashaGoAiManager
 
             _lblLanStatus = new Label
             {
-                Text = "Ready. Probes Ollama (11434), LM Studio (1234), vLLM (8000), llama.cpp (8080), ComfyUI (8188), Gradio (7860), Open-WebUI (3000) and others.",
+                Text = "Ready. Probes Ollama, LM Studio, vLLM, ComfyUI and more.",
                 Location = new Point(478, 34),
                 Size = new Size(470, 22),
                 ForeColor = RetroColors.TextMuted,
@@ -339,7 +339,7 @@ namespace HashaGoAiManager
             _gridLanHosts.Columns.Add("Host", "Host name");
             _gridLanHosts.Columns.Add("Mac", "MAC address");
             _gridLanHosts.Columns.Add("AiPorts", "AI ports");
-            _gridLanHosts.Columns.Add("Services", "Discovered Services / Fingerprints");
+            _gridLanHosts.Columns.Add("Services", "Services");
             _gridLanHosts.Columns.Add("Risk", "Risk");
             _gridLanHosts.Columns[0].FillWeight = 85;
             _gridLanHosts.Columns[1].FillWeight = 110;
@@ -352,39 +352,39 @@ namespace HashaGoAiManager
             cardLan.Controls.AddRange(new Control[] { lblLanTitle, lblSub, _txtLanSubnet, _btnLanScan, _lblLanStatus, lanGridHost });
 
             // =========================================================================
-            // CARD 2: NÄTVERKSKLUSTER (CONTROLLER / AGENT) & NÄTVERKS-KILL-SWITCH
+            // CARD 2: NETWORK CLUSTER (CONTROLLER/AGENT) & NETWORK KILL SWITCH
             // =========================================================================
             var cardCluster = new BevelPanel { Width = 960, Height = 238, Padding = new Padding(10), Margin = new Padding(0, 0, 0, 8) };
             var lblClTitle = new Label
             {
-                Text = "2. NETWORK CLUSTER (CONTROLLER / AGENT) & NETWORK KILL SWITCH (HMAC-SHA256 + ±60s / Nonce Replay Protection)",
+                Text = "2. NETWORK CLUSTER & KILL SWITCH (HMAC-SHA256, ±60 s window, nonce replay protection)",
                 Location = new Point(10, 8),
                 Size = new Size(930, 20),
                 Font = new Font("Segoe UI", 9.2f, FontStyle.Bold),
                 ForeColor = RetroColors.TealActive
             };
 
-            var lblMode = new Label { Text = "Mode:", Location = new Point(10, 35), Size = new Size(42, 22) };
+            var lblMode = new Label { Text = "Mode:", Location = new Point(10, 35), Size = new Size(52, 22) };
             _cmbClusterMode = new ComboBox
             {
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                Location = new Point(54, 32),
-                Size = new Size(125, 23)
+                Location = new Point(62, 32),
+                Size = new Size(120, 23)
             };
             _cmbClusterMode.Items.AddRange(new object[] { "Standalone", "Controller", "Agent" });
             _cmbClusterMode.SelectedItem = _policy.Settings.ClusterMode ?? "Standalone";
             if (_cmbClusterMode.SelectedIndex < 0) _cmbClusterMode.SelectedIndex = 0;
 
-            var lblHost = new Label { Text = "Controller IP:", Location = new Point(188, 35), Size = new Size(84, 22) };
+            var lblHost = new Label { Text = "Host IP:", Location = new Point(188, 35), Size = new Size(84, 22) };
             _txtClusterHost = new TextBox { Text = _policy.Settings.ClusterControllerHost ?? "127.0.0.1", Location = new Point(274, 32), Size = new Size(115, 23) };
 
-            var lblPort = new Label { Text = "Port:", Location = new Point(396, 35), Size = new Size(34, 22) };
+            var lblPort = new Label { Text = "Port:", Location = new Point(392, 35), Size = new Size(44, 22) };
             _numClusterPort = new NumericUpDown
             {
                 Minimum = 1024, Maximum = 65535,
                 Value = Math.Max(1024, Math.Min(65535, _policy.Settings.ClusterPort > 0 ? _policy.Settings.ClusterPort : 19443)),
-                Location = new Point(432, 32),
-                Size = new Size(68, 23)
+                Location = new Point(436, 32),
+                Size = new Size(66, 23)
             };
 
             var lblSec = new Label { Text = "Key:", Location = new Point(504, 35), Size = new Size(48, 22) };
@@ -401,8 +401,8 @@ namespace HashaGoAiManager
             };
             SetClusterSecretBox(_policy.Settings.ClusterSharedSecret ?? "");
 
-            // Klusternyckeln visas maskerad. Visa/Kopiera kräver Admin-PIN när den är påslagen.
-            _btnShowSecret = new RetroButton { Text = "Show", Location = new Point(667, 30), Size = new Size(44, 26) };
+            // The cluster key appears masked. View/Copy requires Admin-PIN when switched on.
+            _btnShowSecret = new RetroButton { Text = "Show", Location = new Point(667, 30), Size = new Size(58, 26) };
             _btnShowSecret.Click += (s, e) =>
             {
                 if (!_clusterSecretVisible && !RequireAdminAuthIfEnabled("Show cluster key", "cluster-secret"))
@@ -412,7 +412,7 @@ namespace HashaGoAiManager
                 RefreshClusterSecretBox();
                 try { _audit.Append("cluster", _clusterSecretVisible ? "CLUSTER_SECRET_SHOWN" : "CLUSTER_SECRET_HIDDEN", "Cluster key", _clusterSecretVisible ? "The cluster key was displayed in plain text." : "The cluster key was masked."); } catch { }
             };
-            _btnCopySecret = new RetroButton { Text = "Copy", Location = new Point(713, 30), Size = new Size(60, 26) };
+            _btnCopySecret = new RetroButton { Text = "Copy", Location = new Point(729, 30), Size = new Size(58, 26) };
             _btnCopySecret.Click += (s, e) =>
             {
                 if (!RequireAdminAuthIfEnabled("Copy cluster key", "cluster-secret")) return;
@@ -427,7 +427,7 @@ namespace HashaGoAiManager
                 catch (Exception ex) { SetStatusRight("Failed to copy the cluster key: " + ex.Message); }
             };
 
-            var btnGenSec = new RetroButton { Text = "New key", Location = new Point(775, 30), Size = new Size(76, 26) };
+            var btnGenSec = new RetroButton { Text = "New key", Location = new Point(791, 30), Size = new Size(82, 26) };
             btnGenSec.Click += (s, e) =>
             {
                 if (!RequireAdminAuthIfEnabled("Create new cluster key", "cluster-secret")) return;
@@ -437,8 +437,8 @@ namespace HashaGoAiManager
             var btnApplyCluster = new RetroButton
             {
                 Text = "Apply",
-                Location = new Point(853, 30),
-                Size = new Size(93, 26),
+                Location = new Point(877, 30),
+                Size = new Size(69, 26),
                 BackColor = RetroColors.TealActive,
                 ForeColor = Color.White,
                 Font = new Font("Segoe UI", 8.6f, FontStyle.Bold)
@@ -471,7 +471,7 @@ namespace HashaGoAiManager
             // Big Red Network Kill-Switch Buttons
             var btnNetKill = new RetroButton
             {
-                Text = "NETWORK KILL-SWITCH: Block all AI on the entire network",
+                Text = "KILL SWITCH: block all AI on the network",
                 Location = new Point(10, 64),
                 Size = new Size(460, 30),
                 BackColor = RetroColors.LockdownRed,
@@ -490,7 +490,7 @@ namespace HashaGoAiManager
 
             var btnNetUnlock = new RetroButton
             {
-                Text = "Release network lockdown (restore all nodes)",
+                Text = "Release network lockdown",
                 Location = new Point(478, 64),
                 Size = new Size(310, 30),
                 BackColor = RetroColors.BadgeMint,
@@ -513,11 +513,11 @@ namespace HashaGoAiManager
 
             var nodeGridHost = new Panel { Location = new Point(10, 102), Size = new Size(936, 124) };
             _gridClusterNodes = CreateRetroGrid();
-            _gridClusterNodes.Columns.Add("Host", "Computer / Node");
+            _gridClusterNodes.Columns.Add("Host", "Node");
             _gridClusterNodes.Columns.Add("Ip", "IP address");
             _gridClusterNodes.Columns.Add("Status", "Status");
             _gridClusterNodes.Columns.Add("Lock", "AI lockdown");
-            _gridClusterNodes.Columns.Add("Ai", "AI-proc");
+            _gridClusterNodes.Columns.Add("Ai", "AI procs");
             _gridClusterNodes.Columns.Add("Risk", "High risk");
             _gridClusterNodes.Columns.Add("Seen", "Last seen");
             nodeGridHost.Controls.Add(_gridClusterNodes);
@@ -535,7 +535,7 @@ namespace HashaGoAiManager
             var cardExport = new BevelPanel { Width = 960, Height = 135, Padding = new Padding(10), Margin = new Padding(0, 0, 0, 8) };
             var lblExpTitle = new Label
             {
-                Text = "3. ROUTER / DNS / AD GPO / AIR-GAP EXPORT (for other devices on the network: mobile, Mac, Linux, IoT)",
+                Text = "3. ROUTER / DNS / AD GPO / AIR-GAP EXPORT (for mobile, Mac, Linux and IoT)",
                 Location = new Point(10, 8),
                 Size = new Size(930, 20),
                 Font = new Font("Segoe UI", 9.2f, FontStyle.Bold),
@@ -544,7 +544,7 @@ namespace HashaGoAiManager
 
             var btnExportSuite = new RetroButton
             {
-                Text = "Export the entire network package (OPNsense/pfSense/AdGuard/Pi-hole/AD GPO)",
+                Text = "Export full network package (router, DNS, AD GPO)",
                 Location = new Point(10, 34),
                 Size = new Size(510, 30),
                 BackColor = RetroColors.TealActive,
@@ -567,7 +567,7 @@ namespace HashaGoAiManager
 
             var btnAirGapCreate = new RetroButton
             {
-                Text = "Create signed Air-Gap package",
+                Text = "Sign air-gap package",
                 Location = new Point(528, 34),
                 Size = new Size(205, 30),
                 BackColor = RetroColors.BadgeYellow
@@ -594,7 +594,7 @@ namespace HashaGoAiManager
 
             var btnAirGapVerify = new RetroButton
             {
-                Text = "Verify Air-Gap Package...",
+                Text = "Verify air-gap package",
                 Location = new Point(740, 34),
                 Size = new Size(206, 30)
             };
@@ -626,12 +626,12 @@ namespace HashaGoAiManager
             cardExport.Controls.AddRange(new Control[] { lblExpTitle, btnExportSuite, btnAirGapCreate, btnAirGapVerify, _txtNetExportStatus });
 
             // =========================================================================
-            // CARD 4: HÄRDNING (ADMIN-PIN / TVÅMANSLÅS & EXTERN SIEM/SYSLOG RFC 5424)
+            // CARD 4: HARDENING (ADMIN PIN / FOUR-EYES & EXTERNAL SIEM/SYSLOG RFC 5424)
             // =========================================================================
             var cardHard = new BevelPanel { Width = 960, Height = 165, Padding = new Padding(10), Margin = new Padding(0, 0, 0, 8) };
             var lblHardTitle = new Label
             {
-                Text = "4. HARDENING: ADMIN PIN / FOUR-EYES LOCK (PBKDF2-SHA256) & EXTERNAL SIEM/SYSLOG FEED (RFC 5424)",
+                Text = "4. HARDENING: ADMIN PIN / FOUR-EYES LOCK (PBKDF2) & SYSLOG/SIEM FEED (RFC 5424)",
                 Location = new Point(10, 8),
                 Size = new Size(930, 20),
                 Font = new Font("Segoe UI", 9.2f, FontStyle.Bold),
@@ -646,7 +646,7 @@ namespace HashaGoAiManager
             };
             RefreshPinStatusLabel();
 
-            var btnSetPin = new RetroButton { Text = "Set Admin PIN / Four-eyes lock...", Location = new Point(480, 30), Size = new Size(235, 28) };
+            var btnSetPin = new RetroButton { Text = "Set PIN / four-eyes lock...", Location = new Point(480, 30), Size = new Size(235, 28) };
             btnSetPin.Click += (s, e) => ConfigureAdminPinDialog();
 
             var btnClearPin = new RetroButton { Text = "Disable PIN lock", Location = new Point(724, 30), Size = new Size(222, 28) };
@@ -663,14 +663,14 @@ namespace HashaGoAiManager
             // Syslog / SIEM row
             _chkSyslogEnabled = new CheckBox
             {
-                Text = "Stream logs in real time (RFC 5424 Syslog/SIEM)",
+                Text = "Live syslog feed (RFC 5424)",
                 Checked = _policy.Settings.SyslogEnabled,
                 Location = new Point(10, 74),
                 Size = new Size(315, 22)
             };
-            var lblSyHost = new Label { Text = "SIEM host:", Location = new Point(330, 76), Size = new Size(68, 20) };
+            var lblSyHost = new Label { Text = "Host:", Location = new Point(330, 76), Size = new Size(68, 20) };
             _txtSyslogHost = new TextBox { Text = _policy.Settings.SyslogHost ?? "", Location = new Point(400, 73), Size = new Size(165, 23) };
-            var lblSyPort = new Label { Text = "Port:", Location = new Point(572, 76), Size = new Size(34, 20) };
+            var lblSyPort = new Label { Text = "Port:", Location = new Point(568, 76), Size = new Size(40, 20) };
             _numSyslogPort = new NumericUpDown
             {
                 Minimum = 1, Maximum = 65535,
@@ -683,7 +683,7 @@ namespace HashaGoAiManager
             _cmbSyslogProto.SelectedItem = string.IsNullOrWhiteSpace(_policy.Settings.SyslogProtocol) ? "UDP" : _policy.Settings.SyslogProtocol;
             if (_cmbSyslogProto.SelectedIndex < 0) _cmbSyslogProto.SelectedIndex = 0;
 
-            var btnSaveSiem = new RetroButton { Text = "Save SIEM", Location = new Point(752, 71), Size = new Size(92, 26), BackColor = RetroColors.TealActive, ForeColor = Color.White };
+            var btnSaveSiem = new RetroButton { Text = "Save", Location = new Point(752, 71), Size = new Size(92, 26), BackColor = RetroColors.TealActive, ForeColor = Color.White };
             btnSaveSiem.Click += (s, e) =>
             {
                 if (!EnsurePolicyWritable(false) || !RequireAdminAuthIfEnabled("Change SIEM/Syslog settings", AdminGate.ChangeSettings))
@@ -706,7 +706,7 @@ namespace HashaGoAiManager
                     : "SIEM streaming turned off (local hash-chained log continues as normal).";
             };
 
-            var btnTestSiem = new RetroButton { Text = "Test SIEM", Location = new Point(850, 71), Size = new Size(96, 26) };
+            var btnTestSiem = new RetroButton { Text = "Test", Location = new Point(850, 71), Size = new Size(96, 26) };
             btnTestSiem.Click += (s, e) =>
             {
                 var tmp = new AppSettings
@@ -787,22 +787,22 @@ namespace HashaGoAiManager
                 var p = new BevelPanel { Dock = DockStyle.Fill };
                 dlg.Controls.Add(p);
 
-                var l1 = new Label { Text = "Admin 1 PIN (at least 4 characters):", Location = new Point(14, 18), Size = new Size(185, 22) };
+                var l1 = new Label { Text = "Admin 1 PIN (min. 4):", Location = new Point(14, 18), Size = new Size(185, 22) };
                 var t1 = new TextBox { Location = new Point(204, 15), Size = new Size(206, 23), PasswordChar = '*' };
                 var chk4 = new CheckBox { Text = "Enable four-eyes lock (requires Admin 2)", Location = new Point(14, 54), Size = new Size(396, 22), Checked = _policy.Settings.FourEyesEnabled };
-                var l2 = new Label { Text = "Admin 2 PIN (must be different):", Location = new Point(14, 88), Size = new Size(185, 22) };
+                var l2 = new Label { Text = "Admin 2 PIN (different):", Location = new Point(14, 88), Size = new Size(185, 22) };
                 var t2 = new TextBox { Location = new Point(204, 85), Size = new Size(206, 23), PasswordChar = '*', Enabled = chk4.Checked };
                 chk4.CheckedChanged += (s, e) => { t2.Enabled = chk4.Checked; };
 
                 var lblNote = new Label
                 {
                     Text = "Protects: disable Total AI lockdown, change security policies and exit the program.",
-                    Location = new Point(14, 120),
-                    Size = new Size(396, 30),
+                    Location = new Point(14, 116),
+                    Size = new Size(396, 42),
                     ForeColor = RetroColors.TextMuted
                 };
 
-                var btnOk = new RetroButton { Text = "Save PIN", Location = new Point(226, 162), Size = new Size(90, 30), BackColor = RetroColors.TealActive, ForeColor = Color.White, DialogResult = DialogResult.OK };
+                var btnOk = new RetroButton { Text = "Save PIN", Location = new Point(210, 162), Size = new Size(106, 30), BackColor = RetroColors.TealActive, ForeColor = Color.White, DialogResult = DialogResult.OK };
                 var btnCan = new RetroButton { Text = "Cancel", Location = new Point(322, 162), Size = new Size(88, 30), DialogResult = DialogResult.Cancel };
                 p.Controls.AddRange(new Control[] { l1, t1, chk4, l2, t2, lblNote, btnOk, btnCan });
                 dlg.AcceptButton = btnOk;

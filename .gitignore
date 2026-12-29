@@ -1,4 +1,4 @@
-# Byggresultat
+# Build output
 /release/
 bin/
 obj/
@@ -9,7 +9,7 @@ obj/
 *.sha256
 selftest.*.txt
 
-# Utvecklingsmiljö
+# Development environment
 .vs/
 .vscode/
 .idea/
@@ -19,7 +19,7 @@ Thumbs.db
 desktop.ini
 .DS_Store
 
-# Lokala programdata (kan innehålla personuppgifter och hemligheter)
+# Local app data (may contain personal data and secrets)
 logs/
 quarantine/
 siem/

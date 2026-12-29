@@ -131,7 +131,7 @@ namespace HashaGoAiManager
             return p.StartsWith(win + "\\") || p.StartsWith(@"c:\windows\");
         }
 
-        /// <summary>Får processen avslutas vid låsning? Endast bekräftad AI utan fönster och utanför systemet.</summary>
+        /// <summary>May the process be terminated on lockdown? Only confirmed AI without a window and outside the system.</summary>
         public static bool MayTerminate(ProcessFinding pf, bool unsafeToSuspend)
         {
             if (pf == null || !pf.IsAi || !pf.IsConfirmedAi || pf.IsSelfProtected || unsafeToSuspend) return false;
@@ -140,7 +140,7 @@ namespace HashaGoAiManager
             return !SuspendSafety.IsUnsafeToSuspend(pf.Name, pf.ExePath, IntPtr.Zero);
         }
 
-        /// <summary>Kontrollerar att PID:t fortfarande tillhör samma process.</summary>
+        /// <summary>Checks that the PID still belongs to the same process.</summary>
         public static bool IsSameProcess(ProcessFinding pf)
         {
             try
@@ -170,7 +170,7 @@ namespace HashaGoAiManager
             bool unsafeToSuspend = SuspendSafety.IsUnsafeToSuspend(pf);
             bool terminate = _policy.Settings.TerminateOnLockdown && MayTerminate(pf, unsafeToSuspend);
 
-            // Fönster-, system- och obekräftade processer avslutas eller fryses aldrig.
+            // Windowed, system and unconfirmed processes are never terminated or suspended.
             if (unsafeToSuspend || !pf.IsConfirmedAi || (IsSystemProcess(pf.Name, pf.ExePath) && !SignatureDb.IsShell(pf.Name)))
             {
                 bool isNew = MarkIsolated(pf);
@@ -384,7 +384,7 @@ namespace HashaGoAiManager
             return path.StartsWith("/") || System.Text.RegularExpressions.Regex.IsMatch(path, @"^[a-zA-Z]:\\");
         }
 
-        /// <summary>Programregler får aldrig omfatta systemskal, delade tolkar eller systemprocesser.</summary>
+        /// <summary>Program rules must never cover system shells, shared interpreters or system processes.</summary>
         public static bool IsAllowedProgramRule(string path)
         {
             if (!IsSafeProgramPath(path)) return false;
@@ -482,7 +482,7 @@ namespace HashaGoAiManager
 
         public static string PsQuote(string v)
         {
-            // PowerShell tolkar även typografiska apostrofer som citattecken.
+            // PowerShell also interprets typographic apostrophes as quotation marks.
             var sb = new StringBuilder("'");
             foreach (char c in v ?? "")
             {
@@ -651,10 +651,10 @@ namespace HashaGoAiManager
             catch { return false; }
         }
 
-        // Latin-1 bevarar varje byte i användarens befintliga hosts-fil.
+        // Latin-1 preserves each byte in the user's existing host file.
         private static readonly Encoding Raw = Encoding.GetEncoding(28591);
 
-        /// <summary>Tar bort markörblocket. Saknas slutmarkör tas bara rader som ser ut som våra bort.</summary>
+        /// <summary>Removes the marker block. If the end marker is missing, only lines that look like ours are removed.</summary>
         public static string StripHostsBlock(string content)
         {
             if (string.IsNullOrEmpty(content) || !content.Contains(HostsStartMarker)) return content ?? "";
@@ -696,7 +696,7 @@ namespace HashaGoAiManager
             if (!File.Exists(path)) return true;
             string existing = Raw.GetString(File.ReadAllBytes(path));
             string clean = StripHostsBlock(existing);
-            if (clean == existing) return true; // ingen markör: rör inte filen
+            if (clean == existing) return true; // no marker: do not touch the file
             clean = clean.TrimEnd();
             if (clean.Length > 0) clean += "\r\n";
             SafeFile.WriteAtomic(path, Raw.GetBytes(clean), path + ".hashago.bak");

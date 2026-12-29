@@ -10,14 +10,14 @@ using System.Web.Script.Serialization;
 
 namespace HashaGoAiManager
 {
-    /// <summary>Fyndlista som även bär med sig fel från skanningen.</summary>
+    /// <summary>List of findings that also carries scan errors.</summary>
     public class ModelScanResult : List<ModelScanFinding>
     {
         public List<string> Errors = new List<string>();
         public List<string> TruncatedFolders = new List<string>();
         public List<ModelScanFinding> Findings { get { return this; } }
 
-        /// <summary>Skriver skanningsfel till revisionsloggen (en gång per fel).</summary>
+        /// <summary>Writes scan errors to the audit log (once per error).</summary>
         public int LogErrors(ThreatLogger logger, AuditLog audit)
         {
             int n = 0;
@@ -39,7 +39,7 @@ namespace HashaGoAiManager
         private const int MaxPickleBytes = 16 * 1024 * 1024;
         private const int MaxZipPickleBytes = 32 * 1024 * 1024;
 
-        /// <summary>Fel från den senaste skanningen.</summary>
+        /// <summary>Error from the last scan.</summary>
         public List<string> LastScanErrors { get; private set; }
         public ModelScanResult LastResult { get; private set; }
 
@@ -75,7 +75,7 @@ namespace HashaGoAiManager
             "vars", "apply", "breakpoint", "input", "exit", "quit", "help", "__build_class__", "__dict__", "file", "reload"
         };
 
-        // Funktionsnamn som är farliga oavsett via vilken modul de nås (t.ex. torch.os.system).
+        // Function names that are dangerous regardless of the module they are accessed (e.g. torch.os.system).
         private static readonly HashSet<string> DangerousLeafNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "system", "popen", "popen2", "popen3", "popen4", "check_output", "check_call", "getoutput", "getstatusoutput",
@@ -103,7 +103,7 @@ namespace HashaGoAiManager
             "numpy._core.multiarray._reconstruct", "numpy._core.multiarray.scalar"
         };
 
-        // "namespace(" är borttaget: det är vanlig, ofarlig Jinja2 i chat_template.
+        // "namespace(" is removed: it is common, harmless Jinja2 in chat_template.
         private static readonly string[] GgufSstiPatterns =
         {
             "__class__", "__subclasses__", "__globals__", "__builtins__", "__import__",
@@ -128,7 +128,7 @@ namespace HashaGoAiManager
             LastResult = new ModelScanResult();
         }
 
-        /// <summary>Standardmappar i prioritetsordning. Hämtade filer (Downloads) först.</summary>
+        /// <summary>Default folders in priority order. Downloaded files first.</summary>
         public static List<string> GetDefaultRoots(string home, string desktop, string documents)
         {
             var roots = new List<string>();
@@ -152,7 +152,7 @@ namespace HashaGoAiManager
             return roots;
         }
 
-        /// <summary>Returnerar en ModelScanResult (fel finns i .Errors och i LastScanErrors).</summary>
+        /// <summary>Returns a ModelScanResult (errors are in .Errors and LastScanErrors).</summary>
         public List<ModelScanFinding> ScanDefaultModelLocations()
         {
             return ScanDefaultModelLocationsDetailed();
@@ -166,7 +166,7 @@ namespace HashaGoAiManager
                 Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)), PerFolderLimit);
         }
 
-        /// <summary>Skannar varje rotmapp med en egen filgräns.</summary>
+        /// <summary>Scans each root folder with its own file limit.</summary>
         public ModelScanResult ScanRoots(IEnumerable<string> roots, int perFolderLimit)
         {
             var result = new ModelScanResult();
@@ -195,7 +195,7 @@ namespace HashaGoAiManager
 
         private void ScanRoot(string root, int limit, HashSet<string> seen, ModelScanResult result)
         {
-            // Bredden först, så att filer överst i mappen hinns med före djupa undermappar.
+            // Breadth first, so files near the top of the folder are found before deep subfolders.
             var candidates = new List<KeyValuePair<int, FileInfo>>();
             var queue = new Queue<KeyValuePair<string, int>>();
             queue.Enqueue(new KeyValuePair<string, int>(root, 0));
@@ -222,7 +222,7 @@ namespace HashaGoAiManager
                     {
                         string name = sub.Name;
                         if (name.StartsWith(".")) continue;
-                        // Windows egna kompatibilitetslänkar (t.ex. "Min musik") är dolda systemlänkar som alltid nekar åtkomst.
+                        // Windows' own compatibility links (e.g. "My Music") are hidden system links that always deny access.
                         const FileAttributes legacyLink = FileAttributes.ReparsePoint | FileAttributes.Hidden | FileAttributes.System;
                         if ((sub.Attributes & legacyLink) == legacyLink) continue;
                         if (SkipDirs.Contains(name) && !sub.FullName.Replace('/', '\\').EndsWith("models\\blobs", StringComparison.OrdinalIgnoreCase)) continue;
@@ -233,7 +233,7 @@ namespace HashaGoAiManager
             }
             if (queue.Count > 0) result.TruncatedFolders.Add(root);
 
-            // Pickle-filer prioriteras, därefter grunda och nyaste filer.
+            // Pickle files are prioritised, then shallow and newest files.
             var ordered = candidates
                 .OrderBy(c => PickleExtensions.Contains(c.Value.Extension) && !c.Value.Extension.Equals(".bin", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
                 .ThenBy(c => c.Key)
@@ -255,7 +255,7 @@ namespace HashaGoAiManager
                 }
                 catch (Exception ex)
                 {
-                    AddError(result, f, ex.Message); // en låst fil stoppar aldrig resten av mappen
+                    AddError(result, f, ex.Message); // a locked file never stops the rest of the folder
                 }
             }
         }
@@ -318,7 +318,7 @@ namespace HashaGoAiManager
                 return finding;
             }
 
-            // SHA-256 bara för filer upp till 100 MB (stora GGUF-filer skulle ta för lång tid).
+            // SHA-256 only for files up to 100 MB (large GGUF files would take too long).
             if (fi.Length <= 100L * 1024 * 1024)
                 finding.Sha256 = ComputeSha256(path);
             else
@@ -401,7 +401,7 @@ namespace HashaGoAiManager
                     try { zip = new ZipArchive(fs, ZipArchiveMode.Read, false); var probe = zip.Entries.Count; }
                     catch (InvalidDataException ex)
                     {
-                        // Trasiga zip-arkiv används för att undgå skanning. Leta rått i filen.
+                        // Broken zip archives are used to avoid scanning.
                         MarkUninspectable(finding, 70, "Damaged or tampered ZIP archive: " + ex.Message);
                         fs.Position = 0;
                         MergePickleResult(finding, RawScanOnly(ReadUpTo(fs, MaxPickleBytes)), Path.GetFileName(path));
@@ -467,7 +467,7 @@ namespace HashaGoAiManager
             }
 
             byte[] buf = ReadPrefix(path, MaxPickleBytes);
-            // .pth används även som textfil för Pythons sökvägar.
+            // .pth is also used as text file for Python's paths.
             if (ext == ".pth" && !(header[0] == 0x80) && header.All(b => b == 9 || b == 10 || b == 13 || (b >= 32 && b < 127)) && !Regex.IsMatch(Encoding.ASCII.GetString(header), @"^[ci(]"))
             {
                 finding.Format = "PTH-TEXT";
@@ -509,7 +509,7 @@ namespace HashaGoAiManager
                 prefix += "." + parts[i];
                 if (DangerousModules.Contains(prefix) || DangerousFullNames.Contains(prefix)) return true;
             }
-            // Protokoll 4 tillåter punktade namn, t.ex. collections + "abc.sys.modules".
+            // Protocol 4 allows dotted names, e.g. collections + "abc.sys.modules".
             var nameParts = name.Split('.');
             if (nameParts.Length > 1 && nameParts.Any(p => DangerousModules.Contains(p) || DangerousBuiltins.Contains(p))) return true;
             return DangerousLeafNames.Contains(parts[parts.Length - 1]);
@@ -543,7 +543,7 @@ namespace HashaGoAiManager
             return f;
         }
 
-        /// <summary>Statisk tolkning av pickle-opkoder (protokoll 0–5). Kör aldrig någon kod.</summary>
+        /// <summary>Static parsing of pickle opcodes (protocols 0-5). Never runs any code.</summary>
         public static ModelScanFinding InspectBytesPickle(byte[] data)
         {
             return InspectBytesPickle(data, true, false);
@@ -605,7 +605,7 @@ namespace HashaGoAiManager
                         stopped = true; streams++;
                         st = new PState();
                         if (i >= len) break;
-                        // Flera pickle-strömmar i följd (äldre PyTorch-format). Rådata efteråt genomsöks.
+                        // Multiple pickle streams in sequence (older PyTorch format). Raw data is then searched.
                         if (streams < 16 && (d[i] == 0x80 || d[i] == (byte)'c' || d[i] == (byte)'(' || d[i] == (byte)']' || d[i] == (byte)'}')) { stopped = false; break; }
                         RawScan(d, i, imports); i = len; break;
                     case 0x28: st.Marks.Add(st.Stack.Count); break; // MARK
@@ -685,7 +685,7 @@ namespace HashaGoAiManager
                     case 0x97: st.Push(null); break;
                     case 0x98: break;
                     default:
-                        // joblib bäddar in råa arrayer; äldre PyTorch avslutas med rådata.
+                        // joblib embeds raw arrays; older PyTorch ends with raw data.
                         if (streams == 0 && !joblib) anomaly = "Unknown pickle opcode 0x" + op.ToString("x2") + " at position " + at + ".";
                         RawScan(d, at, imports); i = len; stopped = true; break;
                 }
@@ -764,7 +764,7 @@ namespace HashaGoAiManager
         }
 
         /// <summary>
-        /// Statisk granskning av GGUF-huvud och tokenizer.chat_template (CVE-2024-34359).
+        /// Static review of GGUF headers and tokenizer.chat_template (CVE-2024-34359).
         /// </summary>
         public static ModelScanFinding InspectBytesGguf(byte[] data)
         {

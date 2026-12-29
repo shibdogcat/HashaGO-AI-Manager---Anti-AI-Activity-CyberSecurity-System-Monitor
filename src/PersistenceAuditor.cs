@@ -16,23 +16,23 @@ namespace HashaGoAiManager
 
         public PersistenceAuditor() { LastScanErrors = new List<string>(); LastAllServiceKeys = new List<string>(); LastFailedSources = new HashSet<string>(NoFail); }
 
-        /// <summary>Samma nyckelformat som ThreatEngine.SaveBaseline använder.</summary>
+        /// <summary>The same key format as the ThreatEngine.SaveBaseline uses.</summary>
         public static string BaselineKey(string source, string name)
         {
             string n = (name ?? "").ToLowerInvariant();
-            // Användarspecifika tjänster får ett nytt suffix vid varje inloggning.
+            // User-specific services receive a new suffix at each login.
             if (source == ServiceSource) n = System.Text.RegularExpressions.Regex.Replace(n, "_[0-9a-f]{4,8}$", "");
             return (source + "::" + n).ToLowerInvariant();
         }
 
         public const string ServiceSource = "Windows service";
-        /// <summary>Markör som visar att en baslinje finns även om den inte innehåller några poster.</summary>
+        /// <summary>Marker showing that a baseline exists even if it does not contain any entries.</summary>
         public const string ActiveMarker = "#baslinje-aktiv";
         public static readonly string[] AllSources = { "HKCU\\Run", "HKCU\\RunOnce", "HKLM\\Run", "HKLM\\RunOnce", "Startup (User)", "Startup (All users)", "Scheduled task", ServiceSource, "PowerShell profile", "WMI subscription" };
 
-        /// <summary>Nycklar för alla tjänster och schemalagda aktiviteter från senaste skanningen, även de som inte listas.</summary>
+        /// <summary>Keys for all services and scheduled tasks from the latest scan, including unlisted ones.</summary>
         public List<string> LastAllServiceKeys { get; private set; }
-        /// <summary>Källor som inte kunde läsas i senaste skanningen.</summary>
+        /// <summary>Sources that could not be read in the last scan.</summary>
         public HashSet<string> LastFailedSources { get; private set; }
         private static readonly HashSet<string> NoFail = new HashSet<string>();
 
@@ -64,7 +64,7 @@ namespace HashaGoAiManager
             "cookies", "tabs", "scripting", "debugger", "proxy", "management", "history"
         };
 
-        /// <summary>Ersättningskälla för självtester.</summary>
+        /// <summary>Substitute source for self-tests.</summary>
         public Func<HashSet<string>, List<PersistenceItem>> ScanOverride;
 
         public List<PersistenceItem> ScanDeepPersistence(HashSet<string> baselineKeys)
@@ -138,7 +138,7 @@ namespace HashaGoAiManager
         {
             try
             {
-                // SafeProcess läser stdout och stderr parallellt och avbryter vid tidsgränsen.
+                // SafeProcess reads stdout and stderr in parallel and aborts at the timeout.
                 var r = SafeProcess.Run("schtasks.exe", "/query /fo CSV /v", 15000);
                 if (r.TimedOut) { errors.Add("schtasks: time limit exceeded."); return; }
                 if (r.ExitCode != 0 && string.IsNullOrWhiteSpace(r.StdOut)) { errors.Add("schtasks: " + r.StdErr.Trim()); return; }
@@ -160,7 +160,7 @@ namespace HashaGoAiManager
                 if (cols.Count < 9) continue;
                 string taskName = cols[1];
                 string taskRun = cols[8];
-                // Aktivitetsnamn börjar alltid med "\"; det sållar bort upprepade rubrikrader på alla språk.
+                // Task names always start with "\"; this filters out repeated header lines in all languages.
                 if (!taskName.StartsWith("\\")) continue;
                 if (taskName.StartsWith("\\Microsoft\\Windows\\", StringComparison.OrdinalIgnoreCase)) continue;
                 if (string.IsNullOrWhiteSpace(taskRun) || taskRun == "N/A") continue;
@@ -208,9 +208,9 @@ namespace HashaGoAiManager
                                     low.Contains("ngrok") || low.Contains("cloudflared") ||
                                     low.Contains("tailscaled") || low.Contains("powershell") ||
                                     AutostartScoring.TunnelIndicator("", img) != null;
-                                // v3.1.1: varje ny tjänst (inte drivrutiner) listas oavsett namn.
+                                // v3.1.1: each new service (not drivers) is listed regardless of name.
                                 bool fresh = (type & 0x30) != 0 && IsNewKey(baselineKeys, key);
-                                // En drivrutin som inte fanns i den äldre baslinjen är inte ny.
+                                // A driver not in the older baseline is not new.
                                 if ((type & 0x30) == 0 && IsNewKey(baselineKeys, key) && baselineKeys.Contains(ActiveMarker))
                                 {
                                     if (!interesting || added++ >= 30) continue;
@@ -230,7 +230,7 @@ namespace HashaGoAiManager
                                 AddPersistenceItem(items, ServiceSource, svcName, img, baselineKeys);
                             }
                         }
-                        catch (System.Security.SecurityException) { } // skyddade tjänstnycklar
+                        catch (System.Security.SecurityException) { } // protected service keys
                         catch (Exception ex) { AddErr(errors, "Windows services", ex); }
                     }
                 }
@@ -304,7 +304,7 @@ namespace HashaGoAiManager
             items.Add(Evaluate(source, name, cmd, baselineKeys, CatalogVerifier.CachedSigner));
         }
 
-        /// <summary>Bedömer en enskild autostartpost. signer returnerar utgivaren eller null.</summary>
+        /// <summary>Assesses a single autostart entry. signer returns the publisher or null.</summary>
         public static PersistenceItem Evaluate(string source, string name, string cmd, HashSet<string> baselineKeys, Func<string, string> signer)
         {
             string key = BaselineKey(source, name);
@@ -334,7 +334,7 @@ namespace HashaGoAiManager
         public List<ExtensionAuditFinding> ScanAllBrowserExtensions()
         {
             var results = new List<ExtensionAuditFinding>();
-            // Behåll fel från persistensskanningen i samma varv; lägg till tilläggsfel.
+            // Keep error from the persistence scan in the same turn; add additional errors.
             var errors = new List<string>(LastScanErrors ?? new List<string>());
             LastScanErrors = errors;
             string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
