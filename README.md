@@ -101,8 +101,8 @@ A complete example is in [How to add a tool](CONTRIBUTING.md#how-to-add-a-tool).
 You need 64-bit Windows 10 or 11 with .NET Framework 4.8, and Git.
 
 ```powershell
-git clone https://github.com/GITHUB_OWNER/hashago-ai-manager.git
-cd hashago-ai-manager
+git clone https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor.git
+cd HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -RunTests
 ```
 
@@ -110,7 +110,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -RunTests
 
 ## Install a prebuilt package
 
-1. Download the zip from [Releases](https://github.com/GITHUB_OWNER/hashago-ai-manager/releases) and [verify it](#verify-sha-256).
+1. Download the zip from [Releases](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/releases) and [verify it](#verify-sha-256).
 2. Extract it and run:
 
 ```powershell
@@ -185,8 +185,12 @@ Ideas, not promises:
 
 HashaGO is free and stays free. If you want to support the work, voluntary donations are welcome. They buy time for maintenance and testing. They unlock nothing extra and are not tax deductible.
 
+**Donations coming soon — star the repo to follow along.**
+
+<!-- Donation links are not set up yet. Uncomment when the accounts exist:
 - **[Ko-fi](https://ko-fi.com/KOFI_USERNAME)** for a one-time donation
 - **[Liberapay](https://liberapay.com/LIBERAPAY_USERNAME)** for recurring support
+-->
 
 Bug reports, code and feedback help just as much.
 

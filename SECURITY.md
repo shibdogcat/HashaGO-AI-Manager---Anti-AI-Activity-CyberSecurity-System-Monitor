@@ -7,7 +7,7 @@
 Use GitHub private vulnerability reporting:
 
 1. Go to the **Security** tab of this repository.
-2. Choose **Report a vulnerability** ([direct link](https://github.com/GITHUB_OWNER/hashago-ai-manager/security/advisories/new)).
+2. Choose **Report a vulnerability** ([direct link](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/security/advisories/new)).
 3. Describe the problem, the affected version, how to reproduce it and the impact.
 
 Only you and the maintainers can see the report. There is no reporting email address. If the button is missing, open a regular issue that says only "I want to report a vulnerability privately", with no details.
