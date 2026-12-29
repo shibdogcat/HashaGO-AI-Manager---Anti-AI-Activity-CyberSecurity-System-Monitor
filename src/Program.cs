@@ -138,7 +138,7 @@ namespace HashaGoAiManager
                     if (!pids.Contains(pid)) return true;
                     var sb = new System.Text.StringBuilder(256);
                     GetWindowText(h, sb, 256);
-                    if (sb.ToString().StartsWith(AppMeta.Name, StringComparison.OrdinalIgnoreCase))
+                    if (sb.ToString().StartsWith(AppMeta.Name, StringComparison.OrdinalIgnoreCase) || sb.ToString().StartsWith("HashaGO-AI Manager", StringComparison.OrdinalIgnoreCase))
                     {
                         found = h;
                         return false;

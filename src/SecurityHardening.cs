@@ -67,7 +67,7 @@ namespace HashaGoAiManager
         public static void SetPrimaryPin(AppSettings settings, string pin)
         {
             if (string.IsNullOrWhiteSpace(pin) || pin.Length < 4)
-                throw new ArgumentException("Admin-PIN måste vara minst 4 tecken.");
+                throw new ArgumentException("Admin PIN must be at least 4 characters.");
             settings.AdminPinSalt = GenerateSaltHex();
             settings.AdminPinHash = DerivePinHashHex(pin, settings.AdminPinSalt, Pbkdf2Iterations);
             settings.AdminPinEnabled = true;
@@ -76,9 +76,9 @@ namespace HashaGoAiManager
         public static void SetSecondaryPin(AppSettings settings, string secondaryPin, string primaryPinForCheck)
         {
             if (string.IsNullOrWhiteSpace(secondaryPin) || secondaryPin.Length < 4)
-                throw new ArgumentException("Tvåmans-PIN (Admin 2) måste vara minst 4 tecken.");
+                throw new ArgumentException("Four-eyes PIN (Admin 2) must be at least 4 characters.");
             if (!string.IsNullOrEmpty(primaryPinForCheck) && secondaryPin == primaryPinForCheck)
-                throw new ArgumentException("Tvåmanslås kräver två olika PIN-koder (Admin 1 och Admin 2 får inte vara identiska).");
+                throw new ArgumentException("Four-eyes lock requires two different PIN codes (Admin 1 and Admin 2 must not be identical).");
             settings.SecondAdminPinSalt = GenerateSaltHex();
             settings.SecondAdminPinHash = DerivePinHashHex(secondaryPin, settings.SecondAdminPinSalt, Pbkdf2Iterations);
             settings.FourEyesEnabled = true;
@@ -151,7 +151,7 @@ namespace HashaGoAiManager
         public PinPromptDialog(string operationTitle, bool requireFourEyes)
         {
             _requireFourEyes = requireFourEyes;
-            Text = requireFourEyes ? "Tvåmanslås (4-ögonprincipen) — HashaGO NetShield" : "Admin-PIN krävs — HashaGO NetShield";
+            Text = requireFourEyes ? "Four-eyes lock (4-eye policy) — HashaGO NetShield" : "Admin PIN required — HashaGO NetShield";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterParent;
             MaximizeBox = false;
@@ -165,7 +165,7 @@ namespace HashaGoAiManager
 
             var lblInfo = new Label
             {
-                Text = "Åtgärd: " + operationTitle + (requireFourEyes ? "\nKräver godkännande av två separata administratörer." : "\nAnge administratörs-PIN för att fortsätta."),
+                Text = "Remediation: " + operationTitle + (requireFourEyes ? "\nRequires approval by two separate administrators." : "\nEnter Admin PIN to continue."),
                 Location = new Point(12, 10),
                 Size = new Size(380, 38),
                 ForeColor = RetroColors.TextDark
@@ -189,7 +189,7 @@ namespace HashaGoAiManager
 
             var btnOk = new RetroButton
             {
-                Text = "Godkänn",
+                Text = "Approve",
                 Location = new Point(204, btnY),
                 Size = new Size(88, 30),
                 BackColor = RetroColors.TealActive,
@@ -198,7 +198,7 @@ namespace HashaGoAiManager
             };
             var btnCancel = new RetroButton
             {
-                Text = "Avbryt",
+                Text = "Cancel",
                 Location = new Point(298, btnY),
                 Size = new Size(86, 30),
                 DialogResult = DialogResult.Cancel
@@ -261,7 +261,7 @@ namespace HashaGoAiManager
         {
             if (settings == null || string.IsNullOrWhiteSpace(settings.SyslogHost))
             {
-                statusMessage = "Ange Syslog/SIEM-värd (IP eller värdnamn) först.";
+                statusMessage = "Enter Syslog/SIEM host (IP or hostname) first.";
                 return false;
             }
             int port = settings.SyslogPort > 0 ? settings.SyslogPort : 514;
@@ -274,15 +274,15 @@ namespace HashaGoAiManager
                 kind = "siem_test",
                 action = "SYSLOG_TEST",
                 target = Environment.MachineName,
-                details = "Testmeddelande från HashaGO-AI Manager v" + AppMeta.Version + " NetShield (RFC 5424)",
+                details = "Test message from HashaGO AI-Manager v" + AppMeta.Version + " NetShield (RFC 5424)",
                 entry_hash = "test"
             };
             string packet = FormatRfc5424(testEntry, Environment.MachineName, "HashaGO-AI-Manager");
             string err;
             bool ok = SendPacket(settings.SyslogHost.Trim(), port, proto, packet, out err);
             statusMessage = ok
-                ? ("Skickade RFC 5424 testpaket via " + proto + " till " + settings.SyslogHost.Trim() + ":" + port)
-                : ("Kunde inte skicka till " + settings.SyslogHost.Trim() + ":" + port + " (" + proto + "): " + err);
+                ? ("Sent RFC 5424 test packet via " + proto + " to " + settings.SyslogHost.Trim() + ":" + port)
+                : ("Could not send to " + settings.SyslogHost.Trim() + ":" + port + " (" + proto + "): " + err);
             return ok;
         }
 

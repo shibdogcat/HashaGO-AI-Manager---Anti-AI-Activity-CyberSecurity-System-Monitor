@@ -44,12 +44,12 @@ namespace HashaGoAiManager
                     findings.Add(new ShadowAiFinding
                     {
                         Id = "mcp:" + c.Path.ToLowerInvariant(),
-                        Kind = "MCP-konfig",
+                        Kind = "MCP config",
                         Title = c.Name,
                         Location = c.Path,
-                        Details = "Upptäckt MCP/Agent-konfiguration (" + len + " byte). Granska att inga obehöriga verktyg körs.",
+                        Details = "Detected MCP/Agent configuration (" + len + " bytes). Check that no unauthorized tools are running.",
                         RiskScore = 30,
-                        RiskLevel = "medel"
+                        RiskLevel = "medium"
                     });
                 }
             }
@@ -101,12 +101,12 @@ namespace HashaGoAiManager
                                 findings.Add(new ShadowAiFinding
                                 {
                                     Id = "ext:" + b.Browser.ToLowerInvariant() + ":" + extId,
-                                    Kind = "Webbläsartillägg",
-                                    Title = b.Browser + " AI-tillägg (" + extId + ")",
+                                    Kind = "Browser extension",
+                                    Title = b.Browser + " AI extensions (" + extId + ")",
                                     Location = manifest,
-                                    Details = "Webbläsartillägg med AI-referenser i manifest.json — kan läsa siddata.",
+                                    Details = "Browser extension with AI references in manifest.json — can read page data.",
                                     RiskScore = 35,
-                                    RiskLevel = "medel"
+                                    RiskLevel = "medium"
                                 });
                                 break;
                             }
@@ -134,12 +134,12 @@ namespace HashaGoAiManager
                         findings.Add(new ShadowAiFinding
                         {
                             Id = "env:" + upper,
-                            Kind = "API-nyckel (maskerad)",
-                            Title = "Miljövariabel: " + key + " = [MASKERAD]",
-                            Location = "Process/Användarmiljö",
-                            Details = "AI-API-nyckel exponerad i miljövariabel. Värdet läses och loggas ALDRIG.",
+                            Kind = "API key (masked)",
+                            Title = "Environment variable: " + key + " = [MASKED]",
+                            Location = "Process/User environment",
+                            Details = "AI API key exposed in an environment variable. The value is NEVER read or logged.",
                             RiskScore = 40,
-                            RiskLevel = "hög"
+                            RiskLevel = "high"
                         });
                     }
                 }
@@ -167,12 +167,12 @@ namespace HashaGoAiManager
                         findings.Add(new ShadowAiFinding
                         {
                             Id = "model:" + f.ToLowerInvariant(),
-                            Kind = "Modellvikt",
+                            Kind = "Model weights",
                             Title = Path.GetFileName(f),
                             Location = f,
-                            Details = "Lokal AI-modellfil (" + ext + ", " + mb + " MB).",
+                            Details = "Local AI model file (" + ext + ", " + mb + " MB).",
                             RiskScore = 20,
-                            RiskLevel = "låg"
+                            RiskLevel = "low"
                         });
                     }
                 }
@@ -194,23 +194,23 @@ namespace HashaGoAiManager
 
             CheckReg(list, "winai:copilot-policy", "Windows Copilot (Policy)",
                 Registry.CurrentUser, @"Software\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot",
-                val => val == "1" ? "Inaktiverad via policy" : "Ej spärrad via policy",
-                val => val == "1" ? "låg" : "medel");
+                val => val == "1" ? "Disabled via policy" : "Not blocked via policy",
+                val => val == "1" ? "low" : "medium");
 
-            CheckReg(list, "winai:recall-policy", "Windows Recall (Skärmminne)",
+            CheckReg(list, "winai:recall-policy", "Windows Recall (screen snapshots)",
                 Registry.CurrentUser, @"Software\Policies\Microsoft\Windows\WindowsAI", "DisableAIDataAnalysis",
-                val => val == "1" ? "Inaktiverad via policy" : "Ej uttryckligen spärrad",
-                val => val == "1" ? "låg" : "medel");
+                val => val == "1" ? "Disabled via policy" : "Not expressly blocked",
+                val => val == "1" ? "low" : "medium");
 
-            CheckReg(list, "winai:edge-sidebar", "Microsoft Edge AI-sidofält",
+            CheckReg(list, "winai:edge-sidebar", "Microsoft Edge AI sidebar",
                 Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "HubsSidebarEnabled",
-                val => val == "0" ? "Inaktiverad" : "Standard (kan vara aktiv)",
-                val => val == "0" ? "låg" : "låg");
+                val => val == "0" ? "Disabled" : "Default (can be active)",
+                val => val == "0" ? "low" : "low");
 
-            CheckReg(list, "winai:telemetry", "Windows Telemetrinivå",
+            CheckReg(list, "winai:telemetry", "Windows Telemetry Level",
                 Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry",
-                val => string.IsNullOrEmpty(val) ? "Standard (ej begränsad via policy)" : ("Policyvärde: " + val),
-                val => val == "0" ? "låg" : "medel");
+                val => string.IsNullOrEmpty(val) ? "Standard (not restricted via policy)" : ("Policy value: " + val),
+                val => val == "0" ? "low" : "medium");
 
             return list;
         }
@@ -264,12 +264,12 @@ namespace HashaGoAiManager
                         list.Add(new PersistenceFinding
                         {
                             Id = id,
-                            Source = "Autostart-mapp",
+                            Source = "Startup folder",
                             Name = name,
                             Command = f,
                             IsAiOrSuspicious = susp,
                             IsNewSinceBaseline = isNew,
-                            RiskLevel = isNew ? "hög" : (susp ? "medel" : "låg")
+                            RiskLevel = isNew ? "high" : (susp ? "medium" : "low")
                         });
                     }
                 }
@@ -303,7 +303,7 @@ namespace HashaGoAiManager
                             Command = cmd,
                             IsAiOrSuspicious = susp,
                             IsNewSinceBaseline = isNew,
-                            RiskLevel = isNew ? "hög" : (susp ? "medel" : "låg")
+                            RiskLevel = isNew ? "high" : (susp ? "medium" : "low")
                         });
                     }
                 }

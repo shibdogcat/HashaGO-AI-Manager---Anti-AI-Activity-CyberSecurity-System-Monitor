@@ -1,11 +1,11 @@
 ﻿#Requires -Version 5.1
 #Requires -RunAsAdministrator
 <#
-  HashaGO-AI Manager v3.1.1 - Härdad drift
-  Kopierar programmet till %ProgramFiles%\HashaGO-AI Manager, låser behörigheterna
-  och schemalägger upphöjd start enbart därifrån. Skriptet kan köras flera gånger.
-  Behörigheter anges med välkända SID:er och fungerar oavsett språk i Windows:
-    S-1-5-32-544 = Administratörer, S-1-5-18 = SYSTEM, S-1-5-32-545 = Användare
+  HashaGO AI-Manager v3.2.0 - Hardened deployment
+  Copies the program to %ProgramFiles%\HashaGO-AI Manager, locks down permissions
+  and schedules elevated startup from there only. The script can be run repeatedly.
+  Permissions use well-known SIDs and work regardless of the Windows language:
+    S-1-5-32-544 = admin group, S-1-5-18 = SYSTEM, S-1-5-32-545 = standard user group
 #>
 param(
     [Alias('InstallDir')]
@@ -21,7 +21,7 @@ $sidSystem = 'S-1-5-18'
 $sidUsers = 'S-1-5-32-545'
 $icacls = Join-Path ([Environment]::GetFolderPath('System')) 'icacls.exe'
 $programFiles = [Environment]::GetFolderPath('ProgramFiles')
-if (-not $programFiles) { throw 'Hittar inte programmappen (%ProgramFiles%).' }
+if (-not $programFiles) { throw 'Cannot find the program folder (%ProgramFiles%).' }
 $targetDir = Join-Path $programFiles 'HashaGO-AI Manager'
 $targetExe = Join-Path $targetDir $exeName
 $userDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'HashaGO-AI Manager'
@@ -30,7 +30,7 @@ $startupLnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'HashaGO-AI Ma
 function Invoke-Icacls {
     $ErrorActionPreference = 'Continue'
     $out = & $icacls @args 2>&1
-    if ($LASTEXITCODE -ne 0 -or $null -eq $LASTEXITCODE) { throw ('Kunde inte ändra behörigheter: ' + ($out -join ' ')) }
+    if ($LASTEXITCODE -ne 0 -or $null -eq $LASTEXITCODE) { throw ('Could not change permissions: ' + ($out -join ' ')) }
 }
 
 function Test-IsLink([string]$Path) {
@@ -55,34 +55,34 @@ $links = @(
 if ($RemoveHardening) {
     if (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) {
         Unregister-ScheduledTask -TaskName $taskName -Confirm:$false
-        Write-Host 'Den schemalagda upphöjda starten är borttagen.' -ForegroundColor Yellow
+        Write-Host 'The scheduled elevated startup has been removed.' -ForegroundColor Yellow
     } else {
-        Write-Host 'Ingen schemalagd start fanns att ta bort.' -ForegroundColor Gray
+        Write-Host 'No scheduled startup was found to remove.' -ForegroundColor Gray
     }
     if (Test-Path -LiteralPath (Join-Path $userDir $exeName)) {
         foreach ($l in $links) { if (Test-Path -LiteralPath $l) { Set-Shortcut $l $userDir } }
         if (-not (Test-Path -LiteralPath $startupLnk)) { Set-Shortcut $startupLnk $userDir }
-        Write-Host ('Genvägarna pekar åter på ' + $userDir)
+        Write-Host ('The shortcuts point to this folder again: ' + $userDir)
     }
-    Write-Host ('Filer och loggar i ' + $targetDir + ' finns kvar och kan raderas manuellt.')
+    Write-Host ('Files and logs in ' + $targetDir + ' remain and can be deleted manually.')
     exit 0
 }
 
-# Välj källa: angiven mapp, skriptets mapp eller den vanliga installationen.
+# Choose the source: the given folder, the script folder or the regular installation.
 if (-not $SourceDir) {
     if ($PSScriptRoot -and (Test-Path -LiteralPath (Join-Path $PSScriptRoot $exeName))) { $SourceDir = $PSScriptRoot }
     else { $SourceDir = $userDir }
 }
 $SourceDir = [IO.Path]::GetFullPath($SourceDir).TrimEnd('\')
 $sourceExe = Join-Path $SourceDir $exeName
-if (-not (Test-Path -LiteralPath $sourceExe -PathType Leaf)) { throw ('Hittar inte programfilen: ' + $sourceExe) }
-if (Test-IsLink $SourceDir) { throw ('Källmappen får inte vara en länk: ' + $SourceDir) }
+if (-not (Test-Path -LiteralPath $sourceExe -PathType Leaf)) { throw ('Cannot find the program file: ' + $sourceExe) }
+if (Test-IsLink $SourceDir) { throw ('The source folder must not be a link: ' + $SourceDir) }
 $sameDir = $SourceDir -ieq $targetDir.TrimEnd('\')
 
 function Set-LockedAcl {
     Invoke-Icacls $targetDir /setowner '*S-1-5-32-544' /T /C /L
     Invoke-Icacls $targetDir /inheritance:r /grant:r ('*S-1-5-32-544:(OI)(CI)F') ('*S-1-5-18:(OI)(CI)F') ('*S-1-5-32-545:(OI)(CI)RX')
-    # Ta bort eventuella andra behörigheter på mappen.
+    # Remove any other permissions on the folder.
     $acl = Get-Acl -LiteralPath $targetDir
     foreach ($rule in $acl.GetAccessRules($true, $false, [Security.Principal.SecurityIdentifier])) {
         if (@($sidAdmins, $sidSystem, $sidUsers) -notcontains $rule.IdentityReference.Value) {
@@ -95,20 +95,20 @@ function Set-LockedAcl {
 function Assert-Protected([string]$Path) {
     $acl = Get-Acl -LiteralPath $Path
     $owner = $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value
-    if (@($sidAdmins, $sidSystem) -notcontains $owner) { throw ('Osäker ägare för ' + $Path) }
+    if (@($sidAdmins, $sidSystem) -notcontains $owner) { throw ('Unsafe owner for ' + $Path) }
     $writeMask = 0x2 -bor 0x4 -bor 0x10 -bor 0x40 -bor 0x100 -bor 0x10000 -bor 0x40000 -bor 0x80000 -bor 0x10000000 -bor 0x40000000
     foreach ($rule in $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])) {
         if ($rule.AccessControlType -ne 'Allow') { continue }
         if (@($sidAdmins, $sidSystem) -contains $rule.IdentityReference.Value) { continue }
-        if (([int]$rule.FileSystemRights -band $writeMask) -ne 0) { throw ('Mappen är skrivbar för andra än administratörer: ' + $Path) }
+        if (([int]$rule.FileSystemRights -band $writeMask) -ne 0) { throw ('The folder is writable by non-admin accounts: ' + $Path) }
     }
 }
 
-Write-Host ('[1/4] Förbereder skyddad mapp: ' + $targetDir) -ForegroundColor Cyan
+Write-Host ('[1/4] Preparing protected folder: ' + $targetDir) -ForegroundColor Cyan
 if (Test-Path -LiteralPath $targetDir) {
-    if (Test-IsLink $targetDir) { throw ('Målmappen får inte vara en länk: ' + $targetDir) }
+    if (Test-IsLink $targetDir) { throw ('The target folder must not be a link: ' + $targetDir) }
     foreach ($item in Get-ChildItem -LiteralPath $targetDir -Recurse -Force) {
-        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw ('Otillåten länk i målmappen: ' + $item.FullName) }
+        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw ('Disallowed link in the target folder: ' + $item.FullName) }
     }
 } else {
     New-Item -ItemType Directory -Path $targetDir | Out-Null
@@ -116,29 +116,29 @@ if (Test-Path -LiteralPath $targetDir) {
 Set-LockedAcl
 Assert-Protected $targetDir
 
-# Stoppa körande instanser så att filerna kan ersättas.
+# Stop running instances so the files can be replaced.
 Get-Process -Name 'hashago-ai-manager' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 800
 
 function Copy-Safe([string]$From, [string]$To) {
-    if (Test-IsLink $From) { throw ('Länkar tillåts inte, avbryter: ' + $From) }
+    if (Test-IsLink $From) { throw ('Links are not allowed, aborting: ' + $From) }
     Copy-Item -LiteralPath $From -Destination $To -Force
 }
 
-Write-Host '[2/4] Kopierar programfiler...' -ForegroundColor Cyan
+Write-Host '[2/4] Copying program files...' -ForegroundColor Cyan
 if (-not $sameDir) {
     $staging = $targetExe + '.ny'
     Copy-Safe $sourceExe $staging
     if ($ExpectedSha256 -and ((Get-FileHash -LiteralPath $staging -Algorithm SHA256).Hash -ine $ExpectedSha256.Trim())) {
         Remove-Item -LiteralPath $staging -Force
-        throw 'Programfilens SHA-256 stämmer inte med -ExpectedSha256. Avbryter.'
+        throw 'The program file SHA-256 does not match -ExpectedSha256. Aborting.'
     }
     Move-Item -LiteralPath $staging -Destination $targetExe -Force
-    foreach ($f in @('hashago-ai-manager.ico', 'hashago-ai-manager-logo.jpg', 'CHANGELOG.md', 'LASAMIG.txt')) {
+    foreach ($f in @('hashago-ai-manager.ico', 'hashago-ai-manager-logo.jpg', 'CHANGELOG.md', 'README.txt', 'LASAMIG.txt')) {
         $src = Join-Path $SourceDir $f
         if (Test-Path -LiteralPath $src -PathType Leaf) { Copy-Safe $src (Join-Path $targetDir $f) }
     }
-    # Befintliga inställningar i den skyddade mappen skrivs aldrig över vid omkörning.
+    # Existing settings in the protected folder are never overwritten on rerun.
     $dataDir = $SourceDir
     if (-not (Test-Path -LiteralPath (Join-Path $dataDir 'overrides.json')) -and (Test-Path -LiteralPath $userDir)) { $dataDir = $userDir }
     foreach ($f in @('overrides.json', 'settings.v2.json', 'settings.toml', 'signatures.toml', 'policy.sha256', 'mcp-pins.json', 'baseline-v2.json')) {
@@ -161,23 +161,23 @@ if (-not $sameDir) {
         }
     }
 } elseif ($ExpectedSha256 -and ((Get-FileHash -LiteralPath $targetExe -Algorithm SHA256).Hash -ine $ExpectedSha256.Trim())) {
-    throw 'Programfilens SHA-256 stämmer inte med -ExpectedSha256. Avbryter.'
+    throw 'The program file SHA-256 does not match -ExpectedSha256. Aborting.'
 }
-# Utan overrides.json i programmappen skulle inställningar läsas från användarens skrivbara mapp.
+# Without overrides.json in the program folder, settings would be read from the user-writable folder.
 $ov = Join-Path $targetDir 'overrides.json'
 if (-not (Test-Path -LiteralPath $ov)) { [IO.File]::WriteAllText($ov, '{' + [char]34 + 'items' + [char]34 + ':{}}', (New-Object Text.UTF8Encoding($false))) }
 foreach ($sub in @('logs', 'quarantine')) { New-Item -ItemType Directory -Force -Path (Join-Path $targetDir $sub) | Out-Null }
 $sha = (Get-FileHash -LiteralPath $targetExe -Algorithm SHA256).Hash.ToLowerInvariant()
 Set-Content -LiteralPath (Join-Path $targetDir 'app.sha256') -Value ($sha + '  ' + $exeName) -Encoding UTF8
 
-Write-Host '[3/4] Kontrollerar behörigheter...' -ForegroundColor Cyan
+Write-Host '[3/4] Checking permissions...' -ForegroundColor Cyan
 Set-LockedAcl
 Assert-Protected $targetDir
 Assert-Protected $targetExe
 
-Write-Host '[4/4] Schemalägger upphöjd start vid inloggning...' -ForegroundColor Cyan
+Write-Host '[4/4] Scheduling elevated startup at logon...' -ForegroundColor Cyan
 if (-not ([IO.Path]::GetFullPath($targetExe)).StartsWith($programFiles.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
-    throw 'Upphöjd start får bara schemaläggas från den skyddade programmappen.'
+    throw 'Elevated startup may only be scheduled from the protected program folder.'
 }
 $me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
 $action = New-ScheduledTaskAction -Execute $targetExe -WorkingDirectory $targetDir
@@ -186,10 +186,10 @@ $principal = New-ScheduledTaskPrincipal -UserId $me -LogonType Interactive -RunL
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
 Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
 
-# Den vanliga autostarten skulle annars hinna före den skyddade instansen.
+# Otherwise the regular autostart would launch before the protected instance.
 if (Test-Path -LiteralPath $startupLnk) { Remove-Item -LiteralPath $startupLnk -Force }
 foreach ($l in $links) { if (Test-Path -LiteralPath $l) { Set-Shortcut $l $targetDir } }
 
-Write-Host ('Klart. Härdad drift är aktiverad från ' + $targetDir) -ForegroundColor Green
+Write-Host ('Done. Hardened deployment is enabled from ' + $targetDir) -ForegroundColor Green
 Write-Host ('SHA-256: ' + $sha)
-Write-Host 'Starta programmet nu med: Start-ScheduledTask -TaskName HashaGO-NetShield-Watchdog'
+Write-Host 'Start the program now with: Start-ScheduledTask -TaskName HashaGO-NetShield-Watchdog'

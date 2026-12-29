@@ -311,31 +311,31 @@ namespace HashaGoAiManager
             if (isTunnel)
             {
                 risk = 85;
-                label = "OMVÄND TUNNEL (" + (tunnelName == pName ? pName : tunnelName + " via " + pName) + ") — kan exponera lokal AI till internet!";
+                label = "REVERSE TUNNEL (" + (tunnelName == pName ? pName : tunnelName + " via " + pName) + ") — can expose local AI to the internet!";
                 mitre = "AML.T0072";
                 owasp = "ASI07";
             }
             else if (isLanExposed)
             {
                 risk = 78;
-                label = "Öppen AI-port på ALLA nätverkskort (" + lAddr + ":" + lPort + ", " + proto + ")!";
+                label = "Open AI port on ALL network cards (" + lAddr + ":" + lPort + ", " + proto + ")!";
                 mitre = "AML.T0132";
                 owasp = "ASI05";
             }
             else if (isAiPort && isListening)
             {
                 risk = 35;
-                label = "Lokal AI-serverlyssnare (" + lAddr + ":" + lPort + ", " + proto + ")";
+                label = "Local AI server listener (" + lAddr + ":" + lPort + ", " + proto + ")";
             }
             else if (isAiProc && isRemoteExternal)
             {
                 risk = 55;
-                label = "AI-process med extern nätverksanslutning (" + rAddr + ":" + rPort + ")";
+                label = "AI process with external network connection (" + rAddr + ":" + rPort + ")";
                 mitre = "AML.T0096";
                 owasp = "LLM02";
             }
 
-            string verdict = risk >= 75 ? "osäker" : (risk >= 45 ? "okänd" : "trovärdig");
+            string verdict = risk >= 75 ? "unsafe" : (risk >= 45 ? "unknown" : "trusted");
             string id = "net:" + proto.ToLowerInvariant() + ":" + pName.ToLowerInvariant() + ":" + lPort + ":" + rAddr + ":" + rPort;
             var dec = _policy.Evaluate(id, isAiPort || isAiProc || isTunnel, false, verdict);
 
@@ -355,7 +355,7 @@ namespace HashaGoAiManager
                 IsLanExposed = isLanExposed,
                 IsTunnel = isTunnel,
                 RiskScore = risk,
-                RiskLevel = risk >= 75 ? "hög" : (risk >= 45 ? "medel" : "låg"),
+                RiskLevel = risk >= 75 ? "high" : (risk >= 45 ? "medium" : "low"),
                 Verdict = verdict,
                 MitreAtlas = mitre,
                 OwaspTag = owasp,

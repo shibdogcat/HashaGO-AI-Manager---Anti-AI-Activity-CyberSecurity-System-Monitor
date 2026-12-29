@@ -14,7 +14,7 @@ namespace HashaGoAiManager
     /// <summary>v3.1.0: fliken "SIEM & Efterlevnad" och inkopplingen av HashaGoSiemSuite.</summary>
     public partial class MainForm
     {
-        private const string SiemTab = "SIEM & Efterlevnad";
+        private const string SiemTab = "SIEM & Compliance";
         private const int SiemFastSeconds = 15;
         private const int SiemSlowMinutes = 60;
         private const int SiemMaxRows = 500;
@@ -98,7 +98,7 @@ namespace HashaGoAiManager
                     suite = new HashaGoSiemSuite(_baseDir, _audit, _sigs, settings);
                     suite.Response.Notify = a => { lock (_siemNotifyQueue) _siemNotifyQueue.Add(a); };
                     suite.Response.ActivateLockdown = a => SiemSetLockdown(true, a == null ? "" : a.RuleId + " " + a.Description);
-                    suite.Response.DeactivateLockdown = () => SiemSetLockdown(false, "återställning av motåtgärd");
+                    suite.Response.DeactivateLockdown = () => SiemSetLockdown(false, "reverting countermeasure");
                     suite.Response.IsLockdownActive = () => _policy.TotalLockdownActive;
                     suite.Response.FindProcess = SiemFindProcess;
                     lock (_siemLock)
@@ -116,7 +116,7 @@ namespace HashaGoAiManager
                     _siemInitError = ex.Message;
                     if (suite != null) { try { suite.Dispose(); } catch { } }
                     _threatLogger.LogErrorOnce(_audit, "SIEM", ex.Message);
-                    SiemUi(() => { if (_siemCrt != null) _siemCrt.Text = "SIEM-modulerna kunde inte startas: " + _siemInitError; });
+                    SiemUi(() => { if (_siemCrt != null) _siemCrt.Text = "The SIEM modules could not be started: " + _siemInitError; });
                 }
             });
         }
@@ -210,13 +210,13 @@ namespace HashaGoAiManager
         private void SiemNotify(List<RuleAlert> alerts, List<VulnFinding> kev)
         {
             var ev = alerts.Select(a => new ThreatEvent { Key = a.Id, Action = FimBridge.IsFim(a) ? "THREAT_FIM" : "THREAT_SIEM", Target = a.Description, Details = a.Details, HighRisk = a.Level >= 10, Uncertain = true }).ToList();
-            ev.AddRange(kev.Select(v => new ThreatEvent { Key = v.Cve, Action = "THREAT_SIEM", Target = "Aktivt utnyttjad sårbarhet " + v.Cve + " i " + v.InstalledName, HighRisk = true, Uncertain = true }));
+            ev.AddRange(kev.Select(v => new ThreatEvent { Key = v.Cve, Action = "THREAT_SIEM", Target = "Actively exploited vulnerability " + v.Cve + " i " + v.InstalledName, HighRisk = true, Uncertain = true }));
             var list = ThreatLogger.SelectForToast(ev, _policy.Settings).OrderByDescending(e => e.HighRisk).ToList();
             if (list.Count == 0) return;
             bool high = list.Any(e => e.HighRisk);
             var lines = list.Take(3).Select(e => SiemUtil.Cut(e.Target, 70)).ToList();
-            if (list.Count > 3) lines.Add("… och " + (list.Count - 3) + " till.");
-            ShowBalloon(6000, "HashaGO SIEM: " + list.Count + (list.Count == 1 ? " nytt larm" : " nya larm"), string.Join("\n", lines), high ? ToolTipIcon.Warning : ToolTipIcon.Info);
+            if (list.Count > 3) lines.Add("… and " + (list.Count - 3) + " more.");
+            ShowBalloon(6000, "HashaGO SIEM: " + list.Count + (list.Count == 1 ? " new alert" : " new alerts"), string.Join("\n", lines), high ? ToolTipIcon.Warning : ToolTipIcon.Info);
         }
 
         private bool SiemUi(Action a)
@@ -228,7 +228,7 @@ namespace HashaGoAiManager
                 {
                     if (_exiting) return;
                     try { a(); }
-                    catch (Exception ex) { _threatLogger.LogErrorOnce(_audit, "SIEM-gränssnitt", ex.Message); }
+                    catch (Exception ex) { _threatLogger.LogErrorOnce(_audit, "SIEM interface", ex.Message); }
                 }));
                 return true;
             }
@@ -265,7 +265,7 @@ namespace HashaGoAiManager
                     if (activate && _policy.TotalLockdownActive) return;
                     await ToggleTotalLockdownAsync(activate, true, string.IsNullOrEmpty(reason) ? "SIEM" : reason, true);
                 }
-                catch (Exception ex) { _threatLogger.LogErrorOnce(_audit, "SIEM-låsning", ex.Message); }
+                catch (Exception ex) { _threatLogger.LogErrorOnce(_audit, "SIEM Lockdown", ex.Message); }
                 finally { done.TrySetResult(ok); }
             })) return false;
             if (!done.Task.Wait(TimeSpan.FromMinutes(2)))
@@ -442,12 +442,12 @@ namespace HashaGoAiManager
 
         private static void SiemMsg(string text, bool error)
         {
-            MessageBox.Show(text, "SIEM & Efterlevnad", MessageBoxButtons.OK, error ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
+            MessageBox.Show(text, "SIEM & Compliance", MessageBoxButtons.OK, error ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
         }
 
         private static bool SiemAsk(string text)
         {
-            return MessageBox.Show(text, "SIEM & Efterlevnad", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+            return MessageBox.Show(text, "SIEM & Compliance", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
         }
 
         /// <summary>Lägger fill-kontrollen först och sedan kantkontrollerna inifrån och ut.</summary>
@@ -485,188 +485,188 @@ namespace HashaGoAiManager
             _siemTabs = new TabControl { Dock = DockStyle.Fill, Font = SiemFont, Multiline = true };
 
             // --- Översikt
-            var p = SiemPage(_siemTabs, "Översikt");
+            var p = SiemPage(_siemTabs, "Overview");
             var cards = new TableLayoutPanel { Dock = DockStyle.Top, Height = 160, ColumnCount = 4, RowCount = 2, BackColor = RetroColors.Bg };
             for (int i = 0; i < 4; i++) cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
             for (int i = 0; i < 2; i++) cards.RowStyles.Add(new RowStyle(SizeType.Percent, 50f));
-            _scAlerts = SiemCard(cards, "Larm totalt", "Visa alla händelser", () => { _siemMinLevel.Value = 0; SiemGo(VAlerts); });
-            _scHigh = SiemCard(cards, "Allvarliga larm (10+)", "Visa larm på nivå 10 och uppåt", () => { _siemMinLevel.Value = 10; SiemGo(VAlerts); });
-            _scCrit = SiemCard(cards, "Kritiska larm (12+)", "Visa larm på nivå 12 och uppåt", () => { _siemMinLevel.Value = 12; SiemGo(VAlerts); });
-            _scFim = SiemCard(cards, "Filändringar", "Visa ändringar i bevakade filer", () => SiemGo(VFim));
-            _scSca = SiemCard(cards, "Konfigurationspoäng", "Visa konfigurationsgranskningen", () => SiemGo(VSca));
-            _scVuln = SiemCard(cards, "Sårbarheter", "Visa sårbara program. Rött betyder att minst en sårbarhet utnyttjas aktivt (CISA KEV).", () => { _siemKevOnly.Checked = false; _siemVulnTabs.SelectedIndex = 0; SiemGo(VVuln); });
-            _scInv = SiemCard(cards, "Inventeringsändringar", "Visa ändringar i inventeringen", () => { _siemVulnTabs.SelectedIndex = 1; SiemGo(VVuln); });
-            _scResp = SiemCard(cards, "Aktiva motåtgärder", "Visa motåtgärder. I testläge visas hur många åtgärder som skulle ha utförts.", () => SiemGo(VResp));
-            _siemCrt = new TextBox { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.FixedSingle, BackColor = RetroColors.CrtBg, ForeColor = RetroColors.CrtGreen, Font = SiemMono, Text = "Startar SIEM-modulerna..." };
-            _sgLevels = SiemGrid("Nivå", "Allvarlighet", "Antal larm");
+            _scAlerts = SiemCard(cards, "Total alerts", "Show all events", () => { _siemMinLevel.Value = 0; SiemGo(VAlerts); });
+            _scHigh = SiemCard(cards, "Severe alerts (10+)", "Show alerts at level 10 and above", () => { _siemMinLevel.Value = 10; SiemGo(VAlerts); });
+            _scCrit = SiemCard(cards, "Critical Alerts (12+)", "Show alerts at level 12 and up", () => { _siemMinLevel.Value = 12; SiemGo(VAlerts); });
+            _scFim = SiemCard(cards, "File changes", "View changes in watched files", () => SiemGo(VFim));
+            _scSca = SiemCard(cards, "Configuration score", "View the configuration assessment", () => SiemGo(VSca));
+            _scVuln = SiemCard(cards, "Vulnerabilities", "View vulnerable programs. Red means that at least one vulnerability is actively exploited (CISA KEV).", () => { _siemKevOnly.Checked = false; _siemVulnTabs.SelectedIndex = 0; SiemGo(VVuln); });
+            _scInv = SiemCard(cards, "Inventory changes", "View changes in inventory", () => { _siemVulnTabs.SelectedIndex = 1; SiemGo(VVuln); });
+            _scResp = SiemCard(cards, "Active countermeasures", "Show countermeasures. In dry run, the number of actions that would have been performed is shown.", () => SiemGo(VResp));
+            _siemCrt = new TextBox { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.FixedSingle, BackColor = RetroColors.CrtBg, ForeColor = RetroColors.CrtGreen, Font = SiemMono, Text = "Starting the SIEM modules..." };
+            _sgLevels = SiemGrid("Level", "Severity", "Number of alerts");
             _sgLevels.Dock = DockStyle.Right; _sgLevels.Width = 300;
             _sgLevels.CellDoubleClick += (s, e) => { var lv = SiemSel<string>(_sgLevels); if (lv != null) { _siemMinLevel.Value = int.Parse(lv); SiemGo(VAlerts); } };
             var bar = SiemBar();
-            SiemBtn(bar, "Kör SIEM-kontroll nu", SiemRunNow);
-            SiemBtn(bar, "Visa aktivt utnyttjade (KEV)", () => { _siemKevOnly.Checked = true; _siemVulnTabs.SelectedIndex = 0; SiemGo(VVuln); });
+            SiemBtn(bar, "Run SIEM check now", SiemRunNow);
+            SiemBtn(bar, "Show actively exploited (KEV)", () => { _siemKevOnly.Checked = true; _siemVulnTabs.SelectedIndex = 0; SiemGo(VVuln); });
             SiemStack(p, _siemCrt, new Panel { Dock = DockStyle.Right, Width = 6 }, _sgLevels, bar, cards);
 
             // --- Händelser
-            p = SiemPage(_siemTabs, "Händelser (Loggregler)");
+            p = SiemPage(_siemTabs, "Events (Log Rules)");
             bar = SiemBar();
-            SiemLbl(bar, "Lägsta nivå:");
+            SiemLbl(bar, "Min level:");
             _siemMinLevel = new NumericUpDown { Minimum = 0, Maximum = 15, Width = 55, Margin = new Padding(0, 5, 10, 0) };
             _siemMinLevel.ValueChanged += (s, e) => SiemRender();
             bar.Controls.Add(_siemMinLevel);
             _slAlerts = SiemLbl(bar, "");
-            _sgAlerts = SiemGrid("Nivå|40", "Tid|110", "Regel|65", "Beskrivning|260", "MITRE|80", "Antal|40");
+            _sgAlerts = SiemGrid("Level|40", "Time|110", "Rule|65", "Description|260", "MITRE|80", "Count|40");
             _siemAlertInfo = SiemInfo(90);
             _sgAlerts.SelectionChanged += (s, e) =>
             {
                 var a = SiemSel<RuleAlert>(_sgAlerts);
                 _siemAlertInfo.Text = a == null ? "" : string.Join("\r\n", new[] {
-                    a.RuleId + " · nivå " + SiemLevelText(a.Level) + " · " + a.Description,
-                    "Kanal: " + a.Channel + " · Händelse-ID: " + a.EventId + " · Dator: " + a.Computer + " · Användare: " + a.User + " · IP: " + a.SourceIp,
-                    "Process: " + a.ProcessName + (a.Pid > 0 ? " (PID " + a.Pid + ")" : "") + " " + a.ProcessPath + (string.IsNullOrEmpty(a.FilePath) ? "" : " · Fil: " + a.FilePath),
+                    a.RuleId + " · level " + SiemLevelText(a.Level) + " · " + a.Description,
+                    "Channel: " + a.Channel + " · Event ID: " + a.EventId + " · Computer: " + a.Computer + " · User: " + a.User + " · IP: " + a.SourceIp,
+                    "Process: " + a.ProcessName + (a.Pid > 0 ? " (PID " + a.Pid + ")" : "") + " " + a.ProcessPath + (string.IsNullOrEmpty(a.FilePath) ? "" : " · File: " + a.FilePath),
                     a.Details });
             };
             SiemStack(p, _sgAlerts, _siemAlertInfo, bar);
 
             // --- Filintegritet
-            p = SiemPage(_siemTabs, "Filintegritet");
+            p = SiemPage(_siemTabs, "File integrity");
             bar = SiemBar();
-            SiemBtn(bar, "Skanna nu", () => SiemAction("Filskanning", s => { var ev = s.ScanFimNow(); if (s.HasPendingFim) SiemKick(false, false); return ev.Count + " nya filändringar."; }));
-            SiemBtn(bar, "Återställ baslinje", () =>
+            SiemBtn(bar, "Scan now", () => SiemAction("File scanning", s => { var ev = s.ScanFimNow(); if (s.HasPendingFim) SiemKick(false, false); return ev.Count + " new file changes."; }));
+            SiemBtn(bar, "Reset baseline", () =>
             {
-                if (!SiemReady() || !SiemAsk("Skapa en ny baslinje från filernas nuvarande innehåll?\nÄndringar som ännu inte upptäckts kommer inte att rapporteras.")) return;
-                if (!RequireAdminAuthIfEnabled("Återställ baslinje för filintegritet", AdminGate.SiemFimBaseline)) return;
-                SiemAction("Ny baslinje", s => { lock (_siemCfgLock) return "Ny baslinje med " + s.Fim.RebuildBaseline() + " filer."; });
+                if (!SiemReady() || !SiemAsk("Create a new baseline from the files' current contents?\nChanges not yet detected will not be reported.")) return;
+                if (!RequireAdminAuthIfEnabled("Reset file integrity baseline", AdminGate.SiemFimBaseline)) return;
+                SiemAction("New baseline", s => { lock (_siemCfgLock) return "New baseline with " + s.Fim.RebuildBaseline() + " files."; });
             });
-            SiemBtn(bar, "Rensa listan", () =>
+            SiemBtn(bar, "Clear the list", () =>
             {
-                if (!SiemReady() || !RequireAdminAuthIfEnabled("Rensa listan över filändringar", AdminGate.SiemFimBaseline)) return;
-                SiemAction("Rensa", s => { s.Fim.ClearEvents(); SiemUtil.Log(_audit, "fim", "FIM_EVENTS_CLEARED", "", "Listan över filändringar rensades"); return null; });
+                if (!SiemReady() || !RequireAdminAuthIfEnabled("Clear the list of file changes", AdminGate.SiemFimBaseline)) return;
+                SiemAction("Clear", s => { s.Fim.ClearEvents(); SiemUtil.Log(_audit, "fim", "FIM_EVENTS_CLEARED", "", "The list of file changes was cleared"); return null; });
             });
             _slFim = SiemLbl(bar, "");
-            _sgFim = SiemGrid("Nivå|40", "Tid|110", "Ändring|70", "Kategori|100", "Sökväg|260", "Ändrat|100");
+            _sgFim = SiemGrid("Level|40", "Time|110", "Change|70", "Category|100", "Path|260", "Changed|100");
             _siemFimInfo = SiemInfo(56);
             _sgFim.SelectionChanged += (s, e) =>
             {
                 var f = SiemSel<FimEvent>(_sgFim);
-                _siemFimInfo.Text = f == null ? "" : f.Path + " · MITRE " + f.Mitre + "\r\nFöre: " + f.BeforeSha256 + " (" + f.BeforeSize + " byte) " + f.BeforeOwner + "\r\nEfter: " + f.AfterSha256 + " (" + f.AfterSize + " byte) " + f.AfterOwner;
+                _siemFimInfo.Text = f == null ? "" : f.Path + " · MITRE " + f.Mitre + "\r\nBefore: " + f.BeforeSha256 + " (" + f.BeforeSize + " bytes) " + f.BeforeOwner + "\r\nAfter: " + f.AfterSha256 + " (" + f.AfterSize + " bytes) " + f.AfterOwner;
             };
             var fimTop = new Panel { Dock = DockStyle.Fill };
             SiemStack(fimTop, _sgFim, _siemFimInfo);
             var pbar = SiemBar();
-            SiemBtn(pbar, "Lägg till mapp…", SiemAddFolder);
-            SiemBtn(pbar, "Ta bort vald mapp", SiemRemoveFolder);
-            _sgPaths = SiemGrid("Typ|60", "Kategori|110", "Sökväg|300", "Undermappar|60", "Nivå|40");
-            SiemStack(p, SiemSplit(fimTop, SiemSection("Bevakade sökvägar", _sgPaths, pbar), 200), bar);
+            SiemBtn(pbar, "Add folder…", SiemAddFolder);
+            SiemBtn(pbar, "Remove selected folder", SiemRemoveFolder);
+            _sgPaths = SiemGrid("Type|60", "Category|110", "Path|300", "Subfolders|60", "Level|40");
+            SiemStack(p, SiemSplit(fimTop, SiemSection("Watched paths", _sgPaths, pbar), 200), bar);
 
             // --- Konfigurationsgranskning
-            p = SiemPage(_siemTabs, "Konfigurationsgranskning");
-            _slSca = SiemHeader("Konfigurationen har inte granskats ännu.");
+            p = SiemPage(_siemTabs, "Configuration assessment");
+            _slSca = SiemHeader("The configuration has not been assessed yet.");
             bar = SiemBar();
-            SiemLbl(bar, "Visa:");
+            SiemLbl(bar, "Show:");
             _siemScaFilter = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 140, Margin = new Padding(0, 4, 10, 0) };
-            _siemScaFilter.Items.AddRange(new object[] { "Alla", "Underkända", "Godkända", "Ej tillämpliga" });
+            _siemScaFilter.Items.AddRange(new object[] { "All", "Failed", "Passed", "Not applicable" });
             _siemScaFilter.SelectedIndex = 0;
             _siemScaFilter.SelectedIndexChanged += (s, e) => SiemRender();
             bar.Controls.Add(_siemScaFilter);
-            SiemBtn(bar, "Granska igen", SiemRunNow);
-            _sgSca = SiemGrid("Resultat|70", "ID|60", "Kategori|90", "Kontroll|220", "Regelverk|200");
+            SiemBtn(bar, "Reassess", SiemRunNow);
+            _sgSca = SiemGrid("Result|70", "ID|60", "Category|90", "Check|220", "Framework|200");
             _siemScaInfo = SiemInfo(150);
             _sgSca.SelectionChanged += (s, e) =>
             {
                 var c = SiemSel<ScaCheck>(_sgSca);
                 _siemScaInfo.Text = c == null ? "" : string.Join("\r\n", new[] {
-                    c.Id + " · " + c.Title + " — " + c.ResultText, "Underlag: " + c.Evidence, "Motivering: " + c.Rationale,
-                    "Åtgärd: " + c.Remediation, "MITRE: " + c.Mitre, SiemMap(c.Compliance, "\r\n") });
+                    c.Id + " · " + c.Title + " — " + c.ResultText, "Evidence: " + c.Evidence, "Rationale: " + c.Rationale,
+                    "Remediation: " + c.Remediation, "MITRE: " + c.Mitre, SiemMap(c.Compliance, "\r\n") });
             };
             SiemStack(p, _sgSca, _siemScaInfo, bar, _slSca);
 
             // --- Sårbarheter & Inventering
-            p = SiemPage(_siemTabs, "Sårbarheter & Inventering");
+            p = SiemPage(_siemTabs, "Vulnerabilities & Inventory");
             _slVuln = SiemHeader("");
             bar = SiemBar();
-            SiemBtn(bar, "Importera CISA KEV-fil…", SiemImportKev);
-            SiemBtn(bar, "Inventera igen", SiemRunNow);
-            _siemKevOnly = SiemChk(bar, "Endast aktivt utnyttjade (KEV)");
+            SiemBtn(bar, "Import CISA KEV file…", SiemImportKev);
+            SiemBtn(bar, "Rescan inventory", SiemRunNow);
+            _siemKevOnly = SiemChk(bar, "Only actively exploited (KEV)");
             _siemKevOnly.CheckedChanged += (s, e) => SiemRender();
             _siemVulnTabs = new TabControl { Dock = DockStyle.Fill };
-            var sub = SiemPage(_siemVulnTabs, "Sårbarheter");
-            _sgVuln = SiemGrid("CVE|100", "CVSS|45", "KEV|45", "Program|160", "Installerad|80", "Rättad i|80", "Beskrivning|200");
+            var sub = SiemPage(_siemVulnTabs, "Vulnerabilities");
+            _sgVuln = SiemGrid("CVE|100", "CVSS|45", "KEV|45", "Program|160", "Installed|80", "Fixed in|80", "Description|200");
             _siemVulnInfo = SiemInfo(70);
             _sgVuln.SelectionChanged += (s, e) =>
             {
                 var v = SiemSel<VulnFinding>(_sgVuln);
-                _siemVulnInfo.Text = v == null ? "" : v.Cve + " · " + v.Severity + " · " + v.Title + "\r\nÅtgärd: " + v.Remediation + "\r\nPlats: " + v.Location + " · MITRE " + v.Mitre;
+                _siemVulnInfo.Text = v == null ? "" : v.Cve + " · " + v.Severity + " · " + v.Title + "\r\nRemediation: " + v.Remediation + "\r\nLocation: " + v.Location + " · MITRE " + v.Mitre;
             };
             SiemStack(sub, _sgVuln, _siemVulnInfo);
-            sub = SiemPage(_siemVulnTabs, "Inventeringsändringar");
-            _sgInv = SiemGrid("Nivå|40", "Tid|110", "Händelse|160", "Mål|140", "Detaljer|200", "MITRE|70");
+            sub = SiemPage(_siemVulnTabs, "Inventory changes");
+            _sgInv = SiemGrid("Level|40", "Time|110", "Event|160", "Target|140", "Details|200", "MITRE|70");
             sub.Controls.Add(_sgInv);
-            sub = SiemPage(_siemVulnTabs, "Installerade program");
-            _sgProgs = SiemGrid("Program|220", "Version|90", "Utgivare|140", "Typ|60", "Installerad|80");
+            sub = SiemPage(_siemVulnTabs, "Installed programs");
+            _sgProgs = SiemGrid("Program|220", "Version|90", "Publisher|140", "Type|60", "Installed|80");
             sub.Controls.Add(_sgProgs);
             SiemStack(p, _siemVulnTabs, bar, _slVuln);
 
             // --- Motåtgärder
-            p = SiemPage(_siemTabs, "Motåtgärder");
+            p = SiemPage(_siemTabs, "Countermeasures");
             _slResp = SiemHeader("");
             bar = SiemBar();
-            _siemRespOn = SiemChk(bar, "Motåtgärder på");
-            _siemDryRun = SiemChk(bar, "Testläge (loggar bara)");
-            _siemAllowKill = SiemChk(bar, "Tillåt avslutning av processer");
+            _siemRespOn = SiemChk(bar, "Countermeasures on");
+            _siemDryRun = SiemChk(bar, "Dry run (logs only)");
+            _siemAllowKill = SiemChk(bar, "Allow termination of processes");
             _siemDryRun.Checked = true;
             foreach (var c in new[] { _siemRespOn, _siemDryRun, _siemAllowKill }) c.AutoCheck = false;
             _siemRespOn.Click += (s, e) => SiemToggleResponse(0);
             _siemDryRun.Click += (s, e) => SiemToggleResponse(1);
             _siemAllowKill.Click += (s, e) => SiemToggleResponse(2);
-            SiemBtn(bar, "Återställ vald åtgärd", () => SiemRevert(false));
-            SiemBtn(bar, "Återställ alla", () => SiemRevert(true));
-            _sgResp = SiemGrid("Status|70", "Tid|105", "Åtgärd|110", "Mål|150", "Regel|60", "Upphör|105", "Meddelande|160");
+            SiemBtn(bar, "Revert selected action", () => SiemRevert(false));
+            SiemBtn(bar, "Revert all", () => SiemRevert(true));
+            _sgResp = SiemGrid("Status|70", "Time|105", "Action|110", "Target|150", "Rule|60", "Expires|105", "Message|160");
             var bbar = SiemBar();
-            SiemBtn(bbar, "Slå på/av vald regel", SiemToggleBinding);
-            _sgBind = SiemGrid("På|40", "Regel|180", "Lägsta nivå|60", "Åtgärd|130", "Återställs efter|90");
-            SiemStack(p, SiemSplit(_sgResp, SiemSection("Regler för automatiska åtgärder", _sgBind, bbar), 200), bar, _slResp);
+            SiemBtn(bbar, "Toggle selected rule", SiemToggleBinding);
+            _sgBind = SiemGrid("On|40", "Rule|180", "Min level|60", "Action|130", "Reverts after|90");
+            SiemStack(p, SiemSplit(_sgResp, SiemSection("Rules for automatic actions", _sgBind, bbar), 200), bar, _slResp);
 
             // --- Efterlevnad & MITRE
-            p = SiemPage(_siemTabs, "Efterlevnad & MITRE");
+            p = SiemPage(_siemTabs, "Compliance & MITRE");
             _slComp = SiemHeader("");
             bar = SiemBar();
-            SiemBtn(bar, "Exportera rapport (HTML/CSV)…", SiemExport);
+            SiemBtn(bar, "Export report (HTML/CSV)…", SiemExport);
             _siemCompTabs = new TabControl { Dock = DockStyle.Fill };
-            _sgTactics = SiemGrid("Ramverk|100", "Taktik-ID|70", "Taktik|220", "Antal|50", "Högsta nivå|60");
-            _sgTech = SiemGrid("Ramverk|90", "Teknik-ID|70", "Teknik|200", "Taktik|160", "Antal|45", "Högsta nivå|60");
-            _sgFw = SiemGrid("Regelverk|140", "Fynd|60", "Allvarliga|60", "Berörda krav|70", "Godkända|60", "Underkända|60", "Poäng %|60");
-            _sgCtrl = SiemGrid("Regelverk|100", "Krav|70", "Beskrivning|220", "Fynd|45", "Högsta nivå|60", "Status|90");
-            _sgFind = SiemGrid("Nivå|40", "Källa|90", "Fynd|200", "Mål|140", "MITRE|90");
-            SiemPage(_siemCompTabs, "Taktiker").Controls.Add(_sgTactics);
-            SiemPage(_siemCompTabs, "Tekniker").Controls.Add(_sgTech);
-            SiemPage(_siemCompTabs, "Regelverk").Controls.Add(_sgFw);
-            SiemPage(_siemCompTabs, "Krav").Controls.Add(_sgCtrl);
-            SiemPage(_siemCompTabs, "Fynd").Controls.Add(_sgFind);
+            _sgTactics = SiemGrid("Framework|100", "Tactic ID|70", "Tactic|220", "Count|50", "Max level|60");
+            _sgTech = SiemGrid("Framework|90", "Technique ID|70", "Technique|200", "Tactic|160", "Count|45", "Max level|60");
+            _sgFw = SiemGrid("Framework|140", "Findings|60", "Severe|60", "Affected requirements|70", "Passed|60", "Failed|60", "Score %|60");
+            _sgCtrl = SiemGrid("Framework|100", "Requirement|70", "Description|220", "Findings|45", "Max level|60", "Status|90");
+            _sgFind = SiemGrid("Level|40", "Source|90", "Finding|200", "Target|140", "MITRE|90");
+            SiemPage(_siemCompTabs, "Tactics").Controls.Add(_sgTactics);
+            SiemPage(_siemCompTabs, "Techniques").Controls.Add(_sgTech);
+            SiemPage(_siemCompTabs, "Framework").Controls.Add(_sgFw);
+            SiemPage(_siemCompTabs, "Requirements").Controls.Add(_sgCtrl);
+            SiemPage(_siemCompTabs, "Findings").Controls.Add(_sgFind);
             var disc = new Label { Dock = DockStyle.Bottom, Height = 22, Text = new ComplianceReport().Disclaimer, ForeColor = RetroColors.TextMuted, TextAlign = ContentAlignment.MiddleLeft };
             SiemStack(p, _siemCompTabs, disc, bar, _slComp);
 
             // --- Inställningar
-            p = SiemPage(_siemTabs, "Inställningar");
+            p = SiemPage(_siemTabs, "Settings");
             var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(8) };
-            _siemCfgLog = SiemChk(flow, "Loggregler för Windows händelselogg");
-            _siemCfgFim = SiemChk(flow, "Filintegritetsövervakning");
-            _siemCfgRt = SiemChk(flow, "Bevaka filer i realtid");
-            _siemCfgSca = SiemChk(flow, "Konfigurationsgranskning");
-            _siemCfgInv = SiemChk(flow, "Inventering");
-            _siemCfgVuln = SiemChk(flow, "Sårbarhetskontroll");
-            SiemLbl(flow, "Lägsta nivå för larm som sparas (0–15):");
+            _siemCfgLog = SiemChk(flow, "Log rules for the Windows Event Log");
+            _siemCfgFim = SiemChk(flow, "File integrity monitoring");
+            _siemCfgRt = SiemChk(flow, "Monitor files in real time");
+            _siemCfgSca = SiemChk(flow, "Configuration assessment");
+            _siemCfgInv = SiemChk(flow, "Inventory");
+            _siemCfgVuln = SiemChk(flow, "Vulnerability scanning");
+            SiemLbl(flow, "Minimum level for alerts to be saved (0-15):");
             _siemCfgMin = new NumericUpDown { Minimum = 0, Maximum = 15, Width = 80 };
             flow.Controls.Add(_siemCfgMin);
-            SiemLbl(flow, "Minuter mellan schemalagda filskanningar:");
+            SiemLbl(flow, "Minutes between scheduled file scans:");
             _siemCfgInterval = new NumericUpDown { Minimum = 1, Maximum = 1440, Width = 80, Value = 60 };
             flow.Controls.Add(_siemCfgInterval);
             var sbar = new FlowLayoutPanel { AutoSize = true, Margin = new Padding(0, 12, 0, 0) };
-            SiemBtn(sbar, "Spara inställningar", SiemSaveSettings);
-            SiemBtn(sbar, "Ångra ändringar", SiemLoadSettings);
-            SiemBtn(sbar, "Ignoreringslista...", SiemEditIgnore);
-            SiemBtn(sbar, "Skyddslista för motåtgärder...", SiemEditAllow);
+            SiemBtn(sbar, "Save settings", SiemSaveSettings);
+            SiemBtn(sbar, "Undo changes", SiemLoadSettings);
+            SiemBtn(sbar, "Ignore list...", SiemEditIgnore);
+            SiemBtn(sbar, "Countermeasure allowlist...", SiemEditAllow);
             flow.Controls.Add(sbar);
-            SiemLbl(flow, "Ändringar kräver Admin-PIN om det är påslaget.");
+            SiemLbl(flow, "Changes require Admin PIN if enabled.");
             p.Controls.Add(flow);
 
             _siemTabs.SelectedIndexChanged += (s, e) => { if (_siemTabs.SelectedIndex == VComp) SiemRefresh(); SiemRender(); };
@@ -689,7 +689,7 @@ namespace HashaGoAiManager
         {
             var suite = _siem;
             if (_siemTabs == null || _exiting) return;
-            if (suite == null) { if (_siemInitError != null) _siemCrt.Text = "SIEM-modulerna kunde inte startas: " + _siemInitError; return; }
+            if (suite == null) { if (_siemInitError != null) _siemCrt.Text = "The SIEM modules could not be started: " + _siemInitError; return; }
             if (!_siemSettingsLoaded) SiemLoadSettings();
             if (_siemRefreshing) { _siemRefreshAgain = true; return; }
             _siemRefreshing = true;
@@ -729,7 +729,7 @@ namespace HashaGoAiManager
                     SiemRender();
                 } while (_siemRefreshAgain);
             }
-            catch (Exception ex) { _threatLogger.LogErrorOnce(_audit, "SIEM-gränssnitt", ex.Message); }
+            catch (Exception ex) { _threatLogger.LogErrorOnce(_audit, "SIEM interface", ex.Message); }
             finally { _siemRefreshing = false; }
         }
 
@@ -752,15 +752,15 @@ namespace HashaGoAiManager
                     var sb = new StringBuilder();
                     sb.AppendLine("HASHAGO SIEM · " + Environment.MachineName);
                     sb.AppendLine(s.Text).AppendLine();
-                    sb.AppendLine("Larm:            " + s.Alerts + " (högsta nivå " + s.HighestAlertLevel + ")");
-                    sb.AppendLine("Filintegritet:   " + s.FimFiles + " bevakade filer, " + s.FimEvents + " ändringar");
-                    sb.AppendLine("Konfiguration:   " + (n.Sca == null ? "ej granskad" : s.ScaPassed + " godkända, " + s.ScaFailed + " underkända, " + s.ScaNotApplicable + " ej tillämpliga"));
-                    sb.AppendLine("Inventering:     " + s.Programs + " program, " + s.Services + " tjänster, " + s.ListeningPorts + " portar, " + s.Users + " konton");
-                    sb.AppendLine("Sårbarheter:     " + s.Vulnerabilities + " (" + s.CriticalVulnerabilities + " kritiska, " + s.KevVulnerabilities + " aktivt utnyttjade)");
-                    sb.AppendLine("Motåtgärder:     " + s.ActiveResponses + " aktiva · " + s.DryRunResponses + " i testläge · " + (!n.RespEnabled ? "avstängda" : s.ResponseDryRun ? "testläge" : "SKARPT LÄGE"));
-                    sb.AppendLine("Senaste kontroll: " + (_siemFastBusy != 0 ? "pågår" : SiemTime(s.LastFastCycleUtc)) + " · fullständig: " + (_siemSlowBusy != 0 ? "pågår" : SiemTime(s.LastSlowCycleUtc)));
-                    if (!string.IsNullOrEmpty(s.LastError)) sb.AppendLine("Senaste fel:     " + s.LastError);
-                    if (n.Channels.Length > 0) sb.AppendLine().AppendLine("Loggkanaler:").AppendLine(n.Channels);
+                    sb.AppendLine("Alerts:           " + s.Alerts + " (highest level " + s.HighestAlertLevel + ")");
+                    sb.AppendLine("File integrity:   " + s.FimFiles + " watched files, " + s.FimEvents + " changes");
+                    sb.AppendLine("Configuration:    " + (n.Sca == null ? "not assessed" : s.ScaPassed + " passed, " + s.ScaFailed + " failed, " + s.ScaNotApplicable + " not applicable"));
+                    sb.AppendLine("Inventory:        " + s.Programs + " program, " + s.Services + " services, " + s.ListeningPorts + " ports, " + s.Users + " accounts");
+                    sb.AppendLine("Vulnerabilities:  " + s.Vulnerabilities + " (" + s.CriticalVulnerabilities + " critical, " + s.KevVulnerabilities + " actively exploited)");
+                    sb.AppendLine("Countermeasures:  " + s.ActiveResponses + " active · " + s.DryRunResponses + " in dry run · " + (!n.RespEnabled ? "disabled" : s.ResponseDryRun ? "dry run" : "LIVE MODE"));
+                    sb.AppendLine("Last check:       " + (_siemFastBusy != 0 ? "in progress" : SiemTime(s.LastFastCycleUtc)) + " · full: " + (_siemSlowBusy != 0 ? "in progress" : SiemTime(s.LastSlowCycleUtc)));
+                    if (!string.IsNullOrEmpty(s.LastError)) sb.AppendLine("Last error:       " + s.LastError);
+                    if (n.Channels.Length > 0) sb.AppendLine().AppendLine("Log channels:").AppendLine(n.Channels);
                     string txt = sb.ToString();
                     if (_siemCrt.Text != txt) _siemCrt.Text = txt;
                     SiemFill(_sgLevels, n.Alerts.GroupBy(a => a.Level).OrderByDescending(g => g.Key)
@@ -770,19 +770,19 @@ namespace HashaGoAiManager
                 case VAlerts:
                     int min = (int)_siemMinLevel.Value;
                     var al = Enumerable.Reverse(n.Alerts).Where(a => a.Level >= min).ToList();
-                    _slAlerts.Text = al.Count + " av " + n.Alerts.Count + " larm" + (al.Count > SiemMaxRows ? " (visar de " + SiemMaxRows + " senaste)" : "");
+                    _slAlerts.Text = al.Count + " of " + n.Alerts.Count + " alerts" + (al.Count > SiemMaxRows ? " (showing the " + SiemMaxRows + " latest)" : "");
                     SiemFill(_sgAlerts, al.Take(SiemMaxRows).Select(a => Row(a.Id, a, SiemLevelColor(a.Level), a.Level, SiemTime(a.TimeUtc), a.RuleId, a.Description, SiemJoin(a.Mitre), a.Count)).ToList());
                     break;
 
                 case VFim:
-                    _slFim.Text = s.FimFiles + " filer i baslinjen · " + n.Fim.Count + " ändringar" + (n.FimErrors.Count > 0 ? " · " + n.FimErrors.Count + " fel: " + SiemUtil.Cut(n.FimErrors[0], 80) : "");
+                    _slFim.Text = s.FimFiles + " files in the baseline · " + n.Fim.Count + " changes" + (n.FimErrors.Count > 0 ? " · " + n.FimErrors.Count + " errors: " + SiemUtil.Cut(n.FimErrors[0], 80) : "");
                     SiemFill(_sgFim, Enumerable.Reverse(n.Fim).Take(SiemMaxRows).Select(f => Row(f.Id, f, SiemLevelColor(f.Level), f.Level, SiemTime(f.TimeUtc), f.ChangeText, f.Category, f.Path, SiemJoin(f.ChangedFields))).ToList());
-                    SiemFill(_sgPaths, n.Paths.OrderBy(x => x.Category == "Egen mapp" ? 0 : 1).Select(x => Row(x.Category + "|" + x.Path, x, null, x.Category == "Egen mapp" ? "Egen" : "Inbyggd", x.Category, x.Path, x.Recursive ? "Ja" : "Nej", x.Level)).ToList());
+                    SiemFill(_sgPaths, n.Paths.OrderBy(x => x.Category == "Custom folder" ? 0 : 1).Select(x => Row(x.Category + "|" + x.Path, x, null, x.Category == "Custom folder" ? "Custom" : "Built-in", x.Category, x.Path, x.Recursive ? "Yes" : "No", x.Level)).ToList());
                     break;
 
                 case VSca:
-                    if (n.Sca == null) { _slSca.Text = _siemSlowBusy != 0 ? "Granskningen pågår..." : "Konfigurationen har inte granskats ännu."; break; }
-                    _slSca.Text = "Poäng " + n.Sca.ScorePercent + " % · " + n.Sca.Passed + " godkända · " + n.Sca.Failed + " underkända · " + n.Sca.NotApplicable + " ej tillämpliga · " + SiemTime(n.Sca.TimeUtc);
+                    if (n.Sca == null) { _slSca.Text = _siemSlowBusy != 0 ? "Assessment in progress..." : "The configuration has not been assessed yet."; break; }
+                    _slSca.Text = "Score " + n.Sca.ScorePercent + " % · " + n.Sca.Passed + " passed · " + n.Sca.Failed + " failed · " + n.Sca.NotApplicable + " not applicable · " + SiemTime(n.Sca.TimeUtc);
                     int flt = _siemScaFilter.SelectedIndex;
                     SiemFill(_sgSca, n.Sca.Checks.Where(c => flt <= 0 || (flt == 1 && c.Result == ScaResult.Fail) || (flt == 2 && c.Result == ScaResult.Pass) || (flt == 3 && c.Result == ScaResult.NotApplicable))
                         .OrderBy(c => c.Result == ScaResult.Fail ? 0 : c.Result == ScaResult.Pass ? 1 : 2)
@@ -790,11 +790,11 @@ namespace HashaGoAiManager
                     break;
 
                 case VVuln:
-                    _slVuln.Text = s.Vulnerabilities + " sårbarheter, " + s.KevVulnerabilities + " aktivt utnyttjade · flöde " + n.FeedVersion + " (" + n.FeedCount + " poster) · KEV-katalog: " + (n.KevCount > 0 ? n.KevVersion + " (" + n.KevCount + ")" : "ej importerad");
+                    _slVuln.Text = s.Vulnerabilities + " vulnerabilities, " + s.KevVulnerabilities + " actively exploited · feed " + n.FeedVersion + " (" + n.FeedCount + " entries) · KEV catalog: " + (n.KevCount > 0 ? n.KevVersion + " (" + n.KevCount + ")" : "not imported");
                     SiemFill(_sgVuln, n.Vulns.Where(v => !_siemKevOnly.Checked || v.Kev).OrderByDescending(v => v.Kev).ThenByDescending(v => v.Cvss).Select(v =>
                     {
                         var r = Row(v.Cve + "|" + v.InstalledName + "|" + v.InstalledVersion + "|" + v.Location, v, v.Kev ? (Color?)SiemRed : v.Cvss >= 9 ? (Color?)SiemOrange : null,
-                            v.Cve, v.Cvss, v.Kev ? "JA" : "Nej", v.InstalledName, v.InstalledVersion, v.FixedVersion, v.Title);
+                            v.Cve, v.Cvss, v.Kev ? "YES" : "No", v.InstalledName, v.InstalledVersion, v.FixedVersion, v.Title);
                         if (v.Kev) r.Fore = RetroColors.LockdownBanner;
                         return r;
                     }).ToList());
@@ -808,18 +808,18 @@ namespace HashaGoAiManager
 
                 case VResp:
                     _siemRespOn.Checked = n.RespEnabled; _siemDryRun.Checked = n.DryRun; _siemAllowKill.Checked = n.AllowKill;
-                    _slResp.Text = s.ActiveResponses + " aktiva åtgärder · " + s.DryRunResponses + " i testläge · " + (!n.RespEnabled ? "Motåtgärder är avstängda" : n.DryRun ? "Testläge: ingenting ändras på datorn" : "SKARPT LÄGE: åtgärder utförs automatiskt");
+                    _slResp.Text = s.ActiveResponses + " active actions · " + s.DryRunResponses + " in dry run · " + (!n.RespEnabled ? "Countermeasures are disabled" : n.DryRun ? "Dry run: nothing changes on the computer" : "LIVE MODE: actions are performed automatically");
                     _slResp.ForeColor = n.RespEnabled && !n.DryRun ? RetroColors.LockdownRed : RetroColors.TextDark;
                     SiemFill(_sgResp, Enumerable.Reverse(n.Responses).OrderBy(r => r.IsActive ? 0 : 1).Take(SiemMaxRows)
                         .Select(r => Row(r.Id, r, r.IsActive ? (Color?)SiemOrange : r.Status == ResponseStatus.Failed ? (Color?)SiemRed : null, r.StatusText, SiemTime(r.TimeUtc), r.ActionText, r.Target, r.RuleId, SiemTime(r.ExpiresUtc), r.Message)).ToList());
-                    SiemFill(_sgBind, n.Bindings.Select((b, i) => Row(i + "|" + b.Name, b, null, b.Enabled ? "Ja" : "Nej", b.Name, b.MinLevel, ActiveResponse.ActionName(b.Action),
+                    SiemFill(_sgBind, n.Bindings.Select((b, i) => Row(i + "|" + b.Name, b, null, b.Enabled ? "Yes" : "No", b.Name, b.MinLevel, ActiveResponse.ActionName(b.Action),
                         b.TimeoutSeconds > 0 ? (b.TimeoutSeconds / 60.0).ToString("0.#") + " min" : "–")).ToList());
                     break;
 
                 case VComp:
                     var c2 = n.Comp;
-                    if (c2 == null) { _slComp.Text = "Sammanställer rapporten..."; break; }
-                    _slComp.Text = c2.TotalFindings + " fynd, varav " + c2.HighFindings + " allvarliga · " + c2.Tactics.Count + " taktiker · " + c2.Techniques.Count + " tekniker";
+                    if (c2 == null) { _slComp.Text = "Compiling the report..."; break; }
+                    _slComp.Text = c2.TotalFindings + " findings, of which " + c2.HighFindings + " severe · " + c2.Tactics.Count + " tactics · " + c2.Techniques.Count + " techniques";
                     SiemFill(_sgTactics, c2.Tactics.Select(t => Row(t.Framework + t.TacticId, t, SiemLevelColor(t.MaxLevel), t.Framework, t.TacticId, t.Name, t.Count, t.MaxLevel)).ToList());
                     SiemFill(_sgTech, c2.Techniques.Select(t => Row(t.Framework + t.TechniqueId, t, SiemLevelColor(t.MaxLevel), t.Framework, t.TechniqueId, t.Name, t.Tactics, t.Count, t.MaxLevel)).ToList());
                     SiemFill(_sgFw, c2.Frameworks.Select(f => Row(f.Framework, f, null, f.Framework, f.Findings, f.HighFindings, f.ControlsAffected, f.ChecksPassed, f.ChecksFailed, f.ScorePercent)).ToList());
@@ -833,8 +833,8 @@ namespace HashaGoAiManager
 
         private bool SiemReady()
         {
-            if (_siem == null) { SiemMsg(_siemInitError != null ? "SIEM-modulerna kunde inte startas: " + _siemInitError : "SIEM-modulerna startar fortfarande.", true); return false; }
-            if (_siemActionBusy) { SiemMsg("En annan SIEM-åtgärd pågår. Vänta tills den är klar.", false); return false; }
+            if (_siem == null) { SiemMsg(_siemInitError != null ? "The SIEM modules could not be started: " + _siemInitError : "The SIEM modules are still starting.", true); return false; }
+            if (_siemActionBusy) { SiemMsg("Another SIEM operation is in progress. Wait for it to complete.", false); return false; }
             return true;
         }
 
@@ -842,7 +842,7 @@ namespace HashaGoAiManager
         {
             if (_siem == null) { SiemReady(); return; }
             SiemKick(true, true);
-            SetStatusRight("SIEM-kontroll startad i bakgrunden...");
+            SetStatusRight("SIEM monitoring started in the background...");
             SiemRender();
         }
 
@@ -851,13 +851,13 @@ namespace HashaGoAiManager
             var suite = _siem;
             if (suite == null || _siemActionBusy) return;
             _siemActionBusy = true;
-            SetStatusRight(what + " pågår...");
+            SetStatusRight(what + " in progress...");
             string msg = null; bool err = false;
             try { msg = await Task.Run(() => work(suite)); }
-            catch (Exception ex) { msg = what + " misslyckades: " + ex.Message; err = true; }
+            catch (Exception ex) { msg = what + " failed: " + ex.Message; err = true; }
             finally { _siemActionBusy = false; }
             if (_exiting) return;
-            SetStatusRight(err ? msg : what + " klar.");
+            SetStatusRight(err ? msg : what + " done.");
             SiemRefresh();
             if (!string.IsNullOrEmpty(msg)) SiemMsg(msg, err);
         }
@@ -881,21 +881,21 @@ namespace HashaGoAiManager
         {
             if (!SiemReady() || !EnsurePolicyWritable(false)) return;
             string dir;
-            using (var d = new FolderBrowserDialog { Description = "Välj en mapp som ska bevakas (inklusive undermappar).", ShowNewFolderButton = false })
+            using (var d = new FolderBrowserDialog { Description = "Select a folder to watch (including subfolders).", ShowNewFolderButton = false })
             {
                 if (d.ShowDialog(this) != DialogResult.OK) return;
                 dir = d.SelectedPath;
             }
             if (string.IsNullOrEmpty(dir)) return;
             if (string.Equals((Path.GetPathRoot(dir) ?? "").TrimEnd('\\'), dir.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
-            { SiemMsg("En hel enhet kan inte bevakas. Välj en mindre mapp.", true); return; }
+            { SiemMsg("An entire drive cannot be watched. Select a smaller folder.", true); return; }
             var cur = _siem.Config.FimUserFolders ?? new List<string>();
-            if (cur.Any(x => string.Equals(x, dir, StringComparison.OrdinalIgnoreCase))) { SiemMsg("Mappen bevakas redan.", false); return; }
-            if (!RequireAdminAuthIfEnabled("Lägg till bevakad mapp", AdminGate.SiemFimPaths)) return;
-            SiemChange("Lägg till mapp", s =>
+            if (cur.Any(x => string.Equals(x, dir, StringComparison.OrdinalIgnoreCase))) { SiemMsg("The folder is already being watched.", false); return; }
+            if (!RequireAdminAuthIfEnabled("Add Watched Folder", AdminGate.SiemFimPaths)) return;
+            SiemChange("Add folder", s =>
             {
                 var l = new List<string>(s.Config.FimUserFolders ?? new List<string>()); l.Add(dir); s.Config.FimUserFolders = l;
-                SiemUtil.Log(_audit, "fim", "FIM_PATH_ADDED", dir, "Bevakad mapp tillagd");
+                SiemUtil.Log(_audit, "fim", "FIM_PATH_ADDED", dir, "Watched folder added");
             }, s => { if (s.Config.FimEnabled) { s.ScanFimNow(); if (s.HasPendingFim) SiemKick(false, false); } });
         }
 
@@ -903,14 +903,14 @@ namespace HashaGoAiManager
         {
             if (!SiemReady() || !EnsurePolicyWritable(false)) return;
             var fp = SiemSel<FimPath>(_sgPaths);
-            if (fp == null) { SiemMsg("Välj en mapp i listan.", false); return; }
-            if (fp.Category != "Egen mapp") { SiemMsg("Inbyggda sökvägar kan inte tas bort.", false); return; }
+            if (fp == null) { SiemMsg("Select a folder from the list.", false); return; }
+            if (fp.Category != "Custom folder") { SiemMsg("Built-in paths cannot be removed.", false); return; }
             string dir = fp.Path;
-            if (!RequireAdminAuthIfEnabled("Ta bort bevakad mapp", AdminGate.SiemFimPaths)) return;
-            SiemChange("Ta bort mapp", s =>
+            if (!RequireAdminAuthIfEnabled("Remove Watched Folder", AdminGate.SiemFimPaths)) return;
+            SiemChange("Remove folder", s =>
             {
                 s.Config.FimUserFolders = (s.Config.FimUserFolders ?? new List<string>()).Where(x => x == null || !string.Equals(x.Trim(), dir, StringComparison.OrdinalIgnoreCase)).ToList();
-                SiemUtil.Log(_audit, "fim", "FIM_PATH_REMOVED", dir, "Bevakad mapp borttagen");
+                SiemUtil.Log(_audit, "fim", "FIM_PATH_REMOVED", dir, "Watched folder removed");
             }, null);
         }
 
@@ -918,20 +918,20 @@ namespace HashaGoAiManager
         {
             if (!SiemReady() || !EnsurePolicyWritable(false)) return;
             string file;
-            using (var d = new OpenFileDialog { Title = "Importera CISA KEV-katalog", Filter = "CISA KEV (*.json)|*.json|Alla filer|*.*" })
+            using (var d = new OpenFileDialog { Title = "Import CISA KEV catalog", Filter = "CISA KEV (*.json)|*.json|All files|*.*" })
             {
                 if (d.ShowDialog(this) != DialogResult.OK) return;
                 file = d.FileName;
             }
-            if (!RequireAdminAuthIfEnabled("Importera CISA KEV-fil", AdminGate.SiemImport)) return;
-            SiemAction("KEV-import", s =>
+            if (!RequireAdminAuthIfEnabled("Import CISA KEV file", AdminGate.SiemImport)) return;
+            SiemAction("KEV import", s =>
             {
                 int n = s.ImportKev(file);
-                if (n <= 0) throw new InvalidDataException("Filen innehöll inga giltiga KEV-poster. " + (s.Vulnerabilities.Errors.LastOrDefault() ?? ""));
-                if (Interlocked.CompareExchange(ref _siemSlowBusy, 1, 0) != 0) return n + " CVE:er importerade. En kontroll pågår redan; klicka på \"Inventera igen\" när den är klar.";
+                if (n <= 0) throw new InvalidDataException("The file did not contain any valid KEV records. " + (s.Vulnerabilities.Errors.LastOrDefault() ?? ""));
+                if (Interlocked.CompareExchange(ref _siemSlowBusy, 1, 0) != 0) return n + " CVEs imported. A check is already running; click \"Rescan inventory\" when it finishes.";
                 try { lock (_siemLock) _siemLastSlow = DateTime.UtcNow; SiemAfterCycle(s.RunSlowCycle()); }
                 finally { Interlocked.Exchange(ref _siemSlowBusy, 0); }
-                return n + " CVE:er importerade från CISA KEV.";
+                return n + " CVEs imported from CISA KEV.";
             });
         }
 
@@ -942,25 +942,25 @@ namespace HashaGoAiManager
             if (which == 0)
             {
                 bool on = !rc.Enabled;
-                if (!RequireAdminAuthIfEnabled(on ? "Slå på motåtgärder" : "Stäng av motåtgärder", AdminGate.SiemSettings)) return;
-                SiemChange("Motåtgärder", s => s.Response.Config.Enabled = on, null);
+                if (!RequireAdminAuthIfEnabled(on ? "Turn on countermeasures" : "Turn off countermeasures", AdminGate.SiemSettings)) return;
+                SiemChange("Countermeasures", s => s.Response.Config.Enabled = on, null);
             }
             else if (which == 1)
             {
                 bool dry = !rc.DryRun;
                 if (!dry)
                 {
-                    if (!SiemAsk("Stänga av testläget?\n\nProgrammet kan då automatiskt blockera IP-adresser, pausa processer och flytta filer till karantän enligt reglerna nedan.")) return;
-                    if (!RequireAdminAuthIfEnabled("Stäng av testläge för motåtgärder", AdminGate.SiemResponseLive)) return;
+                    if (!SiemAsk("Turn off dry run?\n\nThe program can then automatically block IP addresses, pause processes and move files to quarantine according to the rules below.")) return;
+                    if (!RequireAdminAuthIfEnabled("Turn off dry run for countermeasures", AdminGate.SiemResponseLive)) return;
                 }
-                SiemChange("Testläge", s => s.Response.Config.DryRun = dry, null);
+                SiemChange("Dry run", s => s.Response.Config.DryRun = dry, null);
             }
             else
             {
                 bool kill = !rc.AllowKill;
-                if (kill && !SiemAsk("Tillåta att processer avslutas automatiskt? Det går inte att ångra.")) return;
-                if (!RequireAdminAuthIfEnabled("Ändra tillåtelse att avsluta processer", AdminGate.SiemResponseLive)) return;
-                SiemChange("Avslutning av processer", s => s.Response.Config.AllowKill = kill, null);
+                if (kill && !SiemAsk("Allow processes to be terminated automatically? This cannot be undone.")) return;
+                if (!RequireAdminAuthIfEnabled("Change permission to terminate processes", AdminGate.SiemResponseLive)) return;
+                SiemChange("Termination of processes", s => s.Response.Config.AllowKill = kill, null);
             }
         }
 
@@ -968,27 +968,27 @@ namespace HashaGoAiManager
         {
             if (!SiemReady() || !EnsurePolicyWritable(false)) return;
             var b = SiemSel<ResponseBinding>(_sgBind);
-            if (b == null) { SiemMsg("Välj en regel i listan.", false); return; }
-            if (!RequireAdminAuthIfEnabled("Ändra regel för motåtgärd", AdminGate.SiemSettings)) return;
-            SiemChange("Regel för motåtgärd", s => b.Enabled = !b.Enabled, null);
+            if (b == null) { SiemMsg("Select a rule from the list.", false); return; }
+            if (!RequireAdminAuthIfEnabled("Change countermeasure rule", AdminGate.SiemSettings)) return;
+            SiemChange("Countermeasure rule", s => b.Enabled = !b.Enabled, null);
         }
 
         private void SiemRevert(bool all)
         {
             if (!SiemReady()) return;
             var r = all ? null : SiemSel<ResponseRecord>(_sgResp);
-            if (!all && (r == null || !r.IsActive)) { SiemMsg("Välj en aktiv åtgärd som går att återställa.", false); return; }
-            if (all && _siem.Response.GetActive().Count == 0) { SiemMsg("Det finns inga aktiva åtgärder.", false); return; }
-            if (!RequireAdminAuthIfEnabled(all ? "Återställ alla motåtgärder" : "Återställ motåtgärd", AdminGate.SiemRevert)) return;
+            if (!all && (r == null || !r.IsActive)) { SiemMsg("Select an active action that can be reverted.", false); return; }
+            if (all && _siem.Response.GetActive().Count == 0) { SiemMsg("There are no active actions.", false); return; }
+            if (!RequireAdminAuthIfEnabled(all ? "Revert all countermeasures" : "Revert countermeasure", AdminGate.SiemRevert)) return;
             string id = all ? null : r.Id;
-            SiemAction("Återställning", s =>
+            SiemAction("Recovery", s =>
             {
                 _siemRevertAuthorized = true;
                 try
                 {
-                    if (id == null) return s.Response.RevertAll() + " åtgärder återställda.";
+                    if (id == null) return s.Response.RevertAll() + " actions reverted.";
                     if (!s.Response.Revert(id)) throw new InvalidOperationException(r.Message);
-                    return "Åtgärden återställdes.";
+                    return "The action was reverted.";
                 }
                 finally { _siemRevertAuthorized = false; }
             });
@@ -998,13 +998,13 @@ namespace HashaGoAiManager
         {
             if (!SiemReady()) return;
             string file; bool csv;
-            using (var d = new SaveFileDialog { Title = "Exportera rapport", Filter = "HTML-rapport (*.html)|*.html|CSV (*.csv)|*.csv", FileName = "HashaGO-efterlevnad-" + DateTime.Now.ToString("yyyyMMdd-HHmm") })
+            using (var d = new SaveFileDialog { Title = "Export report", Filter = "HTML report (*.html)|*.html|CSV (*.csv)|*.csv", FileName = "HashaGO-compliance-" + DateTime.Now.ToString("yyyyMMdd-HHmm") })
             {
                 if (d.ShowDialog(this) != DialogResult.OK) return;
                 file = d.FileName;
                 csv = file.EndsWith(".csv", StringComparison.OrdinalIgnoreCase) || (d.FilterIndex == 2 && !file.EndsWith(".html", StringComparison.OrdinalIgnoreCase));
             }
-            SiemAction("Export", s => { if (csv) s.ExportReportCsv(file); else s.ExportReportHtml(file); return "Rapporten sparades:\n" + file; });
+            SiemAction("Export", s => { if (csv) s.ExportReportCsv(file); else s.ExportReportHtml(file); return "The report was saved:\n" + file; });
         }
 
         private void SiemLoadSettings()
@@ -1022,10 +1022,10 @@ namespace HashaGoAiManager
         private void SiemSaveSettings()
         {
             if (!SiemReady() || !EnsurePolicyWritable(false)) return;
-            if (!RequireAdminAuthIfEnabled("Ändra SIEM-inställningar", AdminGate.SiemSettings)) { SiemLoadSettings(); return; }
+            if (!RequireAdminAuthIfEnabled("Change SIEM settings", AdminGate.SiemSettings)) { SiemLoadSettings(); return; }
             bool log = _siemCfgLog.Checked, fim = _siemCfgFim.Checked, rt = _siemCfgRt.Checked, sca = _siemCfgSca.Checked, inv = _siemCfgInv.Checked, vuln = _siemCfgVuln.Checked;
             int min = (int)_siemCfgMin.Value, secs = (int)_siemCfgInterval.Value * 60;
-            SiemChange("Spara SIEM-inställningar", s =>
+            SiemChange("Save SIEM settings", s =>
             {
                 var c = s.Config;
                 c.LogRulesEnabled = log; c.FimEnabled = fim; c.FimRealtime = rt; c.ScaEnabled = sca; c.InventoryEnabled = inv; c.VulnEnabled = vuln;
@@ -1057,8 +1057,8 @@ namespace HashaGoAiManager
                 List<List<string>> result = null;
                 var bar = SiemBar();
                 bar.Dock = DockStyle.Bottom; bar.FlowDirection = FlowDirection.RightToLeft; bar.Padding = new Padding(0, 8, 0, 0);
-                SiemBtn(bar, "Avbryt", () => dlg.Close());
-                SiemBtn(bar, "Spara", () =>
+                SiemBtn(bar, "Cancel", () => dlg.Close());
+                SiemBtn(bar, "Save", () =>
                 {
                     var l = boxes.Select(b => SiemLists.Parse(b.Text)).ToList();
                     string err = validate(l);
@@ -1076,13 +1076,13 @@ namespace HashaGoAiManager
         private void SiemEditIgnore()
         {
             if (!SiemReady() || !EnsurePolicyWritable(false)) return;
-            if (!RequireAdminAuthIfEnabled("Ändra ignoreringslistan för filintegritet", AdminGate.SiemFimPaths)) return;
+            if (!RequireAdminAuthIfEnabled("Change the file integrity ignore list", AdminGate.SiemFimPaths)) return;
             var c = _siem.Config;
-            var l = SiemEditLists("Ignoreringslista för filintegritet", "Filer som matchar bevakas inte. Skriv en post per rad. Ett för brett mönster kan dölja angrepp.",
-                new[] { "Sökvägsmönster (reguljära uttryck)", "Filändelser (t.ex. .cache)" }, new[] { c.FimIgnorePatterns, c.FimIgnoreExtensions },
+            var l = SiemEditLists("Ignore list for file integrity", "Files that match are not watched. Write one entry per line. A pattern that is too wide can hide attacks.",
+                new[] { "Path Patterns (Regular Expressions)", "File extensions (e.g. .cache)" }, new[] { c.FimIgnorePatterns, c.FimIgnoreExtensions },
                 x => SiemLists.ValidateIgnore(x[0], x[1]));
             if (l == null) return;
-            SiemAction("Spara ignoreringslista", s =>
+            SiemAction("Save ignore list", s =>
             {
                 lock (_siemCfgLock) { if (!_siemStopping) s.SetFimIgnore(l[0], l[1]); }
                 return null;
@@ -1092,13 +1092,13 @@ namespace HashaGoAiManager
         private void SiemEditAllow()
         {
             if (!SiemReady() || !EnsurePolicyWritable(false)) return;
-            if (!RequireAdminAuthIfEnabled("Ändra skyddslistan för motåtgärder", AdminGate.SiemSettings)) return;
+            if (!RequireAdminAuthIfEnabled("Change the allowlist for countermeasures", AdminGate.SiemSettings)) return;
             var c = _siem.Response.Config;
-            var l = SiemEditLists("Skyddslista för motåtgärder", "Automatiska motåtgärder rör aldrig det som står här. Skriv en post per rad.",
-                new[] { "IP-adresser eller nät (t.ex. 192.0.2.0/24)", "Processnamn (t.ex. verktyg.exe)", "Fullständiga sökvägar till filer eller mappar" },
+            var l = SiemEditLists("Countermeasure allowlist", "Automatic countermeasures never touch what is written here. Write one entry per line.",
+                new[] { "IP addresses or networks (e.g. 192.0.2.0/24)", "Process name (e.g. tool.exe)", "Full paths to files or folders" },
                 new[] { c.AllowlistIps, c.AllowlistProcesses, c.AllowlistPaths }, x => SiemLists.ValidateAllow(x[0], x[1], x[2]));
             if (l == null) return;
-            SiemChange("Spara skyddslista", s =>
+            SiemChange("Save allowlist", s =>
             {
                 var r = s.Response.Config;
                 r.AllowlistIps = l[0]; r.AllowlistProcesses = l[1]; r.AllowlistPaths = l[2];

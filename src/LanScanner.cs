@@ -34,7 +34,7 @@ namespace HashaGoAiManager
             OpenAiPorts = new List<int>();
             OpenRemotePorts = new List<int>();
             DetectedServices = new List<string>();
-            RiskLevel = "Låg";
+            RiskLevel = "Low";
             RiskScore = 0;
             Summary = "";
         }
@@ -124,19 +124,19 @@ namespace HashaGoAiManager
             error = "";
             if (string.IsNullOrWhiteSpace(cidr))
             {
-                error = "Inget subnät angivet.";
+                error = "No subnet specified.";
                 return false;
             }
             string[] parts = cidr.Trim().Split('/');
             IPAddress parsed;
             if (!IPAddress.TryParse(parts[0].Trim(), out parsed) || parsed.AddressFamily != AddressFamily.InterNetwork)
             {
-                error = "Ogiltig IPv4-adress: " + cidr;
+                error = "Invalid IPv4 address: " + cidr;
                 return false;
             }
             if (!IsPrivateRfc1918(parsed))
             {
-                error = "Säkerhetsspärr: Skanning av publika IP-adresser (" + parsed + ") är förbjuden. Endast RFC1918 privata nät (10.x, 172.16-31.x, 192.168.x) tillåts.";
+                error = "Security block: Scanning of public IP addresses (" + parsed + ") is prohibited. Only RFC1918 private networks (10.x, 172.16-31.x, 192.168.x) are allowed.";
                 return false;
             }
             if (parts.Length == 2)
@@ -144,7 +144,7 @@ namespace HashaGoAiManager
                 int p;
                 if (!int.TryParse(parts[1].Trim(), out p) || p < 24 || p > 30)
                 {
-                    error = "Endast subnät mellan /24 och /30 stöds för säker LAN-skanning.";
+                    error = "Only subnets between /24 and /30 are supported for secure LAN scanning.";
                     return false;
                 }
                 prefixLen = p;
@@ -384,13 +384,13 @@ namespace HashaGoAiManager
                         else
                         {
                             string lbl;
-                            f.DetectedServices.Add(PortLabels.TryGetValue(port, out lbl) ? lbl : ("AI-port " + port));
+                            f.DetectedServices.Add(PortLabels.TryGetValue(port, out lbl) ? lbl : ("AI port " + port));
                         }
                     }
                     foreach (int port in remotePorts)
                     {
                         string lbl;
-                        f.DetectedServices.Add(PortLabels.TryGetValue(port, out lbl) ? lbl : ("Fjärrport " + port));
+                        f.DetectedServices.Add(PortLabels.TryGetValue(port, out lbl) ? lbl : ("Remote port " + port));
                     }
 
                     f.Hostname = ResolveHostnameQuick(ip, isLocal);
@@ -399,26 +399,26 @@ namespace HashaGoAiManager
                     if (aiPorts.Count > 0 && !isLocal)
                     {
                         f.RiskScore = Math.Min(98, 82 + aiPorts.Count * 5);
-                        f.RiskLevel = "Hög";
-                        f.Summary = "Dold AI-server på nätverket (" + string.Join(", ", f.DetectedServices.ToArray()) + ")";
+                        f.RiskLevel = "High";
+                        f.Summary = "Hidden AI server on the network (" + string.Join(", ", f.DetectedServices.ToArray()) + ")";
                     }
                     else if (aiPorts.Count > 0 && isLocal)
                     {
                         f.RiskScore = 55;
-                        f.RiskLevel = "Medel";
-                        f.Summary = "Lokal AI-tjänst exponerad (" + string.Join(", ", f.DetectedServices.ToArray()) + ")";
+                        f.RiskLevel = "Medium";
+                        f.Summary = "Local AI service exposed (" + string.Join(", ", f.DetectedServices.ToArray()) + ")";
                     }
                     else if (remotePorts.Count > 0)
                     {
                         f.RiskScore = 45;
-                        f.RiskLevel = "Medel";
-                        f.Summary = "Fjärråtkomst öppen (" + string.Join(", ", f.DetectedServices.ToArray()) + ")";
+                        f.RiskLevel = "Medium";
+                        f.Summary = "Remote access open (" + string.Join(", ", f.DetectedServices.ToArray()) + ")";
                     }
                     else
                     {
                         f.RiskScore = 10;
-                        f.RiskLevel = "Låg";
-                        f.Summary = isLocal ? "Denna dator (inga öppna AI-portar)" : "Aktiv LAN-enhet (ARP)";
+                        f.RiskLevel = "Low";
+                        f.Summary = isLocal ? "This computer (no open AI ports)" : "Active LAN device (ARP)";
                     }
 
                     lock (gate) findings.Add(f);
@@ -469,8 +469,8 @@ namespace HashaGoAiManager
             if (!string.IsNullOrEmpty(resp) && (resp.IndexOf("object", StringComparison.OrdinalIgnoreCase) >= 0 || resp.IndexOf("data", StringComparison.OrdinalIgnoreCase) >= 0))
             {
                 var m = Regex.Match(resp, @"""id""\s*:\s*""([^""]+)""");
-                if (m.Success) return "OpenAI-API [" + m.Groups[1].Value + "] (:" + port + ")";
-                return "OpenAI-kompatibel AI-server (:" + port + ")";
+                if (m.Success) return "OpenAI API [" + m.Groups[1].Value + "] (:" + port + ")";
+                return "OpenAI compatible AI server (:" + port + ")";
             }
 
             return null;

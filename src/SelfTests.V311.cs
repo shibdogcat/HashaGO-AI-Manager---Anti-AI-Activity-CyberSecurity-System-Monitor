@@ -11,7 +11,7 @@ namespace HashaGoAiManager
         private static FimEvent Fe(string path, string cat, FimChangeType t, int level, DateTime when)
         {
             return new FimEvent { Id = SiemUtil.NewId(), Path = path, Category = cat, Change = t, Level = level, TimeUtc = SiemUtil.Iso(when), Mitre = "T1547.001",
-                ChangeText = t == FimChangeType.Added ? "Tillagd" : t == FimChangeType.Deleted ? "Borttagen" : "Ändrad" };
+                ChangeText = t == FimChangeType.Added ? "Added" : t == FimChangeType.Deleted ? "Deleted" : "Modified" };
         }
 
         private static List<string> RuleHits(string ch, int id, params string[] kv)
@@ -33,22 +33,22 @@ namespace HashaGoAiManager
             const string legacy = "{\"version\":2,\"taken_unix\":1797610644,\"items\":{\"run:hkcu\\\\software\\\\microsoft\\\\windows\\\\currentversion\\\\run\\\\gammal\":{},\"startup:user:gammal.lnk\":{},\"svc:cdpusersvc_abf1243\":{},\"fw:x\":{}}}";
             try
             {
-                Check(A, "114. Äldre baseline.json översätts till nuvarande nycklar", () =>
+                Check(A, "114. Older baseline.json is converted to current keys", () =>
                 {
                     var b = ThreatEngine.MigrateLegacy(legacy);
                     return b != null && b.Format == ThreatEngine.BaselineFormat && b.PersistenceIds.Count == 3 &&
                         b.PersistenceIds.Contains(PersistenceAuditor.BaselineKey("HKCU\\Run", "Gammal")) &&
-                        b.PersistenceIds.Contains(PersistenceAuditor.BaselineKey("Autostart (Användare)", "gammal.lnk")) &&
+                        b.PersistenceIds.Contains(PersistenceAuditor.BaselineKey("Startup (User)", "gammal.lnk")) &&
                         b.PersistenceIds.Contains(PersistenceAuditor.BaselineKey(PersistenceAuditor.ServiceSource, "CDPUserSvc_1a2b3c")) &&
-                        b.PendingSources.Contains("Schemalagd aktivitet") && !b.PendingSources.Contains("HKCU\\Run") &&
+                        b.PendingSources.Contains("Scheduled task") && !b.PendingSources.Contains("HKCU\\Run") &&
                         ThreatEngine.MigrateLegacy("{}") == null;
                 });
 
-                var entries = new List<string[]> { new[] { "HKCU\\Run", "Gammal" }, new[] { "HKCU\\Run", "Synk" }, new[] { "Schemalagd aktivitet", "\\Uppgift" } };
+                var entries = new List<string[]> { new[] { "HKCU\\Run", "Gammal" }, new[] { "HKCU\\Run", "Synk" }, new[] { "Scheduled task", "\\Uppgift" } };
                 var pa = new PersistenceAuditor();
                 pa.ScanOverride = keys => entries.Select(e => PersistenceAuditor.Evaluate(e[0], e[1], @"C:\Program Files\Verktyg\verktyg.exe", keys, none)).ToList();
 
-                Check(A, "115. Migrering sparar baseline-v2.json, lämnar originalet och flaggar nya poster", () =>
+                Check(A, "115. Migration saves baseline-v2.json, leaving the original and flagging new entries", () =>
                 {
                     string d = Path.Combine(root, "mig"); Directory.CreateDirectory(d);
                     File.WriteAllText(Path.Combine(d, "baseline.json"), legacy);
@@ -58,7 +58,7 @@ namespace HashaGoAiManager
                     return File.ReadAllText(Path.Combine(d, "baseline.json")) == legacy && again.CurrentBaseline != null && again.CurrentBaseline.PendingSources.Count == 0 &&
                         r.Count(x => x.IsNewSinceBaseline) == 1 && r[0].Name == "Synk" && r[0].RiskScore >= 45 && log.ReadAll().Any(x => x.action == "MIGRATE_BASELINE");
                 });
-                Check(A, "116. Saknad baslinje skapas automatiskt och nästa nya post flaggas", () =>
+                Check(A, "116. Missing baseline is created automatically and the next new record is flagged", () =>
                 {
                     string d = Path.Combine(root, "auto"); Directory.CreateDirectory(d);
                     var log = new AuditLog(d);
@@ -68,7 +68,7 @@ namespace HashaGoAiManager
                     var r = te.ScanWithBaseline(pa, log, null);
                     return log.ReadAll().Any(x => x.action == "AUTO_BASELINE") && r.Count(x => x.IsNewSinceBaseline) == 1 && r[0].Name == "Senare";
                 });
-                Check(A, "117. Tom men aktiv baslinje flaggar poster och alla schemalagda aktiviteter minns", () =>
+                Check(A, "117. Empty but active baseline flags entries and all scheduled tasks are remembered", () =>
                 {
                     var sb = new StringBuilder();
                     for (int i = 0; i < 40; i++) sb.Append("\"PC\",\"\\T" + i + "\",\"\",\"\",\"\",\"\",\"\",\"\",\"cmd.exe /c exit\"\r\n");
@@ -82,7 +82,7 @@ namespace HashaGoAiManager
                 });
 
                 var act = new HashSet<string> { PersistenceAuditor.ActiveMarker };
-                Check(A, "118. Ny neutral autostartpost får minst 45 och vägs på beteende", () =>
+                Check(A, "118. New neutral autostart entry gets at least 45 and is weighted on behavior", () =>
                 {
                     string args;
                     if (AutostartScoring.ExtractTarget(@"C:\Program Files\V\v.exe --tyst", out args) != @"C:\Program Files\V\v.exe" || args != "--tyst") return false;
@@ -90,19 +90,19 @@ namespace HashaGoAiManager
                     var plain = PersistenceAuditor.Evaluate("HKCU\\Run", "Synk", @"C:\Program Files\V\v.exe", act, ms);
                     var temp = PersistenceAuditor.Evaluate("HKCU\\Run", "Synk", @"wscript.exe C:\Users\x\AppData\Local\Temp\s.vbs", act, ms);
                     var tun = PersistenceAuditor.Evaluate("HKCU\\Run", "Synk", @"C:\V\cloudflared.exe tunnel run", act, ms);
-                    return known.RiskScore == 15 && plain.RiskScore == 45 && plain.RiskLevel == "medel" && temp.RiskScore == 80 && tun.RiskScore >= 80 && temp.Reason.Contains("skriptvärd");
+                    return known.RiskScore == 15 && plain.RiskScore == 45 && plain.RiskLevel == "medium" && temp.RiskScore == 80 && tun.RiskScore >= 80 && temp.Reason.Contains("script host");
                 });
-                Check(A, "119. Osignerad binär i ny autostartpost ger högre poäng än signerad", () =>
+                Check(A, "119. Unsigned binary in new autostart entry scores higher than signed", () =>
                 {
                     string f = Path.Combine(root, "verktyg.exe"); File.WriteAllText(f, "x");
                     var u = PersistenceAuditor.Evaluate("HKCU\\Run", "Synk", "\"" + f + "\"", act, none);
                     var s = PersistenceAuditor.Evaluate("HKCU\\Run", "Synk", "\"" + f + "\"", act, ms);
-                    return u.RiskScore == s.RiskScore + 15 && u.Reason.Contains("Osignerad");
+                    return u.RiskScore == s.RiskScore + 15 && u.Reason.Contains("Unsigned");
                 });
-                Check(A, "120. Katalogsignatur: Windows-komponent godtas, osignerad fil avvisas", () =>
+                Check(A, "120. Catalog signature: Windows component accepted, unsigned file rejected", () =>
                 {
                     string pub;
-                    string f = Path.Combine(root, "osignerad.exe"); File.WriteAllText(f, "inte signerad " + Guid.NewGuid());
+                    string f = Path.Combine(root, "osignerad.exe"); File.WriteAllText(f, "not signed " + Guid.NewGuid());
                     if (CatalogVerifier.Verify(f, out pub) || CatalogVerifier.CachedSigner(f) != null) return false;
                     if (!CatalogVerifier.IsMicrosoftSigner("Microsoft Windows") || CatalogVerifier.IsMicrosoftSigner("Microsoft Windows Hardware Compatibility Publisher") || CatalogVerifier.IsMicrosoftSigner("Microsoft Fake")) return false;
                     if (!SiemUtil.IsWindows) return true;
@@ -110,7 +110,7 @@ namespace HashaGoAiManager
                     bool any = new[] { "svchost.exe", "cmd.exe", "kernel32.dll", "notepad.exe" }.Any(n => { string p; return CatalogVerifier.Verify(Path.Combine(sys, n), out p) && CatalogVerifier.IsMicrosoftSigner(p); });
                     return any && CatalogVerifier.IsMicrosoftSigner(CatalogVerifier.CachedSigner(Path.Combine(sys, @"WindowsPowerShell\v1.0\powershell.exe")));
                 });
-                Check(A, "121. Sigma-regler för tunnelverktyg och omvänd vidarebefordran", () =>
+                Check(A, "121. Sigma rules for tunneling tools and reverse forwarding", () =>
                 {
                     var a = BehaviorRules.CheckTunnel(new ProcessFinding { Name = "frpc.exe", CommandLine = "frpc.exe" });
                     var b = BehaviorRules.CheckTunnel(new ProcessFinding { Name = "ssh.exe", CommandLine = "ssh.exe -N -R 8080:localhost:80 test@example.invalid" });
@@ -119,7 +119,7 @@ namespace HashaGoAiManager
                         BehaviorRules.CheckTunnel(new ProcessFinding { Name = "notepad.exe", CommandLine = "notepad.exe a.txt" }) == null &&
                         BehaviorRules.CheckTunnel(new ProcessFinding { Name = "ssh.exe", CommandLine = "ssh.exe test@example.invalid" }) == null;
                 });
-                Check(A, "122. Tunnelregler för händelseloggen", () =>
+                Check(A, "122. Tunnel rules for the event log", () =>
                 {
                     const string rev = "ssh.exe -N -R 8080:localhost:80 test@example.invalid";
                     return RuleHits(LogChannels.System, 7045, "ImagePath", @"C:\x\cloudflared.exe").Contains("HG-1035") &&
@@ -132,34 +132,34 @@ namespace HashaGoAiManager
                         RuleHits(LogChannels.Sysmon, 22, "QueryName", "abc.loca.lt", "Image", @"C:\x\a.exe").Contains("HG-4022") &&
                         !RuleHits(LogChannels.Sysmon, 1, "Image", @"C:\x\ssh.exe", "CommandLine", "ssh.exe test@example.invalid").Any(i => i == "HG-4009" || i == "HG-4006");
                 });
-                Check(A, "123. Filändringar blir larm HG-5001..5006", () =>
+                Check(A, "123. File changes become alerts HG-5001..5006", () =>
                 {
                     var n = DateTime.UtcNow;
-                    var ids = new[] { Fe("a", "Autostartmapp", FimChangeType.Added, 10, n), Fe("a", "Autostartmapp", FimChangeType.Modified, 10, n), Fe("a", "Autostartmapp", FimChangeType.Deleted, 10, n),
-                        Fe("a", "HashaGO-installation", FimChangeType.Modified, 12, n), Fe("a", "hosts-fil", FimChangeType.Modified, 10, n), Fe("a", "Egen mapp", FimChangeType.Added, 7, n) }.Select(FimBridge.ToAlert).ToList();
+                    var ids = new[] { Fe("a", "Startup folder", FimChangeType.Added, 10, n), Fe("a", "Startup folder", FimChangeType.Modified, 10, n), Fe("a", "Startup folder", FimChangeType.Deleted, 10, n),
+                        Fe("a", "HashaGO installation", FimChangeType.Modified, 12, n), Fe("a", "hosts file", FimChangeType.Modified, 10, n), Fe("a", "Custom folder", FimChangeType.Added, 7, n) }.Select(FimBridge.ToAlert).ToList();
                     return string.Join(",", ids.Select(a => a.RuleId).ToArray()) == "HG-5001,HG-5002,HG-5003,HG-5004,HG-5005,HG-5006" && ids.All(FimBridge.IsFim) && ids[0].Groups.Contains("persistens");
                 });
-                Check(A, "124. Aktiva filändringar räknas i Högrisk och loggas som THREAT_FIM", () =>
+                Check(A, "124. Active file changes count as High Risk and are logged as THREAT_FIM", () =>
                 {
                     var n = DateTime.UtcNow;
-                    var ev = new List<FimEvent> { Fe(@"C:\s\a.cmd", "Autostartmapp", FimChangeType.Added, 10, n), Fe(@"C:\s\b.cmd", "Autostartmapp", FimChangeType.Added, 10, n),
-                        Fe(@"C:\s\b.cmd", "Autostartmapp", FimChangeType.Deleted, 10, n), Fe(@"C:\s\c.cmd", "Autostartmapp", FimChangeType.Added, 10, n.AddHours(-2)), Fe(@"C:\s\d.txt", "Egen mapp", FimChangeType.Added, 7, n) };
+                    var ev = new List<FimEvent> { Fe(@"C:\s\a.cmd", "Startup folder", FimChangeType.Added, 10, n), Fe(@"C:\s\b.cmd", "Startup folder", FimChangeType.Added, 10, n),
+                        Fe(@"C:\s\b.cmd", "Startup folder", FimChangeType.Deleted, 10, n), Fe(@"C:\s\c.cmd", "Startup folder", FimChangeType.Added, 10, n.AddHours(-2)), Fe(@"C:\s\d.txt", "Custom folder", FimChangeType.Added, 7, n) };
                     var r = new ScanReport { FimAlerts = FimBridge.Active(ev, n) };
                     new ThreatEngine(root).Analyze(r, false);
                     var hi = DashboardFilters.Select(r, DashboardFilters.Hogrisk);
                     var log = new AuditLog(Path.Combine(root, "tl"));
                     var tl = new ThreatLogger();
-                    return r.FimAlerts.Count == 1 && hi.Count == 1 && hi[0].TargetTab == "SIEM & Efterlevnad" &&
+                    return r.FimAlerts.Count == 1 && hi.Count == 1 && hi[0].TargetTab == "SIEM & Compliance" &&
                         tl.LogSiemAlerts(r.FimAlerts, log).Count == 1 && tl.LogSiemAlerts(r.FimAlerts, log).Count == 0 && log.ReadAll().Count(x => x.action == "THREAT_FIM") == 1;
                 });
-                Check(A, "125. Manuell filskanning ger karantän i testläge och tunnel ger HG-6001", () =>
+                Check(A, "125. Manual file scan gives quarantine in dry run and tunnel gives HG-6001", () =>
                 {
                     string d = Path.Combine(root, "svit"), w = Path.Combine(root, "start");
                     Directory.CreateDirectory(d); Directory.CreateDirectory(w);
                     var fx = new FakeResponseExecutor();
                     using (var suite = new HashaGoSiemSuite(d, "", new AuditLog(d), null, new AppSettings(), new MemoryLogSource(), fx))
                     {
-                        var cfg = new FimConfig(); cfg.Paths.Add(new FimPath { Path = w, Category = "Autostartmapp", Level = 10, Mitre = "T1547.001" });
+                        var cfg = new FimConfig(); cfg.Paths.Add(new FimPath { Path = w, Category = "Startup folder", Level = 10, Mitre = "T1547.001" });
                         suite.Fim.Configure(cfg);
                         suite.RunFastCycle();
                         File.WriteAllText(Path.Combine(w, "a.cmd"), "@exit"); File.WriteAllText(Path.Combine(w, "b.txt"), "x");
@@ -175,7 +175,7 @@ namespace HashaGoAiManager
                             suite.RunFastCycle().Alerts.Count == 0;
                     }
                 });
-                Check(A, "126. Sparade motåtgärder från v3.1.0 kopplas till filintegriteten en gång", () =>
+                Check(A, "126. Saved countermeasures from v3.1.0 link to file integrity once", () =>
                 {
                     var c = SiemUtil.FromJson<ActiveResponseConfig>("{\"Bindings\":[{\"Action\":4,\"RuleIds\":[\"HG-4040\"]}]}");
                     c.LinkFim();
@@ -183,7 +183,7 @@ namespace HashaGoAiManager
                     c.Bindings[0].RuleIds.Remove("HG-5001"); c.LinkFim();
                     return linked && !c.Bindings[0].RuleIds.Contains("HG-5001");
                 });
-                Check(A, "127. Undantaget för McpManagementService kräver exakt sökväg och Microsoft-signatur", () =>
+                Check(A, "127. The McpManagementService exception requires exact path and Microsoft signature", () =>
                 {
                     const string sys = @"C:\Windows\System32", img = @"C:\Windows\System32\svchost.exe -k McpManagementServiceGroup -p", dll = @"C:\Windows\System32\McpManagementService.dll";
                     return AutostartScoring.IsLegitWindowsMcpService("McpManagementService", img, dll, sys, ms) &&
@@ -192,18 +192,18 @@ namespace HashaGoAiManager
                         !AutostartScoring.IsLegitWindowsMcpService("McpManagementService", @"C:\Temp\svchost.exe -k McpManagementServiceGroup -p", dll, sys, ms) &&
                         !AutostartScoring.IsLegitWindowsMcpService("McpServer", img, dll, sys, ms);
                 });
-                Check(A, "128. HG-3001 bortser från miljöåterställning men inte från annan avkodning", () =>
+                Check(A, "128. HG-3001 ignores environment reset but not other decoding", () =>
                 {
                     const string env = "Set-Item -LiteralPath 'Env:FOO' -Value ([System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('YmFy')))\n";
                     return !RuleHits(LogChannels.PowerShell, 4104, "ScriptBlockText", env + "Invoke-Expression 'Get-Date'").Contains("HG-3001") &&
                         RuleHits(LogChannels.PowerShell, 4104, "ScriptBlockText", env + "IEX ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('eA==')))").Contains("HG-3001");
                 });
-                Check(A, "129. Egna skrivningar loggas som information, främmande ändringar larmar", () =>
+                Check(A, "129. Own writes are logged as information, external changes raise alerts", () =>
                 {
                     string d = Path.Combine(root, "egen"); Directory.CreateDirectory(d);
                     string f = Path.Combine(d, "settings.v2.json"); File.WriteAllText(f, "{}");
                     var log = new AuditLog(Path.Combine(root, "egenlogg"));
-                    var cfg = new FimConfig(); cfg.Paths.Add(new FimPath { Path = f, Category = "HashaGO-policyfil" });
+                    var cfg = new FimConfig(); cfg.Paths.Add(new FimPath { Path = f, Category = "HashaGO policy file" });
                     using (var fim = new FileIntegrityMonitor(Path.Combine(root, "egen-fim.json"), cfg, log))
                     {
                         fim.UpgradeMarkerPath = Path.Combine(root, "finns-inte.json");
@@ -214,13 +214,13 @@ namespace HashaGoAiManager
                         return fim.Scan().Count == 1;
                     }
                 });
-                Check(A, "130. Uppgraderingsmarkör godtas bara med rätt hashar, version och tid", () =>
+                Check(A, "130. Upgrade token is only accepted with correct hash, version and time", () =>
                 {
                     string d = Path.Combine(root, "inst"); Directory.CreateDirectory(d);
                     string exe = Path.Combine(d, "hashago-ai-manager.exe"), shaF = Path.Combine(d, "app.sha256"), other = Path.Combine(d, "annan.dll"), mk = Path.Combine(root, FimBridge.MarkerName);
                     File.WriteAllText(exe, "gammal"); File.WriteAllText(shaF, SiemUtil.Sha256File(exe) + "  hashago-ai-manager.exe");
                     var log = new AuditLog(Path.Combine(root, "upplog"));
-                    var cfg = new FimConfig(); cfg.Paths.Add(new FimPath { Path = d, Category = "HashaGO-installation", Level = 12, Recursive = false });
+                    var cfg = new FimConfig(); cfg.Paths.Add(new FimPath { Path = d, Category = "HashaGO installation", Level = 12, Recursive = false });
                     using (var fim = new FileIntegrityMonitor(Path.Combine(root, "upp-fim.json"), cfg, log))
                     {
                         fim.UpgradeMarkerPath = mk; fim.UpgradeInstallDir = d; fim.UpgradeRunningExe = exe;
@@ -230,7 +230,7 @@ namespace HashaGoAiManager
                         string nw = SiemUtil.Sha256File(exe);
                         File.WriteAllText(shaF, nw + "  hashago-ai-manager.exe");
                         var n = DateTime.UtcNow;
-                        var e = Fe(exe, "HashaGO-installation", FimChangeType.Modified, 12, n); e.BeforeSha256 = o; e.AfterSha256 = nw;
+                        var e = Fe(exe, "HashaGO installation", FimChangeType.Modified, 12, n); e.BeforeSha256 = o; e.AfterSha256 = nw;
                         var evs = new List<FimEvent> { e };
                         var m = new UpgradeMarker { Version = AppMeta.Version, CreatedUtc = SiemUtil.Iso(n), OldExeSha256 = o, NewExeSha256 = nw };
                         m.Files[other] = SiemUtil.Sha256File(other);
@@ -243,7 +243,7 @@ namespace HashaGoAiManager
                         return r.Count == 1 && r[0].Path.EndsWith("annan.dll") && !File.Exists(mk) && log.ReadAll().Any(x => x.action == "FIM_UPGRADE");
                     }
                 });
-                Check(A, "131. Listredigerare kontrollerar indata och borttagen ignorering ger inga falsklarm", () =>
+                Check(A, "131. List editor checks input and removed ignore doesn't give false alerts", () =>
                 {
                     var z = new List<string>();
                     if (SiemLists.Parse(" a \r\n\r\nA\nb").Count != 2) return false;

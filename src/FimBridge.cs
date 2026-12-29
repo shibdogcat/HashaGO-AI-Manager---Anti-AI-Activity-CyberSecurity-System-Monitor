@@ -46,7 +46,7 @@ namespace HashaGoAiManager
     /// <summary>v3.1.1: kopplar filändringar till larmräknare, hotlogg och motåtgärder.</summary>
     public static class FimBridge
     {
-        public const string Channel = "Filintegritet";
+        public const string Channel = "File integrity";
         public const string RuleStartupAdded = "HG-5001", RuleStartupModified = "HG-5002", RuleStartupDeleted = "HG-5003",
             RuleInstall = "HG-5004", RuleSystem = "HG-5005", RuleOther = "HG-5006";
         public const int ActiveMinutes = 60;
@@ -62,21 +62,21 @@ namespace HashaGoAiManager
             string id;
             switch (e.Category)
             {
-                case "Autostartmapp": id = e.Change == FimChangeType.Added ? RuleStartupAdded : e.Change == FimChangeType.Modified ? RuleStartupModified : RuleStartupDeleted; break;
-                case "HashaGO-installation": id = RuleInstall; break;
-                case "hosts-fil": case "PowerShell-profil": case "System32\\drivers\\etc": id = RuleSystem; break;
+                case "Startup folder": id = e.Change == FimChangeType.Added ? RuleStartupAdded : e.Change == FimChangeType.Modified ? RuleStartupModified : RuleStartupDeleted; break;
+                case "HashaGO installation": id = RuleInstall; break;
+                case "hosts file": case "PowerShell profile": case "System32\\drivers\\etc": id = RuleSystem; break;
                 default: id = RuleOther; break;
             }
             var a = new RuleAlert
             {
                 Id = string.IsNullOrEmpty(e.Id) ? SiemUtil.NewId() : e.Id, TimeUtc = e.TimeUtc, EventTicks = SiemUtil.ParseIso(e.TimeUtc).Ticks,
                 RuleId = id, Level = e.Level, Severity = SiemUtil.Severity(e.Level), Channel = Channel, Computer = Environment.MachineName,
-                Description = "Fil " + (e.ChangeText ?? "").ToLowerInvariant() + " (" + e.Category + ")", FilePath = e.Path ?? "",
+                Description = "File " + (e.ChangeText ?? "").ToLowerInvariant() + " (" + e.Category + ")", FilePath = e.Path ?? "",
                 Details = e.Path + ((e.ChangedFields != null && e.ChangedFields.Count > 0) ? " · " + string.Join(", ", e.ChangedFields.ToArray()) : "")
             };
             if (!string.IsNullOrEmpty(e.Mitre)) a.Mitre.Add(e.Mitre);
             a.Groups.Add("fim");
-            if (e.Category == "Autostartmapp") a.Groups.Add("persistens");
+            if (e.Category == "Startup folder") a.Groups.Add("persistens");
             return a;
         }
 
@@ -136,7 +136,7 @@ namespace HashaGoAiManager
                     if (!files.TryGetValue(e.Path, out want) || want != e.AfterSha256) continue;
                     string name = Path.GetFileName(e.Path);
                     bool own = (cmp.Equals(Path.GetDirectoryName(e.Path), dir) && cmp.Equals(name, "uninstall.ps1")) ||
-                               (e.Category == "Autostartmapp" && cmp.Equals(name, "HashaGO-AI Manager.lnk") && AutostartScoring.IsOwnProgram("Autostart", e.Path, exe));
+                               (e.Category == "Startup folder" && cmp.Equals(name, "HashaGO-AI Manager.lnk") && AutostartScoring.IsOwnProgram("Startup", e.Path, exe));
                     if (own) ok.Add(e);
                 }
             }

@@ -284,9 +284,9 @@ namespace HashaGoAiManager
                 int cut = Math.Max(name.LastIndexOf('\\'), name.LastIndexOf('/'));
                 var f = new ModelScanFinding
                 {
-                    Id = "model:" + name.ToLowerInvariant(), FilePath = path, FileName = name.Substring(cut + 1), Format = "OKÄNT",
-                    Sha256 = "", RiskScore = 30, RiskLevel = "medel", Verdict = "okänd", MitreAtlas = "AML.T0010", OwaspTag = "LLM04",
-                    Details = "Filen kunde inte läsas och är inte kontrollerad: " + ex.Message
+                    Id = "model:" + name.ToLowerInvariant(), FilePath = path, FileName = name.Substring(cut + 1), Format = "UNKNOWN",
+                    Sha256 = "", RiskScore = 30, RiskLevel = "medium", Verdict = "unknown", MitreAtlas = "AML.T0010", OwaspTag = "LLM04",
+                    Details = "The file could not be read and is not checked: " + ex.Message
                 };
                 LastScanErrors = new List<string>(LastScanErrors) { path + ": " + ex.Message };
                 return f;
@@ -305,16 +305,16 @@ namespace HashaGoAiManager
                 Format = ext.TrimStart('.').ToUpperInvariant(),
                 SizeBytes = fi.Exists ? fi.Length : 0,
                 RiskScore = 10,
-                RiskLevel = "låg",
-                Verdict = "ren",
+                RiskLevel = "low",
+                Verdict = "clean",
                 MitreAtlas = "AML.T0010",
                 OwaspTag = "LLM04",
-                Details = "Statisk modellkontroll genomförd utan exekvering."
+                Details = "Static model check completed without execution."
             };
 
             if (!fi.Exists)
             {
-                finding.Details = "Filen hittades ej.";
+                finding.Details = "The file was not found.";
                 return finding;
             }
 
@@ -322,7 +322,7 @@ namespace HashaGoAiManager
             if (fi.Length <= 100L * 1024 * 1024)
                 finding.Sha256 = ComputeSha256(path);
             else
-                finding.Sha256 = "(stor fil >100 MB — header-kontrollerad)";
+                finding.Sha256 = "(large file >100 MB — header-checked)";
 
             try
             {
@@ -337,7 +337,7 @@ namespace HashaGoAiManager
             catch (UnauthorizedAccessException) { throw; }
             catch (Exception ex)
             {
-                MarkUninspectable(finding, 55, "Statisk analys kunde inte slutföras: " + ex.Message);
+                MarkUninspectable(finding, 55, "Static analysis could not be completed: " + ex.Message);
             }
             return finding;
         }
@@ -347,8 +347,8 @@ namespace HashaGoAiManager
             f.DangerousItems.Add(why);
             if (score <= f.RiskScore) return;
             f.RiskScore = score;
-            f.RiskLevel = score >= 70 ? "hög" : "medel";
-            f.Verdict = "okänd";
+            f.RiskLevel = score >= 70 ? "high" : "medium";
+            f.Verdict = "unknown";
             f.MitreAtlas = "AML.T0076";
             f.Details = why;
         }
@@ -402,7 +402,7 @@ namespace HashaGoAiManager
                     catch (InvalidDataException ex)
                     {
                         // Trasiga zip-arkiv används för att undgå skanning. Leta rått i filen.
-                        MarkUninspectable(finding, 70, "Skadat eller manipulerat ZIP-arkiv: " + ex.Message);
+                        MarkUninspectable(finding, 70, "Damaged or tampered ZIP archive: " + ex.Message);
                         fs.Position = 0;
                         MergePickleResult(finding, RawScanOnly(ReadUpTo(fs, MaxPickleBytes)), Path.GetFileName(path));
                         return;
@@ -414,23 +414,23 @@ namespace HashaGoAiManager
                         {
                             string ename = entry.FullName.ToLowerInvariant();
                             if (!(ename.EndsWith(".pkl") || ename.EndsWith(".pickle") || ename.EndsWith("/data.pkl"))) continue;
-                            if (++checkedCount > 50) { MarkUninspectable(finding, 55, "För många pickle-strömmar i arkivet."); break; }
+                            if (++checkedCount > 50) { MarkUninspectable(finding, 55, "Too many pickle streams in the archive."); break; }
                             try
                             {
                                 using (var es = entry.Open())
                                 {
                                     byte[] data = ReadUpTo(es, MaxZipPickleBytes);
                                     MergePickleResult(finding, InspectBytesPickle(data), entry.FullName);
-                                    if (es.ReadByte() >= 0) MarkUninspectable(finding, 55, entry.FullName + " är för stor för fullständig kontroll.");
+                                    if (es.ReadByte() >= 0) MarkUninspectable(finding, 55, entry.FullName + " is too large for a complete check.");
                                 }
                             }
                             catch (Exception ex)
                             {
-                                MarkUninspectable(finding, 70, entry.FullName + " kunde inte packas upp: " + ex.Message);
+                                MarkUninspectable(finding, 70, entry.FullName + " could not be unpacked: " + ex.Message);
                             }
                         }
                         if (checkedCount == 0 && finding.DangerousItems.Count == 0)
-                            finding.Details = "ZIP-arkiv utan .pkl-strömmar (statiskt kontrollerat).";
+                            finding.Details = "ZIP archives without .pkl streams (statically checked).";
                     }
                 }
                 return;
@@ -452,7 +452,7 @@ namespace HashaGoAiManager
                             MergePickleResult(finding, InspectBytesPickle(ReadUpTo(ds, MaxPickleBytes)), label);
                     }
                 }
-                catch (InvalidDataException ex) { MarkUninspectable(finding, 60, "Komprimerad modell kunde inte packas upp: " + ex.Message); }
+                catch (InvalidDataException ex) { MarkUninspectable(finding, 60, "Compressed model could not be unpacked: " + ex.Message); }
                 return;
             }
             string asc = Encoding.ASCII.GetString(header, 0, Math.Min(6, header.Length));
@@ -462,7 +462,7 @@ namespace HashaGoAiManager
                 (header.Length >= 4 && header[0] == 0x28 && header[1] == 0xB5 && header[2] == 0x2F && header[3] == 0xFD);
             if (otherPacked)
             {
-                MarkUninspectable(finding, 60, "Modellen ligger i ett komprimerat format som inte kan granskas (7z/rar/xz/bz2/lz4/zstd).");
+                MarkUninspectable(finding, 60, "The model is in a compressed format that cannot be reviewed (7z/rar/xz/bz2/lz4/zstd).");
                 return;
             }
 
@@ -471,7 +471,7 @@ namespace HashaGoAiManager
             if (ext == ".pth" && !(header[0] == 0x80) && header.All(b => b == 9 || b == 10 || b == 13 || (b >= 32 && b < 127)) && !Regex.IsMatch(Encoding.ASCII.GetString(header), @"^[ci(]"))
             {
                 finding.Format = "PTH-TEXT";
-                finding.Details = "Textbaserad .pth-fil (ingen pickle).";
+                finding.Details = "Text-based .pth file (no pickle).";
                 return;
             }
             var res = InspectBytesPickle(buf, strictPickle || header[0] == 0x80, ext == ".joblib");
@@ -519,8 +519,8 @@ namespace HashaGoAiManager
         {
             return new ModelScanFinding
             {
-                Format = "PICKLE", RiskScore = 15, RiskLevel = "låg", Verdict = "ren", MitreAtlas = "AML.T0010", OwaspTag = "LLM04",
-                Details = "Inga farliga pickle-opkoder eller osäkra importer funna."
+                Format = "PICKLE", RiskScore = 15, RiskLevel = "low", Verdict = "clean", MitreAtlas = "AML.T0010", OwaspTag = "LLM04",
+                Details = "No dangerous pickle opcodes or unsafe imports found."
             };
         }
 
@@ -593,7 +593,7 @@ namespace HashaGoAiManager
 
             while (i < len)
             {
-                if (++steps > 4000000) { anomaly = "Pickle-strömmen är för lång för fullständig kontroll."; break; }
+                if (++steps > 4000000) { anomaly = "The pickle stream is too long for a complete check."; break; }
                 int at = i;
                 byte op = d[i++];
                 long n = 0;
@@ -648,13 +648,13 @@ namespace HashaGoAiManager
                     {
                         string name = st.Pop(), mod = st.Pop();
                         if (mod != null && name != null) imports.Add(new[] { mod, name });
-                        else anomaly = "STACK_GLOBAL med argument som inte kunde fastställas.";
+                        else anomaly = "STACK_GLOBAL with arguments that could not be determined.";
                         st.Push(null); break;
                     }
                     case 0x82: case 0x83: case 0x84: // EXT1/2/4
                         n = op == 0x82 ? 1 : op == 0x83 ? 2 : 4;
                         if (n > len - i) { trunc = true; break; }
-                        i += (int)n; anomaly = "Dold import via EXT-opkod."; st.Push(null); break;
+                        i += (int)n; anomaly = "Hidden import via EXT opcode."; st.Push(null); break;
                     case (byte)'p': case (byte)'q': case (byte)'r': case 0x94: // PUT, BINPUT, LONG_BINPUT, MEMOIZE
                         if (op == (byte)'p') { long.TryParse(ReadLineAscii(d, ref i), out n); }
                         else if (op == (byte)'q') { if (i + 1 > len) { trunc = true; break; } n = d[i++]; }
@@ -686,16 +686,16 @@ namespace HashaGoAiManager
                     case 0x98: break;
                     default:
                         // joblib bäddar in råa arrayer; äldre PyTorch avslutas med rådata.
-                        if (streams == 0 && !joblib) anomaly = "Okänd pickle-opkod 0x" + op.ToString("x2") + " vid position " + at + ".";
+                        if (streams == 0 && !joblib) anomaly = "Unknown pickle opcode 0x" + op.ToString("x2") + " at position " + at + ".";
                         RawScan(d, at, imports); i = len; stopped = true; break;
                 }
                 if (trunc)
                 {
-                    if (streams == 0 && !joblib && len < MaxPickleBytes) anomaly = "Trunkerad eller trasig pickle-ström.";
+                    if (streams == 0 && !joblib && len < MaxPickleBytes) anomaly = "Truncated or broken pickle stream.";
                     RawScan(d, at, imports); i = len; stopped = true;
                 }
             }
-            if (!stopped && streams == 0 && anomaly == null && len < MaxPickleBytes && !joblib) anomaly = "Pickle-strömmen saknar STOP.";
+            if (!stopped && streams == 0 && anomaly == null && len < MaxPickleBytes && !joblib) anomaly = "The pickle stream lacks STOP.";
             Score(finding, imports, call, strict ? anomaly : null);
             return finding;
         }
@@ -711,31 +711,31 @@ namespace HashaGoAiManager
                 if (IsDangerousImport(imp[0], imp[1]))
                 {
                     crit = true;
-                    finding.DangerousItems.Insert(0, "FARLIG IMPORT: " + full + (call ? " (+REDUCE/CALL)" : ""));
+                    finding.DangerousItems.Insert(0, "DANGEROUS IMPORT: " + full + (call ? " (+REDUCE/CALL)" : ""));
                 }
                 else if (!SafeFullNames.Contains(full) && !SafeModulePrefixes.Any(p => full.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
                 {
                     unknown = true;
-                    if (finding.DangerousItems.Count < 50) finding.DangerousItems.Add("OKÄND IMPORT: " + full);
+                    if (finding.DangerousItems.Count < 50) finding.DangerousItems.Add("UNKNOWN IMPORT: " + full);
                 }
             }
             if (anomaly != null) finding.DangerousItems.Add(anomaly);
             if (crit)
             {
-                finding.RiskScore = 98; finding.RiskLevel = "kritisk"; finding.Verdict = "osäker";
-                finding.Details = "SKADLIG PICKLE-KOD UPPTÄCKT! Farlig import (" + string.Join(", ", finding.DangerousItems.Take(3)) + ") kan köra godtycklig kod vid inläsning.";
+                finding.RiskScore = 98; finding.RiskLevel = "critical"; finding.Verdict = "unsafe";
+                finding.Details = "MALICIOUS PICKLE CODE DETECTED! Dangerous import (" + string.Join(", ", finding.DangerousItems.Take(3)) + ") can run arbitrary code on load.";
             }
             else if (anomaly != null)
             {
-                finding.RiskScore = 60; finding.RiskLevel = "medel"; finding.Verdict = "okänd"; finding.MitreAtlas = "AML.T0076";
-                finding.Details = "Misstänkt pickle-struktur: " + anomaly;
+                finding.RiskScore = 60; finding.RiskLevel = "medium"; finding.Verdict = "unknown"; finding.MitreAtlas = "AML.T0076";
+                finding.Details = "Suspicious pickle structure: " + anomaly;
             }
             else if (unknown)
             {
-                finding.RiskScore = 55; finding.RiskLevel = "medel"; finding.Verdict = "okänd";
-                finding.Details = "Pickle-modell innehåller importer utanför strikt vitlista: " + string.Join(", ", finding.DangerousItems.Take(3));
+                finding.RiskScore = 55; finding.RiskLevel = "medium"; finding.Verdict = "unknown";
+                finding.Details = "Pickle model contains imports outside of strict allowlist: " + string.Join(", ", finding.DangerousItems.Take(3));
             }
-            else finding.Details = "Pickle kontrollerad statiskt (" + imports.Count + " godkända importer, 0 farliga opkoder).";
+            else finding.Details = "Pickle checked statically (" + imports.Count + " approved imports, 0 dangerous opcodes).";
         }
 
         private static string ReadLineAscii(byte[] data, ref int idx)
@@ -772,19 +772,19 @@ namespace HashaGoAiManager
             {
                 Format = "GGUF",
                 RiskScore = 10,
-                RiskLevel = "låg",
-                Verdict = "ren",
+                RiskLevel = "low",
+                Verdict = "clean",
                 MitreAtlas = "AML.T0010",
                 OwaspTag = "LLM04",
-                Details = "GGUF-header & metadata kontrollerade statiskt (ingen SSTI i chat_template)."
+                Details = "GGUF header & metadata checked statically (no SSTI in chat_template)."
             };
             if (data == null || data.Length < 24) return finding;
             if (data[0] != (byte)'G' || data[1] != (byte)'G' || data[2] != (byte)'U' || data[3] != (byte)'F')
             {
                 finding.RiskScore = 40;
-                finding.RiskLevel = "medel";
-                finding.Verdict = "okänd";
-                finding.Details = "Ogiltigt GGUF-filhuvud (saknar GGUF-magi).";
+                finding.RiskLevel = "medium";
+                finding.Verdict = "unknown";
+                finding.Details = "Invalid GGUF file header (missing GGUF magic).";
                 return finding;
             }
 
@@ -826,15 +826,15 @@ namespace HashaGoAiManager
             if (finding.DangerousItems.Count > 0)
             {
                 finding.RiskScore = 96;
-                finding.RiskLevel = "kritisk";
-                finding.Verdict = "osäker";
+                finding.RiskLevel = "critical";
+                finding.Verdict = "unsafe";
                 finding.OwaspTag = "LLM04 / CVE-2024-34359";
-                finding.Details = "KRITISK GGUF-SSTI (CVE-2024-34359)! Skadlig Jinja2-kod i tokenizer.chat_template: " +
+                finding.Details = "CRITICAL GGUF-SSTI (CVE-2024-34359)! Malicious Jinja2 code in tokenizer.chat_template: " +
                                   string.Join(", ", finding.DangerousItems.Take(3));
             }
             else
             {
-                finding.Details = "GGUF v" + version + " statiskt kontrollerad (" + templatesFound + " chat_template granskade, 0 SSTI-träffar).";
+                finding.Details = "GGUF v" + version + " statically checked (" + templatesFound + " chat_template reviewed, 0 SSTI hits).";
             }
             return finding;
         }
@@ -888,10 +888,10 @@ namespace HashaGoAiManager
                 if (headerLen == 0 || headerLen > 100UL * 1024 * 1024)
                 {
                     finding.RiskScore = 80;
-                    finding.RiskLevel = "hög";
-                    finding.Verdict = "osäker";
-                    finding.DangerousItems.Add("Ogiltig/onormalt stor Safetensors-header: " + headerLen + " byte");
-                    finding.Details = "Safetensors-fil har onormalt filhuvud (>100 MB eller 0 byte) — risk för DoS/minnesfel.";
+                    finding.RiskLevel = "high";
+                    finding.Verdict = "unsafe";
+                    finding.DangerousItems.Add("Invalid/abnormally large Safetensors header: " + headerLen + " bytes");
+                    finding.Details = "Safetensors file has abnormal header (>100 MB or 0 bytes) — risk of DoS/memory errors.";
                     return;
                 }
                 int readLen = (int)Math.Min(headerLen, 2 * 1024 * 1024);
@@ -901,31 +901,31 @@ namespace HashaGoAiManager
                 if (!headerStr.TrimStart().StartsWith("{"))
                 {
                     finding.RiskScore = 70;
-                    finding.RiskLevel = "hög";
-                    finding.Verdict = "osäker";
-                    finding.DangerousItems.Add("Ogiltig JSON i Safetensors-header");
-                    finding.Details = "Safetensors-header är ej giltig JSON.";
+                    finding.RiskLevel = "high";
+                    finding.Verdict = "unsafe";
+                    finding.DangerousItems.Add("Invalid JSON in Safetensors header");
+                    finding.Details = "Safetensors header is not valid JSON.";
                     return;
                 }
                 string low = headerStr.ToLowerInvariant();
                 foreach (var pat in new[] { "<script", "powershell", "subprocess", "os.system", "eval(", "exec(", "curl ", "wget " })
                 {
                     if (low.Contains(pat))
-                        finding.DangerousItems.Add("Misstänkt metadata-nyttolast: " + pat);
+                        finding.DangerousItems.Add("Suspicious metadata payload: " + pat);
                 }
                 if (finding.DangerousItems.Count > 0)
                 {
                     finding.RiskScore = 72;
-                    finding.RiskLevel = "hög";
-                    finding.Verdict = "osäker";
-                    finding.Details = "Safetensors metadata innehåller misstänkt kod/kommando: " + string.Join(", ", finding.DangerousItems);
+                    finding.RiskLevel = "high";
+                    finding.Verdict = "unsafe";
+                    finding.Details = "Safetensor's metadata contains suspicious code/command: " + string.Join(", ", finding.DangerousItems);
                 }
                 else
                 {
                     finding.RiskScore = 5;
-                    finding.RiskLevel = "låg";
-                    finding.Verdict = "ren";
-                    finding.Details = "Safetensors JSON-header validerad (" + headerLen + " byte) — säkert tensorformat utan kodexekvering.";
+                    finding.RiskLevel = "low";
+                    finding.Verdict = "clean";
+                    finding.Details = "Safetensors JSON header validated (" + headerLen + " bytes) — safe tensor format without code execution.";
                 }
             }
         }
@@ -938,18 +938,18 @@ namespace HashaGoAiManager
             foreach (var marker in new[] { "PyOp", "PythonOp", "CustomOp", "..\\..\\", "../../", "subprocess", "os.system" })
             {
                 if (ascii.IndexOf(marker, StringComparison.OrdinalIgnoreCase) >= 0)
-                    finding.DangerousItems.Add("ONNX custom-op / sökväg: " + marker);
+                    finding.DangerousItems.Add("ONNX custom-op / path: " + marker);
             }
             if (finding.DangerousItems.Count > 0)
             {
                 finding.RiskScore = 78;
-                finding.RiskLevel = "hög";
-                finding.Verdict = "osäker";
-                finding.Details = "ONNX-modell innehåller anpassade operatorer eller osäkra filreferenser: " + string.Join(", ", finding.DangerousItems);
+                finding.RiskLevel = "high";
+                finding.Verdict = "unsafe";
+                finding.Details = "ONNX model contains custom operators or unsafe file references: " + string.Join(", ", finding.DangerousItems);
             }
             else
             {
-                finding.Details = "ONNX statiskt kontrollerad — inga anpassade Python/Custom-operatorer funna.";
+                finding.Details = "ONNX statically checked — no custom Python operators found.";
             }
         }
 
@@ -979,22 +979,22 @@ namespace HashaGoAiManager
             if (textToScan.IndexOf("\"Lambda\"", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 textToScan.IndexOf("function_type", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                finding.DangerousItems.Add("Keras Lambda-lager (kan köra godtycklig Python-kod vid laddning)");
+                finding.DangerousItems.Add("Keras Lambda layer (can run arbitrary Python code on load)");
                 finding.RiskScore = 88;
-                finding.RiskLevel = "kritisk";
-                finding.Verdict = "osäker";
-                finding.Details = "VARNING: Keras-modell innehåller Lambda-lager som kan exekvera kod vid inläsning!";
+                finding.RiskLevel = "critical";
+                finding.Verdict = "unsafe";
+                finding.Details = "WARNING: Keras model contains Lambda layer that can execute code on load!";
             }
             else
             {
-                finding.Details = "Keras-modell statiskt kontrollerad — inga Lambda-lager funna.";
+                finding.Details = "Keras model statically checked — no Lambda layers found.";
             }
         }
 
         public QuarantineRecord QuarantineFile(string filePath, string reason, AuditLog audit)
         {
             if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath))
-                throw new FileNotFoundException("Filen hittades ej: " + filePath);
+                throw new FileNotFoundException("The file was not found: " + filePath);
 
             Directory.CreateDirectory(_quarantineDir);
             string sha = ComputeSha256(filePath);
@@ -1011,7 +1011,7 @@ namespace HashaGoAiManager
                 QuarantinedPath = destPath,
                 FileName = Path.GetFileName(filePath),
                 Sha256 = sha,
-                Reason = reason ?? "Flaggad av statisk modellskanner",
+                Reason = reason ?? "Flagged by static model scanner",
                 QuarantinedAtUtc = DateTime.UtcNow.ToString("o")
             };
 
@@ -1020,7 +1020,7 @@ namespace HashaGoAiManager
             SafeFile.WriteAtomic(_manifestPath, new UTF8Encoding(false).GetBytes(_json.Serialize(list)), null);
 
             if (audit != null)
-                audit.Append("quarantine", "QUARANTINE_MODEL", rec.FileName, "Flyttad till karantän (" + rec.Id + "), SHA-256=" + sha + ". Orsak: " + rec.Reason);
+                audit.Append("quarantine", "QUARANTINE_MODEL", rec.FileName, "Moved to quarantine (" + rec.Id + "), SHA-256=" + sha + ". Reason: " + rec.Reason);
 
             return rec;
         }
@@ -1040,7 +1040,7 @@ namespace HashaGoAiManager
             SafeFile.WriteAtomic(_manifestPath, new UTF8Encoding(false).GetBytes(_json.Serialize(list)), null);
 
             if (audit != null)
-                audit.Append("quarantine", "RESTORE_MODEL", rec.FileName, "Återställd från karantän till " + rec.OriginalPath);
+                audit.Append("quarantine", "RESTORE_MODEL", rec.FileName, "Restored from quarantine to " + rec.OriginalPath);
             return true;
         }
 

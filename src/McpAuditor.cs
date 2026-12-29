@@ -64,7 +64,7 @@ namespace HashaGoAiManager
         {
             using (var fs = SafeFile.OpenShared(path))
             {
-                if (fs.Length > 64L * 1024 * 1024) throw new InvalidDataException("Filen är för stor för granskning.");
+                if (fs.Length > 64L * 1024 * 1024) throw new InvalidDataException("The file is too large for review.");
                 using (var sr = new StreamReader(fs, Encoding.UTF8)) return sr.ReadToEnd();
             }
         }
@@ -102,7 +102,7 @@ namespace HashaGoAiManager
             Directory.CreateDirectory(_baseDir);
             SavePins(pins);
             if (audit != null)
-                audit.Append("mcp", "APPROVE_MCP_PIN", finding.ServerName, "SHA-256 pinnad i mcp-pins.json: " + finding.Sha256);
+                audit.Append("mcp", "APPROVE_MCP_PIN", finding.ServerName, "SHA-256 pinned in mcp-pins.json: " + finding.Sha256);
         }
 
         public void RemovePin(string findingId, AuditLog audit)
@@ -113,7 +113,7 @@ namespace HashaGoAiManager
             {
                 SavePins(pins);
                 if (audit != null)
-                    audit.Append("mcp", "REMOVE_MCP_PIN", findingId, "MCP SHA-256-pin borttagen.");
+                    audit.Append("mcp", "REMOVE_MCP_PIN", findingId, "MCP SHA-256 pin removed.");
             }
         }
 
@@ -244,7 +244,7 @@ namespace HashaGoAiManager
                     Args = argsJoined,
                     Sha256 = sha,
                     RiskScore = 25,
-                    RiskLevel = "låg",
+                    RiskLevel = "low",
                     MitreAtlas = "AML.T0110",
                     OwaspTag = "MCP-01"
                 };
@@ -253,7 +253,7 @@ namespace HashaGoAiManager
                 int hiddenCount = CountHiddenUnicode(serializedEntry);
                 if (hiddenCount > 0)
                 {
-                    finding.Flags.Add("Dold Unicode / Bidi / Tag-tecken (" + hiddenCount + " st)");
+                    finding.Flags.Add("Hidden Unicode / Bidi / Tag characters (" + hiddenCount + " st)");
                     finding.RiskScore += 45;
                     finding.OwaspTag = "MCP-03 / LLM01";
                 }
@@ -264,7 +264,7 @@ namespace HashaGoAiManager
                 {
                     if (lowEntry.Contains(pat))
                     {
-                        finding.Flags.Add("Prompt-injektion / skadligt mönster: '" + pat + "'");
+                        finding.Flags.Add("Prompt injection / malicious pattern: '" + pat + "'");
                         finding.RiskScore += 45;
                         finding.OwaspTag = "MCP-03 / LLM01";
                     }
@@ -276,7 +276,7 @@ namespace HashaGoAiManager
                     (cmdExe.Contains("python") && argsList.Any(x => x.Trim().Equals("-c", StringComparison.OrdinalIgnoreCase))) ||
                     (cmdExe.Contains("node") && argsList.Any(x => x.Trim() == "-e" || x.Trim() == "--eval" || x.Trim() == "-p" || x.Trim() == "--print")))
                 {
-                    finding.Flags.Add("Direkt skalexekvering: " + cmd);
+                    finding.Flags.Add("Direct shell execution: " + cmd);
                     finding.RiskScore += 30;
                     if (finding.OwaspTag == "MCP-01") { finding.OwaspTag = "LLM03"; finding.MitreAtlas = "AML.T0053"; }
                 }
@@ -284,7 +284,7 @@ namespace HashaGoAiManager
                 // 4. För bred åtkomst till filsystem eller nätverk
                 if (argsList.Any(a => a == "/" || a == "C:\\" || a == "C:/" || a.Equals("--allow-all", StringComparison.OrdinalIgnoreCase) || a.Contains("0.0.0.0")))
                 {
-                    finding.Flags.Add("Överdrivet bred filsystem-/nätverksåtkomst i args");
+                    finding.Flags.Add("Excessively wide filesystem/network access in args");
                     finding.RiskScore += 25;
                     if (finding.OwaspTag == "MCP-01") { finding.OwaspTag = "LLM03"; finding.MitreAtlas = "AML.T0053"; }
                 }
@@ -294,13 +294,13 @@ namespace HashaGoAiManager
                 {
                     if (string.Equals(pins[id], sha, StringComparison.OrdinalIgnoreCase))
                     {
-                        finding.PinStatus = "GODKÄND (PINNAD)";
+                        finding.PinStatus = "APPROVED (PINNED)";
                     }
                     else
                     {
-                        finding.PinStatus = "RUG-PULL ÄNDRAD!";
+                        finding.PinStatus = "RUG-PULL CHANGED!";
                         finding.IsRugPull = true;
-                        finding.Flags.Add("KRITISK RUG-PULL: MCP-konfigurationen har ändrats efter godkännande!");
+                        finding.Flags.Add("CRITICAL RUG PULL: MCP configuration changed after approval!");
                         finding.RiskScore = Math.Max(finding.RiskScore, 95);
                         finding.MitreAtlas = "AML.T0109";
                         finding.OwaspTag = "MCP-03 / LLM04";
@@ -308,14 +308,14 @@ namespace HashaGoAiManager
                 }
                 else
                 {
-                    finding.PinStatus = "NY (OPINNAD)";
+                    finding.PinStatus = "NEW (UNPINNED)";
                 }
 
                 finding.RiskScore = Math.Min(100, finding.RiskScore);
-                finding.RiskLevel = finding.RiskScore >= 80 ? "kritisk" : (finding.RiskScore >= 55 ? "hög" : (finding.RiskScore >= 35 ? "medel" : "låg"));
+                finding.RiskLevel = finding.RiskScore >= 80 ? "critical" : (finding.RiskScore >= 55 ? "high" : (finding.RiskScore >= 35 ? "medium" : "low"));
                 finding.Details = finding.Flags.Count > 0
                     ? string.Join(" | ", finding.Flags)
-                    : "Inga skadliga mönster funna vid statisk analys.";
+                    : "No malicious patterns found in static analysis.";
 
                 list.Add(finding);
             }
@@ -325,15 +325,15 @@ namespace HashaGoAiManager
         {
             int hidden = CountHiddenUnicode(raw);
             var flags = new List<string>();
-            if (hidden > 0) flags.Add("Dold Unicode/Bidi (" + hidden + " st)");
+            if (hidden > 0) flags.Add("Hidden Unicode/Bidi (" + hidden + " st)");
             string low = raw.ToLowerInvariant();
             foreach (var pat in InjectionPatterns)
-                if (low.Contains(pat)) flags.Add("Mönster: '" + pat + "'");
+                if (low.Contains(pat)) flags.Add("Pattern: '" + pat + "'");
 
             string id = "agentrule:" + path.ToLowerInvariant();
             string sha = ComputeStringSha256(raw);
             bool rugPull = pins != null && pins.ContainsKey(id) && !string.Equals(pins[id], sha, StringComparison.OrdinalIgnoreCase);
-            if (rugPull) flags.Add("KRITISK RUG-PULL: Agentregelfil ändrad sedan pinning!");
+            if (rugPull) flags.Add("CRITICAL RUG PULL: Agent rules file changed since pinning!");
 
             int score = 15 + (hidden > 0 ? 45 : 0) + (flags.Count * 20);
             if (rugPull) score = Math.Max(score, 92);
@@ -342,17 +342,17 @@ namespace HashaGoAiManager
             return new McpAuditFinding
             {
                 Id = id,
-                ServerName = path.Substring(Math.Max(path.LastIndexOf((char)92), path.LastIndexOf('/')) + 1) + " (Agentregler)",
+                ServerName = path.Substring(Math.Max(path.LastIndexOf((char)92), path.LastIndexOf('/')) + 1) + " (Agent Rules)",
                 ConfigPath = path,
-                Command = "(statisk textfil)",
-                Args = raw.Length + " tecken",
+                Command = "(static text file)",
+                Args = raw.Length + " characters",
                 Sha256 = sha,
-                PinStatus = rugPull ? "RUG-PULL ÄNDRAD!" : (pins != null && pins.ContainsKey(id) ? "GODKÄND (PINNAD)" : "NY (OPINNAD)"),
+                PinStatus = rugPull ? "RUG-PULL CHANGED!" : (pins != null && pins.ContainsKey(id) ? "APPROVED (PINNED)" : "NEW (UNPINNED)"),
                 IsRugPull = rugPull,
                 RiskScore = score,
-                RiskLevel = score >= 80 ? "kritisk" : (score >= 55 ? "hög" : (score >= 35 ? "medel" : "låg")),
+                RiskLevel = score >= 80 ? "critical" : (score >= 55 ? "high" : (score >= 35 ? "medium" : "low")),
                 Flags = flags,
-                Details = flags.Count > 0 ? string.Join(" | ", flags) : "Statisk granskning av agentregelfil utan anmärkning.",
+                Details = flags.Count > 0 ? string.Join(" | ", flags) : "Static audit of agent rule file without remark.",
                 MitreAtlas = rugPull ? "AML.T0081" : "AML.T0051",
                 OwaspTag = "LLM01 / MCP-03"
             };

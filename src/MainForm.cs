@@ -44,7 +44,7 @@ namespace HashaGoAiManager
         private List<BehaviorAlert> _eventLogAlerts = new List<BehaviorAlert>();
         private readonly List<ModelScanFinding> _manualModels = new List<ModelScanFinding>();
         private RetroButton _btnAcceptPolicy;
-        private string _activeTab = "Översikt";
+        private string _activeTab = "Overview";
 
         private NotifyIcon _trayIcon;
         private ToolStripMenuItem _miTrayHud;
@@ -125,9 +125,9 @@ namespace HashaGoAiManager
             LoadIconsAndTray();
             BuildLayout();
             InitSysMonHud();
-            SwitchTab("Översikt");
+            SwitchTab("Overview");
 
-            _audit.Append("system", "APP_START", AppMeta.Name, "Startade v" + AppMeta.Version + " (Regler " + AppMeta.RulesVersion + ", Admin=" + LockdownEnforcer.IsElevated() + ")");
+            _audit.Append("system", "APP_START", AppMeta.Name, "Started v" + AppMeta.Version + " (Rules " + AppMeta.RulesVersion + ", Admin=" + LockdownEnforcer.IsElevated() + ")");
 
             _pollTimer.Interval = Math.Max(2, _policy.Settings.PollSecs) * 1000;
             _pollTimer.Tick += async (s, e) => await RunScanAsync(false);
@@ -137,7 +137,7 @@ namespace HashaGoAiManager
             if (warn != null)
             {
                 _audit.Append("policy", _policy.TamperDetected ? "POLICY_TAMPER" : "POLICY_LOAD_WARNING", "POLICY", warn.Replace("\n", " | "));
-                _txtCrt.Text = "!! VARNING:   " + warn.Replace("\n", "\r\n!! VARNING:   ") + "\r\n" + _txtCrt.Text;
+                _txtCrt.Text = "!! WARNING:   " + warn.Replace("\n", "\r\n!! WARNING:   ") + "\r\n" + _txtCrt.Text;
                 ApplyPolicyWarningToStatus();
             }
 
@@ -162,15 +162,15 @@ namespace HashaGoAiManager
             if (appIcon != null) Icon = appIcon;
 
             var trayMenu = new ContextMenuStrip();
-            trayMenu.Items.Add("Öppna HashaGO-AI Manager v" + AppMeta.Version, null, (s, e) => RestoreFromTray());
-            _miTrayHud = new ToolStripMenuItem("Visa/Dölj Systemmonitor (HUD)", null, (s, e) => ToggleSysMonHud());
+            trayMenu.Items.Add("Open HashaGO AI-Manager v" + AppMeta.Version, null, (s, e) => RestoreFromTray());
+            _miTrayHud = new ToolStripMenuItem("Show/Hide System Monitor (HUD)", null, (s, e) => ToggleSysMonHud());
             trayMenu.Items.Add(_miTrayHud);
             trayMenu.Items.Add(new ToolStripSeparator());
-            trayMenu.Items.Add("Blockera all AI (Total tillfällig låsning)", null, async (s, e) => await ToggleTotalLockdownAsync(true));
-            trayMenu.Items.Add("Avsluta Total AI-låsning (Återställ)", null, async (s, e) => await ToggleTotalLockdownAsync(false));
-            trayMenu.Items.Add("Skanna nu", null, async (s, e) => await RunScanAsync(true));
+            trayMenu.Items.Add("Block All AI (Total Temporary Lockdown)", null, async (s, e) => await ToggleTotalLockdownAsync(true));
+            trayMenu.Items.Add("End Total AI lockdown (Restore)", null, async (s, e) => await ToggleTotalLockdownAsync(false));
+            trayMenu.Items.Add("Scan now", null, async (s, e) => await RunScanAsync(true));
             trayMenu.Items.Add(new ToolStripSeparator());
-            trayMenu.Items.Add("Avsluta helt", null, (s, e) => { if (!RequireAdminAuthIfEnabled("Avsluta HashaGO-AI Manager", AdminGate.ExitApp)) return; _allowClose = true; Close(); });
+            trayMenu.Items.Add("Exit", null, (s, e) => { if (!RequireAdminAuthIfEnabled("Exit HashaGO AI-Manager", AdminGate.ExitApp)) return; _allowClose = true; Close(); });
 
             _trayIcon = new NotifyIcon
             {
@@ -197,12 +197,12 @@ namespace HashaGoAiManager
                 e.Cancel = true;
                 Hide();
                 _trayIcon.ShowBalloonTip(2500, AppMeta.Name + " v" + AppMeta.Version,
-                    "Fortsätter övervaka i systemfältet (0% telemetri). Dubbelklicka på ikonen för att öppna.", ToolTipIcon.Info);
+                    "Continues monitoring in the system tray (0% telemetry). Double-click the icon to open.", ToolTipIcon.Info);
                 return;
             }
             // Andra stängningsförsök (utom Windows-avstängning) kräver också behörighet.
             if (!_allowClose && (e.CloseReason == CloseReason.TaskManagerClosing || e.CloseReason == CloseReason.None)
-                && !RequireAdminAuthIfEnabled("Avsluta HashaGO-AI Manager", AdminGate.ExitApp))
+                && !RequireAdminAuthIfEnabled("Exit HashaGO AI-Manager", AdminGate.ExitApp))
             {
                 e.Cancel = true;
                 return;
@@ -213,7 +213,7 @@ namespace HashaGoAiManager
             if (_clusterManager != null) { try { _clusterManager.Dispose(); } catch { } }
             if (_sysMonHud != null) { try { _sysMonHud.Close(); _sysMonHud.Dispose(); } catch { } _sysMonHud = null; }
             if (_trayIcon != null) { _trayIcon.Visible = false; _trayIcon.Dispose(); }
-            _audit.Append("system", "APP_EXIT", AppMeta.Name, "Programmet avslutades normalt.");
+            _audit.Append("system", "APP_EXIT", AppMeta.Name, "The program ended normally.");
         }
 
         private void MainForm_KeyDown(object sender, KeyEventArgs e)
@@ -225,7 +225,7 @@ namespace HashaGoAiManager
             }
             else if (e.KeyCode == Keys.Oem2 || (e.Control && e.KeyCode == Keys.F))
             {
-                SwitchTab("Processer");
+                SwitchTab("Processes");
                 if (_txtSearchProcs != null) _txtSearchProcs.Focus();
             }
         }
@@ -287,7 +287,7 @@ namespace HashaGoAiManager
 
             var lblRulesBadge = new Label
             {
-                Text = "Regler " + AppMeta.RulesVersion,
+                Text = "Rules " + AppMeta.RulesVersion,
                 Location = new Point(408, 13),
                 AutoSize = true,
                 BackColor = RetroColors.PanelBg,
@@ -299,7 +299,7 @@ namespace HashaGoAiManager
 
             _lblSubtitle = new Label
             {
-                Text = "Övervakar · Policy: Tillåt allt · " + AppMeta.Edition,
+                Text = "Monitoring · Policy: Allow all · " + AppMeta.Edition,
                 Location = new Point(68, 36),
                 AutoSize = true,
                 Font = new Font("Segoe UI", 9f),
@@ -319,7 +319,7 @@ namespace HashaGoAiManager
 
             var btnRefresh = new RetroButton
             {
-                Text = "Uppdatera",
+                Text = "Refresh",
                 Size = new Size(92, 30),
                 Font = new Font("Segoe UI", 9f),
                 Margin = new Padding(6, 0, 0, 0)
@@ -328,7 +328,7 @@ namespace HashaGoAiManager
 
             _lblFackBadge = new Label
             {
-                Text = "Fack: Skannar...",
+                Text = "Status: Scanning...",
                 AutoSize = false,
                 Size = new Size(150, 30),
                 TextAlign = ContentAlignment.MiddleCenter,
@@ -341,7 +341,7 @@ namespace HashaGoAiManager
 
             _lblPolicyBadge = new Label
             {
-                Text = "TILLÅT ALLT",
+                Text = "ALLOW ALL",
                 AutoSize = false,
                 Size = new Size(124, 30),
                 TextAlign = ContentAlignment.MiddleCenter,
@@ -354,7 +354,7 @@ namespace HashaGoAiManager
 
             _btnHudToggle = new RetroButton
             {
-                Text = _policy.Settings.ShowSysMonHud ? "HUD: PÅ" : "HUD: AV",
+                Text = _policy.Settings.ShowSysMonHud ? "HUD: ON" : "HUD: OFF",
                 Size = new Size(82, 30),
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
                 BackColor = _policy.Settings.ShowSysMonHud ? RetroColors.BadgeMint : RetroColors.PanelBg,
@@ -374,7 +374,7 @@ namespace HashaGoAiManager
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleLeft,
                 Font = new Font("Segoe UI", 9f),
-                Text = "Standardpolicy: Tillåt allt. Appen upptäcker, klassar och varnar. 'Blockera all AI' blockerar tillfälligt ALL AI — inklusive tillåten/vitlistad AI."
+                Text = "Default policy: Allow all. The app detects, classifies and warns. 'Block All AI' temporarily blocks ALL AI — including allowed/allowlisted AI."
             };
             _bannerPanel.Controls.Add(_lblBanner);
 
@@ -386,7 +386,7 @@ namespace HashaGoAiManager
                 Width = 650,
                 TextAlign = ContentAlignment.MiddleLeft,
                 Font = new Font("Segoe UI", 8.5f),
-                Text = "Initierar skyddsmotor v" + AppMeta.Version + "..."
+                Text = "Initializing protection engine v" + AppMeta.Version + "..."
             };
             _lblStatusRight = new Label
             {
@@ -395,7 +395,7 @@ namespace HashaGoAiManager
                 TextAlign = ContentAlignment.MiddleRight,
                 Font = new Font("Segoe UI", 8.5f),
                 ForeColor = RetroColors.TextMuted,
-                Text = "v" + AppMeta.Version + " · Regler " + AppMeta.RulesVersion + " · 0% telemetri · / söker · F5 uppdaterar"
+                Text = "v" + AppMeta.Version + " · Rules " + AppMeta.RulesVersion + " · 0% telemetry · / searches · F5 refreshes"
             };
             statusBar.Controls.Add(_lblStatusLeft);
             statusBar.Controls.Add(_lblStatusRight);
@@ -406,9 +406,9 @@ namespace HashaGoAiManager
             var sidebar = new BevelPanel { Dock = DockStyle.Left, Width = 184, Padding = new Padding(6), AutoScroll = true };
             string[] tabs =
             {
-                "Översikt", "Processer", "Nätverk", "Nätverksskydd", SiemTab, "Modeller & MCP", "Beteende (Sigma)",
-                "Windows-AI", "Fjärråtkomst", "Persistens", "Baslinje", "Regler",
-                "Logg (SIEM)", "Andra enheter", "Inställningar", "Uppdateringslogg", "Om"
+                "Overview", "Processes", "Network", "Network Shield", SiemTab, "Models & MCP", "Behavior (Sigma)",
+                "Windows AI", "Remote access", "Persistence", "Baseline", "Rules",
+                "Log (SIEM)", "Other devices", CleanerTab, "Settings", "Changelog", "About"
             };
 
             int y = 6;
@@ -441,24 +441,25 @@ namespace HashaGoAiManager
             Controls.Add(header);
 
             // Build all pages
-            _pages["Översikt"] = BuildOverviewPage();
-            _pages["Processer"] = BuildProcessesPage();
-            _pages["Nätverk"] = BuildNetworkPage();
-            _pages["Nätverksskydd"] = BuildNetShieldPage();
+            _pages["Overview"] = BuildOverviewPage();
+            _pages["Processes"] = BuildProcessesPage();
+            _pages["Network"] = BuildNetworkPage();
+            _pages["Network Shield"] = BuildNetShieldPage();
             _pages[SiemTab] = BuildSiemPage();
-            _pages["Modeller & MCP"] = BuildModelsAndMcpPage();
-            _pages["Beteende (Sigma)"] = BuildBehaviorPage();
-            _pages["Windows-AI"] = BuildWindowsAiPage();
-            _pages["Fjärråtkomst"] = BuildRemotePage();
-            _pages["Persistens"] = BuildPersistencePage();
-            _pages["Baslinje"] = BuildBaselinePage();
-            _pages["Regler"] = BuildRulesPage();
-            _pages["Logg (SIEM)"] = BuildLogPage();
-            _pages["Andra enheter"] = BuildMultiDevicePage();
-            _pages["Inställningar"] = BuildSettingsPage();
-            _pages["Uppdateringslogg"] = BuildChangelogPage();
-            _pages["Om"] = BuildAboutPage();
-            _pages["Filterlista"] = BuildFilterPage();
+            _pages["Models & MCP"] = BuildModelsAndMcpPage();
+            _pages["Behavior (Sigma)"] = BuildBehaviorPage();
+            _pages["Windows AI"] = BuildWindowsAiPage();
+            _pages["Remote access"] = BuildRemotePage();
+            _pages["Persistence"] = BuildPersistencePage();
+            _pages["Baseline"] = BuildBaselinePage();
+            _pages["Rules"] = BuildRulesPage();
+            _pages["Log (SIEM)"] = BuildLogPage();
+            _pages["Other devices"] = BuildMultiDevicePage();
+            _pages[CleanerTab] = BuildCleanerPage();
+            _pages["Settings"] = BuildSettingsPage();
+            _pages["Changelog"] = BuildChangelogPage();
+            _pages["About"] = BuildAboutPage();
+            _pages["Filter list"] = BuildFilterPage();
 
             foreach (var p in _pages.Values)
             {
@@ -519,7 +520,7 @@ namespace HashaGoAiManager
                 BackColor = RetroColors.CrtBg,
                 ForeColor = RetroColors.CrtGreen,
                 Font = new Font("Consolas", 8.8f),
-                Text = "Policy: Tillåt allt\r\nInitierar djupförsvar v" + AppMeta.Version + "..."
+                Text = "Policy: Allow all\r\nInitializing defense in depth v" + AppMeta.Version + "..."
             };
             hero.Controls.Add(_txtCrt);
 
@@ -536,12 +537,12 @@ namespace HashaGoAiManager
             for (int i = 0; i < 6; i++)
                 metricsPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 16.66f));
 
-            _cardPoster = new MetricCard("Poster") { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 6, 0) };
-            _cardTrovardiga = new MetricCard("Trovärdiga") { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 6, 0) };
-            _cardOkanda = new MetricCard("Okända") { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 6, 0) };
-            _cardOsakra = new MetricCard("Osäkra") { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 6, 0) };
-            _cardHogrisk = new MetricCard("Högrisk") { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 6, 0) };
-            _cardFjarr = new MetricCard("Fjärr/Tunnel") { Dock = DockStyle.Fill, Margin = new Padding(0) };
+            _cardPoster = new MetricCard("Items") { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 6, 0) };
+            _cardTrovardiga = new MetricCard("Trusted") { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 6, 0) };
+            _cardOkanda = new MetricCard("Unknown") { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 6, 0) };
+            _cardOsakra = new MetricCard("Unsafe") { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 6, 0) };
+            _cardHogrisk = new MetricCard("High risk") { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 6, 0) };
+            _cardFjarr = new MetricCard("Remote/Tunnel") { Dock = DockStyle.Fill, Margin = new Padding(0) };
 
             metricsPanel.Controls.Add(_cardPoster, 0, 0);
             metricsPanel.Controls.Add(_cardTrovardiga, 1, 0);
@@ -562,7 +563,7 @@ namespace HashaGoAiManager
             var actions = new BevelPanel { Dock = DockStyle.Top, Height = 122, Padding = new Padding(12) };
             actions.Controls.Add(new Label
             {
-                Text = "Åtgärder & Snabbkontroller",
+                Text = "Actions & Quick Checks",
                 UseMnemonic = false,
                 Location = new Point(12, 10),
                 AutoSize = true,
@@ -570,7 +571,7 @@ namespace HashaGoAiManager
             });
             actions.Controls.Add(new Label
             {
-                Text = "'Blockera all AI' blockerar TILLFÄLLIGT ALL AI — inklusive vitlistad AI (plus DoT 853 & AI-IP). Sparade regler återställs automatiskt vid Återställ.",
+                Text = "'Block All AI' TEMPORARILY blocks ALL AI — including allowlisted AI (plus DoT 853 & AI-IP). Saved rules are automatically restored on Restore.",
                 UseMnemonic = false,
                 Location = new Point(12, 34),
                 AutoSize = true,
@@ -579,7 +580,7 @@ namespace HashaGoAiManager
 
             _btnLockdown = new RetroButton
             {
-                Text = "Blockera all AI",
+                Text = "Block all AI",
                 Location = new Point(12, 66),
                 Size = new Size(148, 36),
                 BackColor = RetroColors.BtnBlush,
@@ -589,7 +590,7 @@ namespace HashaGoAiManager
 
             var btnRestore = new RetroButton
             {
-                Text = "Återställ",
+                Text = "Restore",
                 Location = new Point(168, 66),
                 Size = new Size(96, 36)
             };
@@ -597,7 +598,7 @@ namespace HashaGoAiManager
 
             var btnNetLock = new RetroButton
             {
-                Text = "Nätverkslås (Admin)",
+                Text = "Network Lock (Admin)",
                 Location = new Point(272, 66),
                 Size = new Size(172, 36)
             };
@@ -605,13 +606,13 @@ namespace HashaGoAiManager
             {
                 string extra = _policy.Settings.BlockPublicDohOnLockdown ? " --block-doh" : "";
                 bool ok = await Task.Run(() => LockdownEnforcer.RunElevatedSelf("--elevated-action block-all" + extra));
-                _audit.Append("firewall", "ADMIN_NET_LOCK", "FIREWALL+HOSTS+DOT", ok ? "Nätverkslås (Brandvägg + DoT 853 + Hosts) aktiverat." : "UAC avbröts eller misslyckades.");
+                _audit.Append("firewall", "ADMIN_NET_LOCK", "FIREWALL+HOSTS+DOT", ok ? "Network lock (Firewall + DoT 853 + Hosts) enabled." : "UAC was cancelled or failed.");
                 await RunScanAsync(true);
             };
 
             var btnExport = new RetroButton
             {
-                Text = "Andra enheter (Export)",
+                Text = "Other devices (Export)",
                 Location = new Point(452, 66),
                 Size = new Size(184, 36)
             };
@@ -619,7 +620,7 @@ namespace HashaGoAiManager
 
             var btnIntegrity = new RetroButton
             {
-                Text = "Verifiera integritet",
+                Text = "Verify integrity",
                 Location = new Point(644, 66),
                 Size = new Size(168, 36)
             };
@@ -642,7 +643,7 @@ namespace HashaGoAiManager
             };
             var lblAlertsHdr = new Label
             {
-                Text = "Larm & Djupförsvarsvarningar (MITRE ATLAS · OWASP LLM/Agentic/MCP)",
+                Text = "Alerts & Defense-in-Depth Warnings (MITRE ATLAS · OWASP LLM/Agentic/MCP)",
                 Dock = DockStyle.Top,
                 Height = 26,
                 UseMnemonic = false,
@@ -664,7 +665,7 @@ namespace HashaGoAiManager
             var root = new Panel { BackColor = RetroColors.Bg };
             var bar = new BevelPanel { Dock = DockStyle.Top, Height = 44, Padding = new Padding(8, 6, 8, 6) };
 
-            bar.Controls.Add(new Label { Text = "Sök:", Location = new Point(8, 12), AutoSize = true });
+            bar.Controls.Add(new Label { Text = "Search:", Location = new Point(8, 12), AutoSize = true });
             _txtSearchProcs = new TextBox { Location = new Point(44, 9), Width = 220 };
             _txtSearchProcs.TextChanged += (s, e) => PopulateProcessGrid();
             bar.Controls.Add(_txtSearchProcs);
@@ -677,21 +678,21 @@ namespace HashaGoAiManager
                 bar.Controls.Add(b);
                 bx += w + 6;
             };
-            addBtn("Tillåt (Vitlista)", 118, async (s, e) => await ActOnSelectedProcess("allow"));
-            addBtn("Blockera", 88, async (s, e) => await ActOnSelectedProcess("block"));
-            addBtn("Pausa", 74, async (s, e) => await ActOnSelectedProcess("suspend"));
-            addBtn("Återuppta", 92, async (s, e) => await ActOnSelectedProcess("resume"));
-            addBtn("Avsluta PID", 98, async (s, e) => await ActOnSelectedProcess("kill"));
+            addBtn("Allow (Allowlist)", 118, async (s, e) => await ActOnSelectedProcess("allow"));
+            addBtn("Block", 88, async (s, e) => await ActOnSelectedProcess("block"));
+            addBtn("Pause", 74, async (s, e) => await ActOnSelectedProcess("suspend"));
+            addBtn("Resume", 92, async (s, e) => await ActOnSelectedProcess("resume"));
+            addBtn("Kill PID", 98, async (s, e) => await ActOnSelectedProcess("kill"));
 
             _gridProcs = CreateRetroGrid();
             _gridProcs.Columns.Add("Pid", "PID");
             _gridProcs.Columns.Add("Name", "Process");
-            _gridProcs.Columns.Add("Category", "Kategori");
-            _gridProcs.Columns.Add("Signed", "Signatur / Utgivare");
+            _gridProcs.Columns.Add("Category", "Category");
+            _gridProcs.Columns.Add("Signed", "Signature / Publisher");
             _gridProcs.Columns.Add("Risk", "Risk");
-            _gridProcs.Columns.Add("Policy", "Effektiv Policy");
-            _gridProcs.Columns.Add("Parent", "Förälder");
-            _gridProcs.Columns.Add("Sha256", "SHA-256 (kort)");
+            _gridProcs.Columns.Add("Policy", "Effective Policy");
+            _gridProcs.Columns.Add("Parent", "Parent");
+            _gridProcs.Columns.Add("Sha256", "SHA-256 (short)");
 
             root.Controls.Add(_gridProcs);
             root.Controls.Add(bar);
@@ -705,47 +706,47 @@ namespace HashaGoAiManager
             if (pf == null) return;
             if (pf.IsSelfProtected && (action == "block" || action == "suspend" || action == "kill"))
             {
-                MessageBox.Show("Processen är systemskyddad och kan ej blockeras.", AppMeta.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("The process is system protected and cannot be blocked.", AppMeta.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             if (action == "allow" || action == "block")
             {
                 if (!EnsurePolicyWritable(true)) return;
-                if (!RequireAdminAuthIfEnabled((action == "allow" ? "Tillåt " : "Blockera ") + pf.Name, AdminGate.EditRule)) return;
+                if (!RequireAdminAuthIfEnabled((action == "allow" ? "Allow " : "Block ") + pf.Name, AdminGate.EditRule)) return;
             }
             else if (action == "resume")
             {
-                if (!RequireAdminAuthIfEnabled("Återuppta pausad process", AdminGate.ResumeProcess)) return;
+                if (!RequireAdminAuthIfEnabled("Resume paused process", AdminGate.ResumeProcess)) return;
             }
 
             if (action == "allow")
             {
                 _policy.SetAllow(pf.Id);
-                _audit.Append("policy", "ALLOWLIST", pf.Name, "Tillåten i overrides.json (ID: " + pf.Id + ")");
+                _audit.Append("policy", "ALLOWLIST", pf.Name, "Allowed in overrides.json (ID: " + pf.Id + ")");
             }
             else if (action == "block")
             {
                 _policy.SetBlock(pf.Id);
                 if (NativeProcessOps.SuspendProcess(pf.Pid)) _procGuard.SuspendedPids.Add(pf.Pid);
-                _audit.Append("policy", "BLOCK", pf.Name, "Blockerad & pausad (PID " + pf.Pid + ")");
+                _audit.Append("policy", "BLOCK", pf.Name, "Blocked & Paused (PID " + pf.Pid + ")");
             }
             else if (action == "suspend")
             {
                 if (NativeProcessOps.SuspendProcess(pf.Pid)) _procGuard.SuspendedPids.Add(pf.Pid);
-                _audit.Append("process", "SUSPEND", pf.Name, "Pausad manuellt (PID " + pf.Pid + ")");
+                _audit.Append("process", "SUSPEND", pf.Name, "Paused manually (PID " + pf.Pid + ")");
             }
             else if (action == "resume")
             {
                 NativeProcessOps.ResumeProcess(pf.Pid);
                 _procGuard.SuspendedPids.Remove(pf.Pid);
-                _audit.Append("process", "RESUME", pf.Name, "Återupptagen manuellt (PID " + pf.Pid + ")");
+                _audit.Append("process", "RESUME", pf.Name, "Resumed manually (PID " + pf.Pid + ")");
             }
             else if (action == "kill")
             {
-                if (MessageBox.Show("Avsluta processen " + pf.Name + " (PID " + pf.Pid + ")?", "Bekräfta", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                if (MessageBox.Show("Terminate process " + pf.Name + " (PID " + pf.Pid + ")?", "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                 {
-                    try { Process.GetProcessById(pf.Pid).Kill(); _audit.Append("process", "KILL", pf.Name, "Avslutad (PID " + pf.Pid + ")"); } catch { }
+                    try { Process.GetProcessById(pf.Pid).Kill(); _audit.Append("process", "KILL", pf.Name, "Terminated (PID " + pf.Pid + ")"); } catch { }
                 }
             }
             await RunScanAsync(true);
@@ -760,36 +761,36 @@ namespace HashaGoAiManager
             {
                 Location = new Point(8, 16),
                 Size = new Size(520, 22),
-                Text = "IPv4 + IPv6 TCP & UDP · LAN-exponering (0.0.0.0 / ::) · Omvända tunnlar · DoH/DoT-skydd"
+                Text = "IPv4 + IPv6 TCP & UDP · LAN Exposure (0.0.0.0 / ::) · Reverse tunnels · DoH/DoT protection"
             };
             bar.Controls.Add(_lblNetSummary);
 
-            var btnFwOn = new RetroButton { Text = "Aktivera Nätverkslås + DoT (Admin)", Location = new Point(540, 10), Size = new Size(230, 30), BackColor = RetroColors.BtnBlush };
+            var btnFwOn = new RetroButton { Text = "Enable Network Lock + DoT (Admin)", Location = new Point(540, 10), Size = new Size(230, 30), BackColor = RetroColors.BtnBlush };
             btnFwOn.Click += async (s, e) =>
             {
                 string extra = _policy.Settings.BlockPublicDohOnLockdown ? " --block-doh" : "";
                 await Task.Run(() => LockdownEnforcer.RunElevatedSelf("--elevated-action block-all" + extra));
                 await RunScanAsync(true);
             };
-            var btnFwOff = new RetroButton { Text = "Ta bort Nätverkslås", Location = new Point(778, 10), Size = new Size(156, 30) };
+            var btnFwOff = new RetroButton { Text = "Remove Network Lock", Location = new Point(778, 10), Size = new Size(156, 30) };
             btnFwOff.Click += async (s, e) =>
             {
-                if (!RequireAdminAuthIfEnabled("Ta bort Nätverkslås", AdminGate.RemoveNetLock)) return;
+                if (!RequireAdminAuthIfEnabled("Remove Network Lock", AdminGate.RemoveNetLock)) return;
                 bool ok = await Task.Run(() => LockdownEnforcer.RunElevatedSelf("--elevated-action unblock-all"));
-                _audit.Append("firewall", "ADMIN_NET_UNLOCK", "FIREWALL+HOSTS+DOT", ok ? "Nätverkslås borttaget." : "UAC avbröts eller misslyckades.");
+                _audit.Append("firewall", "ADMIN_NET_UNLOCK", "FIREWALL+HOSTS+DOT", ok ? "Network lock removed." : "UAC was cancelled or failed.");
                 await RunScanAsync(true);
             };
             bar.Controls.Add(btnFwOn);
             bar.Controls.Add(btnFwOff);
 
             _gridNet = CreateRetroGrid();
-            _gridNet.Columns.Add("Proto", "Protokoll");
+            _gridNet.Columns.Add("Proto", "Protocol");
             _gridNet.Columns.Add("Pid", "PID");
             _gridNet.Columns.Add("Proc", "Process");
-            _gridNet.Columns.Add("Local", "Lokal adress");
-            _gridNet.Columns.Add("Remote", "Fjärradress");
+            _gridNet.Columns.Add("Local", "Local address");
+            _gridNet.Columns.Add("Remote", "Remote address");
             _gridNet.Columns.Add("State", "Status");
-            _gridNet.Columns.Add("Label", "Bedömning / Exponering");
+            _gridNet.Columns.Add("Label", "Assessment / Exposure");
             _gridNet.Columns.Add("Tags", "MITRE / OWASP");
             _gridNet.Columns.Add("Policy", "Policy");
 
@@ -803,15 +804,15 @@ namespace HashaGoAiManager
             var tabs = new TabControl { Dock = DockStyle.Fill, Font = new Font("Segoe UI", 9f) };
 
             // Sub-tab 1: Static Model Scanner & Quarantine
-            var tpModels = new TabPage("Statisk Modellskanner & Karantän") { BackColor = RetroColors.Bg };
+            var tpModels = new TabPage("Static Model Scanner & Quarantine") { BackColor = RetroColors.Bg };
             var barM = new BevelPanel { Dock = DockStyle.Top, Height = 46, Padding = new Padding(8, 6, 8, 6) };
-            var btnScanFile = new RetroButton { Text = "Skanna valfri modellfil...", Location = new Point(8, 8), Size = new Size(178, 28) };
+            var btnScanFile = new RetroButton { Text = "Scan any model file...", Location = new Point(8, 8), Size = new Size(178, 28) };
             btnScanFile.Click += (s, e) =>
             {
                 using (var ofd = new OpenFileDialog
                 {
-                    Title = "Välj AI-modellfil för statisk kontroll (körs aldrig)",
-                    Filter = "AI-modeller|*.pkl;*.pickle;*.pt;*.pth;*.ckpt;*.bin;*.gguf;*.safetensors;*.onnx;*.h5;*.keras|Alla filer|*.*"
+                    Title = "Select an AI model file for static inspection (never executed)",
+                    Filter = "AI models|*.pkl;*.pickle;*.pt;*.pth;*.ckpt;*.bin;*.gguf;*.safetensors;*.onnx;*.h5;*.keras|All files|*.*"
                 })
                 {
                     if (ofd.ShowDialog() == DialogResult.OK)
@@ -827,45 +828,45 @@ namespace HashaGoAiManager
                         try { _threatLogger.LogNew(_lastReport, _audit); } catch { }
                         PopulateModelsGrid();
                         _audit.Append("model", "MANUAL_MODEL_SCAN", f.FileName, f.Format + " | Risk=" + f.RiskScore + " | " + f.Details);
-                        MessageBox.Show("Fil: " + f.FileName + "\nFormat: " + f.Format + "\nRisk: " + f.RiskLevel.ToUpperInvariant() + " (" + f.RiskScore + ")\nMITRE/OWASP: " + f.MitreAtlas + " / " + f.OwaspTag + "\n\n" + f.Details,
-                            "Statisk Modellskanner (0% exekvering)", MessageBoxButtons.OK, f.RiskScore >= 70 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
+                        MessageBox.Show("File: " + f.FileName + "\nFormat: " + f.Format + "\nRisk: " + f.RiskLevel.ToUpperInvariant() + " (" + f.RiskScore + ")\nMITRE/OWASP: " + f.MitreAtlas + " / " + f.OwaspTag + "\n\n" + f.Details,
+                            "Static Model Scanner (0% execution)", MessageBoxButtons.OK, f.RiskScore >= 70 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
                     }
                 }
             };
-            var btnQuarantine = new RetroButton { Text = "Sätt vald fil i Karantän", Location = new Point(194, 8), Size = new Size(170, 28), BackColor = RetroColors.BtnBlush };
+            var btnQuarantine = new RetroButton { Text = "Quarantine selected file", Location = new Point(194, 8), Size = new Size(170, 28), BackColor = RetroColors.BtnBlush };
             btnQuarantine.Click += async (s, e) =>
             {
                 if (_gridModels.SelectedRows.Count == 0) return;
                 var mf = _gridModels.SelectedRows[0].Tag as ModelScanFinding;
                 if (mf == null || !File.Exists(mf.FilePath)) return;
-                if (MessageBox.Show("Flytta '" + mf.FileName + "' till säker karantän (kan återställas)?\n\n" + mf.FilePath,
-                    "Bekräfta Karantän", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+                if (MessageBox.Show("Move '" + mf.FileName + "' to safe quarantine (can be restored)?\n\n" + mf.FilePath,
+                    "Confirm Quarantine", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
                 {
                     try
                     {
                         var rec = _modelScanner.QuarantineFile(mf.FilePath, mf.Details, _audit);
-                        MessageBox.Show("Filen flyttades till karantän:\n" + rec.QuarantinedPath + "\nSHA-256: " + rec.Sha256, "Karantän klar", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        MessageBox.Show("The file was moved to quarantine:\n" + rec.QuarantinedPath + "\nSHA-256: " + rec.Sha256, "Quarantine done", MessageBoxButtons.OK, MessageBoxIcon.Information);
                         await RunScanAsync(true);
                     }
-                    catch (Exception ex) { MessageBox.Show("Kunde ej flytta till karantän: " + ex.Message, AppMeta.Name, MessageBoxButtons.OK, MessageBoxIcon.Error); }
+                    catch (Exception ex) { MessageBox.Show("Couldn't move to quarantine: " + ex.Message, AppMeta.Name, MessageBoxButtons.OK, MessageBoxIcon.Error); }
                 }
             };
-            var btnRestoreQ = new RetroButton { Text = "Visa / Återställ Karantän", Location = new Point(372, 8), Size = new Size(176, 28) };
+            var btnRestoreQ = new RetroButton { Text = "View / Restore Quarantine", Location = new Point(372, 8), Size = new Size(176, 28) };
             btnRestoreQ.Click += async (s, e) =>
             {
                 var qList = _modelScanner.ListQuarantined();
                 if (qList.Count == 0)
                 {
-                    MessageBox.Show("Karantänen är tom.", AppMeta.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show("The quarantine is empty.", AppMeta.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
                 var latest = qList[qList.Count - 1];
-                if (MessageBox.Show("Karantän innehåller " + qList.Count + " fil(er).\nSenaste: " + latest.FileName + "\nUrsprung: " + latest.OriginalPath + "\nSHA-256: " + latest.Sha256 + "\n\nVill du återställa den senaste filen?",
-                    "Karantänhantering", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                if (MessageBox.Show("Quarantine contains " + qList.Count + " file(s).\nLatest: " + latest.FileName + "\nOrigin: " + latest.OriginalPath + "\nSHA-256: " + latest.Sha256 + "\n\nDo you want to restore the latest file?",
+                    "Quarantine management", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                 {
-                    if (!RequireAdminAuthIfEnabled("Återställ fil från karantän", AdminGate.RestoreQuarantine)) return;
+                    if (!RequireAdminAuthIfEnabled("Restore file from quarantine", AdminGate.RestoreQuarantine)) return;
                     bool ok = _modelScanner.RestoreQuarantinedFile(latest.Id, _audit);
-                    MessageBox.Show(ok ? "Filen återställdes." : "Kunde ej återställa filen (målfilen kanske redan finns).", AppMeta.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show(ok ? "The file was restored." : "Failed to restore file (target file may already exist).", AppMeta.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
                     await RunScanAsync(true);
                 }
             };
@@ -874,53 +875,53 @@ namespace HashaGoAiManager
             barM.Controls.Add(btnRestoreQ);
 
             _gridModels = CreateRetroGrid();
-            _gridModels.Columns.Add("Name", "Modellfil");
+            _gridModels.Columns.Add("Name", "Model file");
             _gridModels.Columns.Add("Fmt", "Format");
             _gridModels.Columns.Add("Risk", "Risk");
             _gridModels.Columns.Add("Tags", "MITRE / OWASP");
-            _gridModels.Columns.Add("Details", "Statisk opkod-/headeranalys");
-            _gridModels.Columns.Add("Path", "Sökväg");
+            _gridModels.Columns.Add("Details", "Static opcode/header analysis");
+            _gridModels.Columns.Add("Path", "Path");
             tpModels.Controls.Add(_gridModels);
             tpModels.Controls.Add(barM);
 
             // Sub-tab 2: MCP & Agent Auditor with Rug-Pull Pinning
-            var tpMcp = new TabPage("MCP- & Agentgranskare (Rug-Pull-skydd)") { BackColor = RetroColors.Bg };
+            var tpMcp = new TabPage("MCP & Agent Auditor (Rug-Pull Protection)") { BackColor = RetroColors.Bg };
             var barMcp = new BevelPanel { Dock = DockStyle.Top, Height = 46, Padding = new Padding(8, 6, 8, 6) };
-            var btnPinMcp = new RetroButton { Text = "Godkänn & Pinna vald MCP (SHA-256)", Location = new Point(8, 8), Size = new Size(248, 28) };
+            var btnPinMcp = new RetroButton { Text = "Approve & Pin selected MCP (SHA-256)", Location = new Point(8, 8), Size = new Size(248, 28) };
             btnPinMcp.Click += async (s, e) =>
             {
                 if (_gridMcp.SelectedRows.Count == 0) return;
                 var mf = _gridMcp.SelectedRows[0].Tag as McpAuditFinding;
                 if (mf == null) return;
-                if (!RequireAdminAuthIfEnabled("Godkänn och pinna MCP-server", AdminGate.PinMcp)) return;
+                if (!RequireAdminAuthIfEnabled("Approve and pin MCP server", AdminGate.PinMcp)) return;
                 _mcpAuditor.ApprovePin(mf, _audit);
-                MessageBox.Show("MCP-servern '" + mf.ServerName + "' är nu SHA-256-pinnad i mcp-pins.json.\nOm filen ändras i efterhand utlöses ett KRITISKT Rug-Pull-larm.",
-                    "MCP-pinning sparad", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("The MCP server '" + mf.ServerName + "' is now SHA-256 pinned in mcp-pins.json.\nIf the file is modified afterwards, a CRITICAL Rug-Pull alert is triggered.",
+                    "MCP pinning saved", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 await RunScanAsync(true);
             };
-            var lblMcpHint = new Label { Text = "100% statisk analys — inga MCP-servrar startas någonsin under skanning.", Location = new Point(268, 14), AutoSize = true, ForeColor = RetroColors.TextMuted };
+            var lblMcpHint = new Label { Text = "100% static analysis — no MCP servers are ever started during scanning.", Location = new Point(268, 14), AutoSize = true, ForeColor = RetroColors.TextMuted };
             barMcp.Controls.Add(btnPinMcp);
             barMcp.Controls.Add(lblMcpHint);
 
             _gridMcp = CreateRetroGrid();
-            _gridMcp.Columns.Add("Srv", "MCP-server / Regelfil");
-            _gridMcp.Columns.Add("Pin", "Pin-status");
+            _gridMcp.Columns.Add("Srv", "MCP Server / Rules File");
+            _gridMcp.Columns.Add("Pin", "Pin status");
             _gridMcp.Columns.Add("Risk", "Risk");
             _gridMcp.Columns.Add("Tags", "MITRE / OWASP");
-            _gridMcp.Columns.Add("Cmd", "Kommando");
-            _gridMcp.Columns.Add("Details", "Fynd (Unicode / Injektion / Rug-Pull)");
-            _gridMcp.Columns.Add("Path", "Konfigfil");
+            _gridMcp.Columns.Add("Cmd", "Command");
+            _gridMcp.Columns.Add("Details", "Findings (Unicode / Injection / Rug-Pull)");
+            _gridMcp.Columns.Add("Path", "Config file");
             tpMcp.Controls.Add(_gridMcp);
             tpMcp.Controls.Add(barMcp);
 
             // Sub-tab 3: Shadow-AI & Masked API Keys
-            var tpShadow = new TabPage("Shadow-AI & Maskerade API-nycklar") { BackColor = RetroColors.Bg };
+            var tpShadow = new TabPage("Shadow AI & Masked API Keys") { BackColor = RetroColors.Bg };
             _gridShadow = CreateRetroGrid();
-            _gridShadow.Columns.Add("Kind", "Typ");
-            _gridShadow.Columns.Add("Title", "Fynd");
+            _gridShadow.Columns.Add("Kind", "Type");
+            _gridShadow.Columns.Add("Title", "Findings");
             _gridShadow.Columns.Add("Risk", "Risk");
-            _gridShadow.Columns.Add("Location", "Plats");
-            _gridShadow.Columns.Add("Details", "Detaljer (hemligheter maskerade)");
+            _gridShadow.Columns.Add("Location", "Location");
+            _gridShadow.Columns.Add("Details", "Details (Secrets Masked)");
             tpShadow.Controls.Add(_gridShadow);
 
             tabs.TabPages.Add(tpModels);
@@ -936,17 +937,17 @@ namespace HashaGoAiManager
             info.Controls.Add(new Label
             {
                 Dock = DockStyle.Fill,
-                Text = "Sigma-inspirerade beteenderegler: AI som startar PowerShell/cmd/mshta/curl, kodade kommandon (-enc), omdöpta systembinärer (PE OriginalFilename) samt valfri Security (4688) / Sysmon (Event ID 1)."
+                Text = "Sigma-inspired behavior rules: AI launching PowerShell/cmd/mshta/curl, encoded commands (-enc), renamed system binaries (PE OriginalFilename) as well as optional Security (4688) / Sysmon (Event ID 1)."
             });
 
             _gridBehavior = CreateRetroGrid();
-            _gridBehavior.Columns.Add("Rule", "Regel-ID");
-            _gridBehavior.Columns.Add("Name", "Beteenderegel");
+            _gridBehavior.Columns.Add("Rule", "Rule ID");
+            _gridBehavior.Columns.Add("Name", "Behavior rule");
             _gridBehavior.Columns.Add("Risk", "Risk");
             _gridBehavior.Columns.Add("Tags", "MITRE / OWASP");
             _gridBehavior.Columns.Add("Proc", "Process (PID)");
-            _gridBehavior.Columns.Add("Parent", "Förälder");
-            _gridBehavior.Columns.Add("Details", "Detaljer / Kommandorad");
+            _gridBehavior.Columns.Add("Parent", "Parent");
+            _gridBehavior.Columns.Add("Details", "Details / Command line");
 
             root.Controls.Add(_gridBehavior);
             root.Controls.Add(info);
@@ -957,10 +958,10 @@ namespace HashaGoAiManager
         {
             var root = new Panel { BackColor = RetroColors.Bg };
             _gridWinAi = CreateRetroGrid();
-            _gridWinAi.Columns.Add("Comp", "Windows-AI-komponent");
+            _gridWinAi.Columns.Add("Comp", "Windows AI component");
             _gridWinAi.Columns.Add("Status", "Status");
             _gridWinAi.Columns.Add("Risk", "Risk");
-            _gridWinAi.Columns.Add("Path", "Register / Sökväg");
+            _gridWinAi.Columns.Add("Path", "Registry / Path");
             root.Controls.Add(_gridWinAi);
             return root;
         }
@@ -969,10 +970,10 @@ namespace HashaGoAiManager
         {
             var root = new Panel { BackColor = RetroColors.Bg };
             _gridRemote = CreateRetroGrid();
-            _gridRemote.Columns.Add("Type", "Typ");
-            _gridRemote.Columns.Add("Name", "Process / Resurs");
+            _gridRemote.Columns.Add("Type", "Type");
+            _gridRemote.Columns.Add("Name", "Process / Resource");
             _gridRemote.Columns.Add("Risk", "Risk");
-            _gridRemote.Columns.Add("Details", "Detaljer");
+            _gridRemote.Columns.Add("Details", "Details");
             root.Controls.Add(_gridRemote);
             return root;
         }
@@ -981,25 +982,25 @@ namespace HashaGoAiManager
         {
             var tabs = new TabControl { Dock = DockStyle.Fill, Font = new Font("Segoe UI", 9f) };
 
-            var tpDeep = new TabPage("Djup Persistens (Run · Schemalagt · Tjänster · WMI · PowerShell)") { BackColor = RetroColors.Bg };
+            var tpDeep = new TabPage("Deep Persistence (Run · Scheduled · Services · WMI · PowerShell)") { BackColor = RetroColors.Bg };
             _gridPersist = CreateRetroGrid();
-            _gridPersist.Columns.Add("Source", "Källa");
-            _gridPersist.Columns.Add("Name", "Namn");
+            _gridPersist.Columns.Add("Source", "Source");
+            _gridPersist.Columns.Add("Name", "Name");
             _gridPersist.Columns.Add("Risk", "Risk");
-            _gridPersist.Columns.Add("New", "Ny sedan baslinje");
+            _gridPersist.Columns.Add("New", "New since baseline");
             _gridPersist.Columns.Add("Tags", "MITRE / OWASP");
-            _gridPersist.Columns.Add("Why", "Bedömning");
-            _gridPersist.Columns.Add("Cmd", "Kommando / Mål");
+            _gridPersist.Columns.Add("Why", "Assessment");
+            _gridPersist.Columns.Add("Cmd", "Command / Target");
             tpDeep.Controls.Add(_gridPersist);
 
-            var tpExt = new TabPage("Webbläsartillägg & Behörigheter (Alla Chrome/Edge/Brave-profiler)") { BackColor = RetroColors.Bg };
+            var tpExt = new TabPage("Browser Extensions & Permissions (All Chrome/Edge/Brave Profiles)") { BackColor = RetroColors.Bg };
             _gridExtensions = CreateRetroGrid();
-            _gridExtensions.Columns.Add("Browser", "Webbläsare");
-            _gridExtensions.Columns.Add("Profile", "Profil");
-            _gridExtensions.Columns.Add("Name", "Tillägg");
-            _gridExtensions.Columns.Add("Ai", "AI-koppling");
+            _gridExtensions.Columns.Add("Browser", "Web browser");
+            _gridExtensions.Columns.Add("Profile", "Profile");
+            _gridExtensions.Columns.Add("Name", "Extension");
+            _gridExtensions.Columns.Add("Ai", "AI related");
             _gridExtensions.Columns.Add("Risk", "Risk");
-            _gridExtensions.Columns.Add("Perms", "Högriskbehörigheter");
+            _gridExtensions.Columns.Add("Perms", "High risk permissions");
             _gridExtensions.Columns.Add("Tags", "MITRE / OWASP");
             tpExt.Controls.Add(_gridExtensions);
 
@@ -1012,14 +1013,14 @@ namespace HashaGoAiManager
         {
             var root = new Panel { BackColor = RetroColors.Bg };
             var bar = new BevelPanel { Dock = DockStyle.Top, Height = 46, Padding = new Padding(8, 6, 8, 6) };
-            var btnSave = new RetroButton { Text = "Spara ny baslinje nu", Location = new Point(8, 8), Size = new Size(170, 28) };
+            var btnSave = new RetroButton { Text = "Save new baseline now", Location = new Point(8, 8), Size = new Size(170, 28) };
             btnSave.Click += async (s, e) =>
             {
-                if (!RequireAdminAuthIfEnabled("Spara ny systembaslinje", AdminGate.SaveBaseline)) return;
-                if (!_slowScanDone) { MessageBox.Show("Vänta tills den första fullskanningen är klar.", AppMeta.Name); return; }
+                if (!RequireAdminAuthIfEnabled("Save new system baseline", AdminGate.SaveBaseline)) return;
+                if (!_slowScanDone) { MessageBox.Show("Wait for the first full scan to complete.", AppMeta.Name); return; }
                 _threatEngine.SaveBaseline(_lastReport, _audit, _persistAuditor);
                 await RunScanAsync(true);
-                MessageBox.Show("Ny systembaslinje sparad!", AppMeta.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("New system baseline saved!", AppMeta.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
             };
             bar.Controls.Add(btnSave);
 
@@ -1042,9 +1043,9 @@ namespace HashaGoAiManager
         {
             var root = new Panel { BackColor = RetroColors.Bg };
             var bar = new BevelPanel { Dock = DockStyle.Top, Height = 54, Padding = new Padding(8, 6, 8, 6) };
-            _lblRulesHeader = new Label { Location = new Point(8, 6), AutoSize = true, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), Text = "Sparade regler (overrides.json)" };
+            _lblRulesHeader = new Label { Location = new Point(8, 6), AutoSize = true, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), Text = "Saved rules (overrides.json)" };
             _lblPolicyIntegrity = new Label { Location = new Point(8, 28), AutoSize = true, ForeColor = RetroColors.TextMuted, Text = "" };
-            var btnDel = new RetroButton { Text = "Ta bort vald regel", Location = new Point(540, 12), Size = new Size(150, 28) };
+            var btnDel = new RetroButton { Text = "Delete selected rule", Location = new Point(540, 12), Size = new Size(150, 28) };
             btnDel.Click += async (s, e) =>
             {
                 if (_gridRules.SelectedRows.Count == 0) return;
@@ -1052,32 +1053,32 @@ namespace HashaGoAiManager
                 if (!string.IsNullOrEmpty(id))
                 {
                     if (!EnsurePolicyWritable(true)) return;
-                    if (!RequireAdminAuthIfEnabled("Ta bort regel", AdminGate.DeleteRule)) return;
+                    if (!RequireAdminAuthIfEnabled("Delete rule", AdminGate.DeleteRule)) return;
                     _policy.RemoveRule(id);
-                    _audit.Append("policy", "REMOVE_OVERRIDE", id, "Regel borttagen.");
+                    _audit.Append("policy", "REMOVE_OVERRIDE", id, "Rule removed.");
                     await RunScanAsync(true);
                 }
             };
             bar.Controls.Add(_lblRulesHeader);
             bar.Controls.Add(_lblPolicyIntegrity);
             bar.Controls.Add(btnDel);
-            _btnAcceptPolicy = new RetroButton { Text = "Godkänn ändrad policy", Location = new Point(698, 12), Size = new Size(180, 28), BackColor = RetroColors.BadgeYellow, Visible = _policy.TamperDetected };
+            _btnAcceptPolicy = new RetroButton { Text = "Accept changed policy", Location = new Point(698, 12), Size = new Size(180, 28), BackColor = RetroColors.BadgeYellow, Visible = _policy.TamperDetected };
             _btnAcceptPolicy.Click += async (s, e) =>
             {
                 if (!_policy.TamperDetected || !EnsurePolicyWritable(true) || !EnsurePolicyWritable(false)) return;
-                if (MessageBox.Show("Policyfilerna har ändrats utanför programmet.\n\nHar du granskat reglerna och vill godkänna nuvarande innehåll?", "Godkänn ändrad policy", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
-                if (!RequireAdminAuthIfEnabled("Godkänn ändrad policy", AdminGate.ChangeSettings)) return;
+                if (MessageBox.Show("The policy files have been modified outside of the program.\n\nHave you reviewed the rules and want to approve current content?", "Accept changed policy", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+                if (!RequireAdminAuthIfEnabled("Accept changed policy", AdminGate.ChangeSettings)) return;
                 _policy.AcceptCurrentState();
-                _audit.Append("policy", "POLICY_TAMPER_ACCEPTED", "POLICY", "Användaren godkände nuvarande policyinnehåll.");
+                _audit.Append("policy", "POLICY_TAMPER_ACCEPTED", "POLICY", "User accepted current policy content.");
                 _btnAcceptPolicy.Visible = false;
                 await RunScanAsync(true);
             };
             bar.Controls.Add(_btnAcceptPolicy);
 
             _gridRules = CreateRetroGrid();
-            _gridRules.Columns.Add("Id", "Regel-ID");
-            _gridRules.Columns.Add("Saved", "Sparad regel (overrides.json)");
-            _gridRules.Columns.Add("Effective", "Effektiv status just nu");
+            _gridRules.Columns.Add("Id", "Rule ID");
+            _gridRules.Columns.Add("Saved", "Saved rule (overrides.json)");
+            _gridRules.Columns.Add("Effective", "Effective status right now");
 
             root.Controls.Add(_gridRules);
             root.Controls.Add(bar);
@@ -1089,21 +1090,21 @@ namespace HashaGoAiManager
             var root = new Panel { BackColor = RetroColors.Bg };
             var bar = new BevelPanel { Dock = DockStyle.Top, Height = 46, Padding = new Padding(8, 6, 8, 6) };
 
-            var btnVerify = new RetroButton { Text = "Verifiera SHA-256-kedja", Location = new Point(8, 8), Size = new Size(176, 28) };
+            var btnVerify = new RetroButton { Text = "Verify SHA-256 chain", Location = new Point(8, 8), Size = new Size(176, 28) };
             btnVerify.Click += (s, e) => UpdateAuditView(true);
 
-            var btnCsv = new RetroButton { Text = "Exportera CSV", Location = new Point(192, 8), Size = new Size(116, 28) };
+            var btnCsv = new RetroButton { Text = "Export CSV", Location = new Point(192, 8), Size = new Size(116, 28) };
             btnCsv.Click += (s, e) =>
             {
                 using (var sfd = new SaveFileDialog { Filter = "CSV|*.csv", FileName = "hashago-ai-siem-log.csv" })
-                    if (sfd.ShowDialog() == DialogResult.OK) { _audit.ExportCsv(sfd.FileName); MessageBox.Show("Exporterad till " + sfd.FileName); }
+                    if (sfd.ShowDialog() == DialogResult.OK) { _audit.ExportCsv(sfd.FileName); MessageBox.Show("Exported to " + sfd.FileName); }
             };
 
-            var btnJson = new RetroButton { Text = "Exportera JSON", Location = new Point(316, 8), Size = new Size(120, 28) };
+            var btnJson = new RetroButton { Text = "Export JSON", Location = new Point(316, 8), Size = new Size(120, 28) };
             btnJson.Click += (s, e) =>
             {
                 using (var sfd = new SaveFileDialog { Filter = "JSON|*.json", FileName = "hashago-ai-siem-log.json" })
-                    if (sfd.ShowDialog() == DialogResult.OK) { _audit.ExportJson(sfd.FileName); MessageBox.Show("Exporterad till " + sfd.FileName); }
+                    if (sfd.ShowDialog() == DialogResult.OK) { _audit.ExportJson(sfd.FileName); MessageBox.Show("Exported to " + sfd.FileName); }
             };
 
             _lblLogVerify = new Label { Location = new Point(450, 14), AutoSize = true, Font = new Font("Segoe UI", 9f, FontStyle.Bold) };
@@ -1114,11 +1115,11 @@ namespace HashaGoAiManager
 
             _gridLog = CreateRetroGrid();
             _gridLog.Columns.Add("Seq", "#");
-            _gridLog.Columns.Add("Time", "Tid (lokal)");
-            _gridLog.Columns.Add("Kind", "Kategori");
-            _gridLog.Columns.Add("Action", "Åtgärd");
-            _gridLog.Columns.Add("Target", "Mål");
-            _gridLog.Columns.Add("Details", "Detaljer");
+            _gridLog.Columns.Add("Time", "Time (local)");
+            _gridLog.Columns.Add("Kind", "Category");
+            _gridLog.Columns.Add("Action", "Action");
+            _gridLog.Columns.Add("Target", "Target");
+            _gridLog.Columns.Add("Details", "Details");
             _gridLog.Columns.Add("Hash", "SHA-256");
 
             root.Controls.Add(_gridLog);
@@ -1132,21 +1133,21 @@ namespace HashaGoAiManager
             var top = new BevelPanel { Dock = DockStyle.Top, Height = 86, Padding = new Padding(12) };
             top.Controls.Add(new Label
             {
-                Text = "Skydda andra enheter (Android · Router/DNS · Linux · Windows)",
+                Text = "Protect other devices (Android · Router/DNS · Linux · Windows)",
                 Location = new Point(12, 10),
                 AutoSize = true,
                 Font = new Font("Segoe UI", 11f, FontStyle.Bold)
             });
             top.Controls.Add(new Label
             {
-                Text = "Exporterar färdiga, 100% lokala blocklistor och brandväggsskript med SHA-256-kontrollsummor till Skrivbordet.",
+                Text = "Exports ready-made, 100% local blocklists and firewall scripts with SHA-256 checksums to the Desktop.",
                 Location = new Point(12, 34),
                 AutoSize = true,
                 ForeColor = RetroColors.TextMuted
             });
             var btnExp = new RetroButton
             {
-                Text = "Exportera allt till Skrivbordet nu",
+                Text = "Export all to Desktop now",
                 Location = new Point(12, 52),
                 Size = new Size(240, 28),
                 BackColor = RetroColors.BadgeMint,
@@ -1164,20 +1165,20 @@ namespace HashaGoAiManager
                 Font = new Font("Consolas", 9.2f),
                 BackColor = Color.White,
                 Text =
-@"EXPORTPAKETET INNEHÅLLER 11 VERIFIERADE FILER:
+@"THE EXPORT PACKAGE CONTAINS 11 VERIFIED FILES:
   1. hosts-ai-blocklist.txt            — Windows / macOS / Linux / Android NetGuard
-  2. adguard-home-rules.txt            — AdGuard Home (||domän^)
+  2. adguard-home-rules.txt            — AdGuard Home (||domain^)
   3. pihole-domains.txt                — Pi-hole Exact Deny
   4. dnsmasq-ai-block.conf             — OpenWrt / dnsmasq
   5. unbound-ai-block.conf             — OPNsense / pfSense / Unbound
   6. rpz-ai-block.zone                 — BIND9 / DNS Response Policy Zone (RPZ)
   7. technitium-blocklist.txt          — Technitium DNS Server
-  8. linux-nftables-ai-block.sh        — Linux nftables (med --undo)
-  9. windows-firewall-ai-lockdown.ps1  — Windows Firewall + DoT 853 + valfri -BlockDoh (med -Undo)
- 10. GUIDE-ANDRA-ENHETER.txt           — Svensk steg-för-steg-guide (inkl. Android RethinkDNS & NetGuard)
- 11. CHECKSUMS.sha256                  — SHA-256-kontrollsummor för samtliga exporterade filer
+  8. linux-nftables-ai-block.sh        — Linux nftables (with --undo)
+  9. windows-firewall-ai-lockdown.ps1  — Windows Firewall + DoT 853 + optional -BlockDoh (with -Undo)
+ 10. GUIDE-ANDRA-ENHETER.txt           — Step-by-step guide (incl. Android RethinkDNS & NetGuard)
+ 11. CHECKSUMS.sha256                  — SHA-256 checksums for all exported files
 
-Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad exportmapp."
+Click 'Export all to Desktop now' to create a time-stamped export folder."
             };
 
             root.Controls.Add(_txtExportStatus);
@@ -1190,17 +1191,17 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
             try
             {
                 var res = MultiDeviceExporter.ExportAll(_sigs, null, _audit);
-                string msg = "EXPORT KLAR (" + res.GeneratedFiles.Count + " filer + CHECKSUMS.sha256)\r\n" +
-                             "Mapp: " + res.OutputFolder + "\r\n" +
-                             "AI-domäner: " + res.DomainCount + " st\r\n\r\n" +
-                             "Filer:\r\n  • " + string.Join("\r\n  • ", res.GeneratedFiles) + "\r\n  • CHECKSUMS.sha256";
+                string msg = "EXPORT DONE (" + res.GeneratedFiles.Count + " files + CHECKSUMS.sha256)\r\n" +
+                             "Folder: " + res.OutputFolder + "\r\n" +
+                             "AI domains: " + res.DomainCount + " st\r\n\r\n" +
+                             "Files:\r\n  • " + string.Join("\r\n  • ", res.GeneratedFiles) + "\r\n  • CHECKSUMS.sha256";
                 if (_txtExportStatus != null) _txtExportStatus.Text = msg;
-                MessageBox.Show("Exporterade " + res.GeneratedFiles.Count + " filer + CHECKSUMS.sha256 till:\n" + res.OutputFolder,
-                    "Export för andra enheter klar", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Exported " + res.GeneratedFiles.Count + " files + CHECKSUMS.sha256 to:\n" + res.OutputFolder,
+                    "Export for other devices ready", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Export misslyckades: " + ex.Message, AppMeta.Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Export failed: " + ex.Message, AppMeta.Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -1208,36 +1209,36 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
         {
             var root = new BevelPanel { Padding = new Padding(16), AutoScroll = true };
             int y = 14;
-            root.Controls.Add(new Label { Text = "Inställningar & Skyddsnivå (v" + AppMeta.Version + ")", Location = new Point(16, y), AutoSize = true, Font = new Font("Segoe UI", 11.5f, FontStyle.Bold) });
+            root.Controls.Add(new Label { Text = "Settings & Protection Level (v" + AppMeta.Version + ")", Location = new Point(16, y), AutoSize = true, Font = new Font("Segoe UI", 11.5f, FontStyle.Bold) });
             y += 34;
 
-            _chkAutoBlock = new CheckBox { Text = "Auto-blockera AI-processer klassade som 'osäker'", Location = new Point(16, y), AutoSize = true, Checked = _policy.Settings.AutoBlockOsaker };
+            _chkAutoBlock = new CheckBox { Text = "Auto-block AI processes classified as 'unsafe'", Location = new Point(16, y), AutoSize = true, Checked = _policy.Settings.AutoBlockOsaker };
             y += 28;
-            _chkTerminateLock = new CheckBox { Text = "Avsluta (Kill) AI-processer vid Total AI-låsning i stället för att pausa (Suspend)", Location = new Point(16, y), AutoSize = true, Checked = _policy.Settings.TerminateOnLockdown };
+            _chkTerminateLock = new CheckBox { Text = "Kill AI processes on Total AI lockdown instead of Suspend", Location = new Point(16, y), AutoSize = true, Checked = _policy.Settings.TerminateOnLockdown };
             y += 28;
-            _chkBlockDoh = new CheckBox { Text = "Blockera kända publika DoH-resolvers (1.1.1.1, 8.8.8.8, 9.9.9.9 m.fl. på 443) vid Total AI-låsning", Location = new Point(16, y), AutoSize = true, Checked = _policy.Settings.BlockPublicDohOnLockdown };
+            _chkBlockDoh = new CheckBox { Text = "Block known public DoH resolvers (1.1.1.1, 8.8.8.8, 9.9.9.9, etc. on 443) during Total AI lockdown", Location = new Point(16, y), AutoSize = true, Checked = _policy.Settings.BlockPublicDohOnLockdown };
             y += 28;
-            _chkBlockAiIps = new CheckBox { Text = "Blockera upplösta IP-adresser för stora AI-domäner i Windows-brandväggen vid Total AI-låsning", Location = new Point(16, y), AutoSize = true, Checked = _policy.Settings.BlockResolvedAiIpsOnLockdown };
+            _chkBlockAiIps = new CheckBox { Text = "Block resolved IP addresses of major AI domains in Windows Firewall during Total AI lockdown", Location = new Point(16, y), AutoSize = true, Checked = _policy.Settings.BlockResolvedAiIpsOnLockdown };
             y += 28;
-            _chkEventLogBehavior = new CheckBox { Text = "Aktivera Windows Security (4688) / Sysmon (Event ID 1) för Sigma-beteenderegler", Location = new Point(16, y), AutoSize = true, Checked = _policy.Settings.EnableEventLogBehaviorCheck };
+            _chkEventLogBehavior = new CheckBox { Text = "Enable Windows Security (4688) / Sysmon (Event ID 1) for Sigma behavior rules", Location = new Point(16, y), AutoSize = true, Checked = _policy.Settings.EnableEventLogBehaviorCheck };
             y += 28;
-            _chkStartWin = new CheckBox { Text = "Starta HashaGO-AI Manager automatiskt med Windows", Location = new Point(16, y), AutoSize = true, Checked = _policy.Settings.StartWithWindows };
+            _chkStartWin = new CheckBox { Text = "Start HashaGO AI-Manager automatically with Windows", Location = new Point(16, y), AutoSize = true, Checked = _policy.Settings.StartWithWindows };
             y += 28;
-            _chkToastOsaker = new CheckBox { Text = "Visa systemfältsnotis vid osäkra fynd", Location = new Point(16, y), AutoSize = true, Checked = _policy.Settings.ToastOsaker };
+            _chkToastOsaker = new CheckBox { Text = "Show tray notification for unsafe findings", Location = new Point(16, y), AutoSize = true, Checked = _policy.Settings.ToastOsaker };
             y += 28;
-            _chkToastHigh = new CheckBox { Text = "Visa systemfältsnotis vid högrisk-/kritiska larm", Location = new Point(16, y), AutoSize = true, Checked = _policy.Settings.ToastHighRisk };
+            _chkToastHigh = new CheckBox { Text = "Show tray notification for high-risk/critical alerts", Location = new Point(16, y), AutoSize = true, Checked = _policy.Settings.ToastHighRisk };
             y += 28;
-            _chkShowHud = new CheckBox { Text = "Visa inbyggd Systemmonitor (HUD) automatiskt vid start", Location = new Point(16, y), AutoSize = true, Checked = _policy.Settings.ShowSysMonHud };
+            _chkShowHud = new CheckBox { Text = "Display built-in System Monitor (HUD) automatically at startup", Location = new Point(16, y), AutoSize = true, Checked = _policy.Settings.ShowSysMonHud };
             y += 34;
 
-            root.Controls.Add(new Label { Text = "Skanningsintervall (sekunder):", Location = new Point(16, y + 3), AutoSize = true });
+            root.Controls.Add(new Label { Text = "Scan interval (seconds):", Location = new Point(16, y + 3), AutoSize = true });
             _numPoll = new NumericUpDown { Location = new Point(215, y), Width = 70, Minimum = 2, Maximum = 60, Value = Math.Max(2, Math.Min(60, _policy.Settings.PollSecs)) };
             y += 42;
 
-            var btnSave = new RetroButton { Text = "Spara inställningar", Location = new Point(16, y), Size = new Size(170, 34), BackColor = RetroColors.BadgeMint, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold) };
+            var btnSave = new RetroButton { Text = "Save settings", Location = new Point(16, y), Size = new Size(170, 34), BackColor = RetroColors.BadgeMint, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold) };
             btnSave.Click += (s, e) =>
             {
-                if (!EnsurePolicyWritable(false) || !RequireAdminAuthIfEnabled("Ändra inställningar", AdminGate.ChangeSettings))
+                if (!EnsurePolicyWritable(false) || !RequireAdminAuthIfEnabled("Change settings", AdminGate.ChangeSettings))
                 {
                     ResetSettingsControls();
                     return;
@@ -1256,8 +1257,8 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
                 ApplySysMonHudVisibility(_policy.Settings.ShowSysMonHud);
                 _pollTimer.Interval = _policy.Settings.PollSecs * 1000;
                 ApplyStartupRegistry(_policy.Settings.StartWithWindows);
-                _audit.Append("settings", "SAVE_SETTINGS", "SETTINGS", "Inställningar uppdaterade (DoH=" + _policy.Settings.BlockPublicDohOnLockdown + ", AiIPs=" + _policy.Settings.BlockResolvedAiIpsOnLockdown + ")");
-                MessageBox.Show(_policy.TamperDetected ? "Inställningar sparade. Varningen om att policyn ändrats utanför programmet kvarstår tills du godkänner ändringen på sidan Regler." : "Inställningar sparade och SHA-256-signerade i policy.sha256!", AppMeta.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                _audit.Append("settings", "SAVE_SETTINGS", "SETTINGS", "Settings updated (DoH=" + _policy.Settings.BlockPublicDohOnLockdown + ", AiIPs=" + _policy.Settings.BlockResolvedAiIpsOnLockdown + ")");
+                MessageBox.Show(_policy.TamperDetected ? "Settings saved. The warning that the policy has been changed outside the program remains until you accept the change on the Rules page." : "Settings saved and SHA-256 signed in policy.sha256!", AppMeta.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
             };
 
             root.Controls.Add(_chkAutoBlock);
@@ -1299,7 +1300,7 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
                 ScrollBars = ScrollBars.Vertical,
                 Font = new Font("Consolas", 9.2f),
                 BackColor = Color.White,
-                Text = ChangelogData.GetFullSwedishChangelog()
+                Text = ChangelogData.GetFullChangelog()
             };
             root.Controls.Add(_txtChangelog);
             return root;
@@ -1309,7 +1310,7 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
         {
             var root = new Panel { BackColor = RetroColors.Bg };
             var bar = new BevelPanel { Dock = DockStyle.Top, Height = 46, Padding = new Padding(8, 6, 8, 6) };
-            var btnVerifySelf = new RetroButton { Text = "Verifiera programintegritet (SHA-256)", Location = new Point(8, 8), Size = new Size(256, 28), BackColor = RetroColors.BadgeMint };
+            var btnVerifySelf = new RetroButton { Text = "Verify application integrity (SHA-256)", Location = new Point(8, 8), Size = new Size(256, 28), BackColor = RetroColors.BadgeMint };
             btnVerifySelf.Click += (s, e) => RunSelfIntegrityPopup();
             bar.Controls.Add(btnVerifySelf);
 
@@ -1322,21 +1323,25 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
                 Font = new Font("Consolas", 9.3f),
                 BackColor = Color.White,
                 Text =
-                    AppMeta.Name + " v" + AppMeta.Version + "\r\n" +
-                    "Regeldatabas: " + AppMeta.RulesVersion + " · Byggdatum: " + AppMeta.BuildDate + "\r\n" +
+                    AppMeta.Name + " " + AppMeta.PreviewLabel + "\r\n" +
+                AppMeta.PreviewNote + "\r\n" +
+                "License: MIT\r\n" +
+                    "Rules database: " + AppMeta.RulesVersion + " · Build date: " + AppMeta.BuildDate + "\r\n" +
                     AppMeta.Edition + "\r\n" +
                     AppMeta.Telemetry + "\r\n\r\n" +
-                    "DATAMAPP: " + _baseDir + "\r\n\r\n" +
-                    "RAMVERK & SÄKERHETSINSPIRATION (100% lokal egenimplementation):\r\n" +
-                    "• MITRE ATLAS (2026.12) — AI-hotmatris (AML.T0010, AML.T0040, AML.T0044, AML.T0048, AML.T0051, AML.T0136)\r\n" +
-                    "• OWASP Top 10 för LLM, Agentic Applications (2026) & MCP Top 10\r\n" +
-                    "• Statisk modellinspektion utan exekvering (Pickle opkoder, GGUF CVE-2024-34359, Safetensors, ONNX, Keras)\r\n" +
-                    "• Lokal MCP-granskning & SHA-256 Rug-Pull-pinning (mcp-pins.json)\r\n" +
-                    "• DoH/DoT-tålig nätverksblockering, IPv4/IPv6 TCP/UDP, omvända tunnlar & Sigma-beteenderegler\r\n" +
-                    "• Export för Android (RethinkDNS / NetGuard), Router/DNS (AdGuard/Pi-hole/Unbound/dnsmasq/RPZ/Technitium) & Linux"
+                    "DATA FOLDER: " + _baseDir + "\r\n\r\n" +
+                    "FRAMEWORKS & SECURITY INSPIRATION (100% local, independent implementation):\r\n" +
+                    "• MITRE ATLAS (2026.12) — AI Threat Matrix (AML.T0010, AML.T0040, AML.T0044, AML.T0048, AML.T0051, AML.T0136)\r\n" +
+                    "• OWASP Top 10 for LLM, Agentic Applications (2026) & MCP Top 10\r\n" +
+                    "• Static model inspection without execution (Pickle opcodes, GGUF CVE-2024-34359, Safetensors, ONNX, Keras)\r\n" +
+                    "• Local MCP Audit & SHA-256 Rug-Pull Pinning (mcp-pins.json)\r\n" +
+                    "• DoH/DoT resistant network blocking, IPv4/IPv6 TCP/UDP, reverse tunnels & Sigma behavior rules\r\n" +
+                    "• Export for Android (RethinkDNS / NetGuard), Router/DNS (AdGuard/Pi-hole/Unbound/dnsmasq/RPZ/Technitium) & Linux"
             };
             root.Controls.Add(_txtAbout);
             root.Controls.Add(bar);
+            root.Controls.Add(new Panel { Dock = DockStyle.Top, Height = 6 });
+            root.Controls.Add(BuildCreditsPanel());
             return root;
         }
 
@@ -1351,7 +1356,7 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
             }
             catch (Exception ex)
             {
-                if (!_exiting) MessageBox.Show("Kunde inte verifiera programintegriteten: " + ex.Message, AppMeta.Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                if (!_exiting) MessageBox.Show("Could not verify program integrity: " + ex.Message, AppMeta.Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
             finally { _integrityBusy = false; }
@@ -1362,13 +1367,13 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
             sb.AppendLine();
             foreach (var item in res.Items)
             {
-                sb.AppendLine((item.Valid ? "[OK] " : "[AVVIKELSE] ") + item.Name);
+                sb.AppendLine((item.Valid ? "[OK] " : "[MISMATCH] ") + item.Name);
                 sb.AppendLine("   Status:  " + item.Status);
                 if (!string.IsNullOrEmpty(item.Sha256))
                     sb.AppendLine("   SHA-256: " + item.Sha256);
             }
             _audit.Append("integrity", "VERIFY_SELF_INTEGRITY", AppMeta.Name, res.Summary);
-            MessageBox.Show(sb.ToString(), "Programintegritet — HashaGO-AI Manager v" + AppMeta.Version,
+            MessageBox.Show(sb.ToString(), "Program Integrity — HashaGO AI-Manager v" + AppMeta.Version,
                 MessageBoxButtons.OK, res.AllValid ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
         }
 
@@ -1376,7 +1381,7 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
         {
             bool remote = remoteFrom != null;
             if (_lockdownBusy) return;
-            if (!activate && !bypassPin && !RequireAdminAuthIfEnabled("Avsluta Total AI-låsning", AdminGate.UnlockLockdown)) return;
+            if (!activate && !bypassPin && !RequireAdminAuthIfEnabled("End Total AI lockdown", AdminGate.UnlockLockdown)) return;
             if (_lockdownBusy) return;
             _lockdownBusy = true;
             string prevText = _btnLockdown != null ? _btnLockdown.Text : "";
@@ -1385,10 +1390,10 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
                 if (_btnLockdown != null)
                 {
                     _btnLockdown.Enabled = false;
-                    _btnLockdown.Text = activate ? "Aktiverar..." : "Avslutar...";
+                    _btnLockdown.Text = activate ? "Enabling..." : "Ending...";
                 }
                 UseWaitCursor = false;
-                if (_lblStatusRight != null) _lblStatusRight.Text = activate ? "Aktiverar Total AI-låsning..." : "Avslutar Total AI-låsning...";
+                if (_lblStatusRight != null) _lblStatusRight.Text = activate ? "Enabling Total AI lockdown..." : "Ending Total AI lockdown...";
 
                 var findings = _lastReport.Processes;
                 LockdownResult res;
@@ -1404,7 +1409,7 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
 
                 if (fromSiem)
                 {
-                    string title = activate ? "Automatisk åtgärd: Total AI-låsning AKTIVERAD" : "Total AI-låsning AVSLUTAD";
+                    string title = activate ? "Automatic Action: Total AI lockdown ENABLED" : "Total AI lockdown ENDED";
                     _audit.Append("response", "AR_LOCKDOWN_APPLIED", remoteFrom, res.Summary);
                     _stickyStatus = DateTime.Now.ToString("HH:mm:ss") + " " + title + " (" + remoteFrom + ")";
                     SetStatusRight(_stickyStatus);
@@ -1413,21 +1418,21 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
                 else if (remote)
                 {
                     // Fjärrorder får aldrig blockera med en modal dialog.
-                    string title = activate ? "Fjärrorder: Total AI-låsning AKTIVERAD" : "Fjärrorder: Total AI-låsning AVSLUTAD";
+                    string title = activate ? "Remote command: Total AI lockdown ENABLED" : "Remote command: Total AI lockdown ENDED";
                     _audit.Append("cluster", "REMOTE_ORDER_APPLIED", remoteFrom, res.Summary);
-                    _stickyStatus = DateTime.Now.ToString("HH:mm:ss") + " " + title + " (" + remoteFrom + ")" + (res.CleanupIncomplete ? " · regler kvarstår" : "");
+                    _stickyStatus = DateTime.Now.ToString("HH:mm:ss") + " " + title + " (" + remoteFrom + ")" + (res.CleanupIncomplete ? " · rules remain" : "");
                     SetStatusRight(_stickyStatus);
-                    ShowBalloon(6000, title, "Från " + remoteFrom + ": " + res.Summary, activate || res.CleanupIncomplete ? ToolTipIcon.Warning : ToolTipIcon.Info);
+                    ShowBalloon(6000, title, "From " + remoteFrom + ": " + res.Summary, activate || res.CleanupIncomplete ? ToolTipIcon.Warning : ToolTipIcon.Info);
                 }
                 else
                 {
-                    MessageBox.Show(res.Summary, activate ? "Total AI-låsning AKTIVERAD" : "Total AI-låsning AVSLUTAD",
+                    MessageBox.Show(res.Summary, activate ? "TOTAL AI LOCKDOWN ENABLED" : "Total AI lockdown ENDED",
                         MessageBoxButtons.OK, activate ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
                 }
             }
             catch (Exception ex)
             {
-                string msg = "Kunde inte " + (activate ? "aktivera" : "avsluta") + " Total AI-låsning: " + ex.Message;
+                string msg = "Couldn't " + (activate ? "activate" : "end") + " Total AI lockdown: " + ex.Message;
                 if (fromSiem)
                 {
                     try { _audit.Append("response", "AR_LOCKDOWN_FAILED", remoteFrom, msg); } catch { }
@@ -1438,7 +1443,7 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
                     try { _audit.Append("cluster", "REMOTE_ORDER_FAILED", remoteFrom, msg); } catch { }
                     _stickyStatus = msg;
                     SetStatusRight(msg);
-                    ShowBalloon(6000, "Fjärrorder misslyckades", msg, ToolTipIcon.Error);
+                    ShowBalloon(6000, "Remote command failed", msg, ToolTipIcon.Error);
                 }
                 else MessageBox.Show(msg, AppMeta.Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
@@ -1504,7 +1509,7 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
                 bool doFull;
                 if (!_scheduler.TryBegin(wantFull, slowEvery, out doFull))
                 {
-                    if (wantFull && _stickyStatus == null) SetStatusRight("Fullskanning köad – startar när pågående skanning är klar.");
+                    if (wantFull && _stickyStatus == null) SetStatusRight("Full scan queued – starts when current scan is finished.");
                     return;
                 }
                 if (!_slowScanDone) doFull = true;
@@ -1512,7 +1517,7 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
                 bool manual = wantFull;
                 try
                 {
-                    if (full && manual && _stickyStatus == null) SetStatusRight("Fullskanning pågår...");
+                    if (full && manual && _stickyStatus == null) SetStatusRight("Full scan in progress...");
                     var prev = _lastReport;
                     var fresh = new List<ThreatEvent>();
                     var report = await Task.Run(() =>
@@ -1523,21 +1528,21 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
                             IsAdmin = LockdownEnforcer.IsElevated()
                         };
                         r.Processes = _procGuard.ScanProcesses();
-                        if (!string.IsNullOrEmpty(_procGuard.LastError)) _threatLogger.LogErrorOnce(_audit, "Processer", _procGuard.LastError);
+                        if (!string.IsNullOrEmpty(_procGuard.LastError)) _threatLogger.LogErrorOnce(_audit, "Processes", _procGuard.LastError);
                         var all = _procGuard.AllProcesses;
                         if (all == null || all.Count == 0) all = r.Processes;
                         _enforcer.EnforceOngoingLockdown(r.Processes);
-                        r.Network = SafeScan("Nätverk", () => _netGuard.ScanTcpConnections(all), prev.Network);
-                        r.Privacy = SafeScan("Kamera/mikrofon", () => _shadowScanner.ScanCameraMicUsage(), prev.Privacy);
-                        r.BehaviorAlerts = SafeScan("Beteenderegler", () => _behaviorRules.EvaluateAll(all, false), new List<BehaviorAlert>());
+                        r.Network = SafeScan("Network", () => _netGuard.ScanTcpConnections(all), prev.Network);
+                        r.Privacy = SafeScan("Camera/microphone", () => _shadowScanner.ScanCameraMicUsage(), prev.Privacy);
+                        r.BehaviorAlerts = SafeScan("Behavior rules", () => _behaviorRules.EvaluateAll(all, false), new List<BehaviorAlert>());
                         if (!_policy.Settings.EnableEventLogBehaviorCheck) _eventLogAlerts = new List<BehaviorAlert>();
-                        else if (full) _eventLogAlerts = SafeScan("Händelselogg", () => _behaviorRules.EvaluateAll(null, true), _eventLogAlerts);
+                        else if (full) _eventLogAlerts = SafeScan("Event log", () => _behaviorRules.EvaluateAll(null, true), _eventLogAlerts);
                         r.BehaviorAlerts.AddRange(_eventLogAlerts);
 
                         if (full)
                         {
-                            r.ShadowAi = SafeScan("Skugg-AI", () => _shadowScanner.ScanShadowAi(), prev.ShadowAi);
-                            var models = new List<ModelScanFinding>(SafeScan("Modeller", () => _modelScanner.ScanDefaultModelLocations(), prev.Models));
+                            r.ShadowAi = SafeScan("Shadow AI", () => _shadowScanner.ScanShadowAi(), prev.ShadowAi);
+                            var models = new List<ModelScanFinding>(SafeScan("Models", () => _modelScanner.ScanDefaultModelLocations(), prev.Models));
                             lock (_manualModels)
                             {
                                 _manualModels.RemoveAll(x => string.IsNullOrEmpty(x.FilePath) || !File.Exists(x.FilePath));
@@ -1546,19 +1551,19 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
                             }
                             r.Models = models;
                             r.McpConfigs = SafeScan("MCP", () => _mcpAuditor.ScanAll(), prev.McpConfigs);
-                            r.WindowsAi = SafeScan("Windows-AI", () => _shadowScanner.ScanWindowsAi(), prev.WindowsAi);
-                            r.Persistence = SafeScan("Persistens", () => _threatEngine.ScanWithBaseline(_persistAuditor, _audit, Application.ExecutablePath), prev.Persistence);
-                            r.Extensions = SafeScan("Webbläsartillägg", () => _persistAuditor.ScanAllBrowserExtensions(), prev.Extensions);
-                            r.SelfIntegrity = SafeScan("Programintegritet", () => SelfIntegrityChecker.Verify(_baseDir, _audit, _policy, _mcpAuditor), prev.SelfIntegrity);
+                            r.WindowsAi = SafeScan("Windows AI", () => _shadowScanner.ScanWindowsAi(), prev.WindowsAi);
+                            r.Persistence = SafeScan("Persistence", () => _threatEngine.ScanWithBaseline(_persistAuditor, _audit, Application.ExecutablePath), prev.Persistence);
+                            r.Extensions = SafeScan("Browser extension", () => _persistAuditor.ScanAllBrowserExtensions(), prev.Extensions);
+                            r.SelfIntegrity = SafeScan("Program Integrity", () => SelfIntegrityChecker.Verify(_baseDir, _audit, _policy, _mcpAuditor), prev.SelfIntegrity);
                             // Skanningsfel (oläsbara filer/nycklar m.m.) skrivs en gång var till revisionsloggen.
                             try
                             {
                                 if (_modelScanner.LastResult != null) _modelScanner.LastResult.LogErrors(_threatLogger, _audit);
                                 LogScanErrors("ModelScanner", _modelScanner.LastScanErrors);
                                 LogScanErrors("MCP", _mcpAuditor.LastScanErrors);
-                                LogScanErrors("Persistens", _persistAuditor.LastScanErrors);
+                                LogScanErrors("Persistence", _persistAuditor.LastScanErrors);
                             }
-                            catch (Exception lex) { _threatLogger.LogErrorOnce(_audit, "Skanningsfel", lex.Message); }
+                            catch (Exception lex) { _threatLogger.LogErrorOnce(_audit, "Scan error", lex.Message); }
                             _slowScanDone = true;
                         }
                         else
@@ -1576,14 +1581,14 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
                         r.HostsLockdownActive = _enforcer.IsHostsLockdownActive();
                         r.DotBlocked = _enforcer.IsDotBlocked();
                         r.DohBlocked = _enforcer.IsDohBlocked();
-                        r.FimAlerts = SafeScan("Filintegritet", () => SiemActiveFim(), new List<RuleAlert>());
+                        r.FimAlerts = SafeScan("File integrity", () => SiemActiveFim(), new List<RuleAlert>());
                         _threatEngine.Analyze(r, _policy.TotalLockdownActive);
 
                         // Nya hotfynd skrivs en gång var till den hash-kedjade loggen (och därmed Syslog/SIEM).
-                        fresh = SafeScan("Hotloggning", () => _threatLogger.LogNew(r, _audit), fresh);
+                        fresh = SafeScan("Threat logging", () => _threatLogger.LogNew(r, _audit), fresh);
                         try { SiemOnScan(r, full); } catch (Exception sex) { _threatLogger.LogErrorOnce(_audit, "SIEM", sex.Message); }
                         r.AuditVerify = VerifyChainSafe();
-                        r.AuditEntries = SafeScan("Loggläsning", () => _audit.ReadAll(250), prev.AuditEntries ?? new List<AuditEntry>());
+                        r.AuditEntries = SafeScan("Log reading", () => _audit.ReadAll(250), prev.AuditEntries ?? new List<AuditEntry>());
                         return r;
                     });
 
@@ -1593,7 +1598,7 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
                     _lastAuditEntries = report.AuditEntries;
                     if (full && manual)
                     {
-                        SetStatusRight(_stickyStatus ?? ("Fullskanning klar " + DateTime.Now.ToString("HH:mm:ss") + " · F5 uppdaterar"));
+                        SetStatusRight(_stickyStatus ?? ("Full scan done " + DateTime.Now.ToString("HH:mm:ss") + " · F5 refreshes"));
                         _stickyStatus = null;
                     }
                     ProcessPendingRemoteOrder();
@@ -1602,8 +1607,8 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
                 }
                 catch (Exception ex)
                 {
-                    _threatLogger.LogErrorOnce(_audit, "Skanning", ex.Message);
-                    SetStatusRight("Skanningsfel: " + ex.Message);
+                    _threatLogger.LogErrorOnce(_audit, "Scanning", ex.Message);
+                    SetStatusRight("Scan error: " + ex.Message);
                 }
                 finally
                 {
@@ -1618,17 +1623,17 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
             switch (action)
             {
                 case "THREAT_TUNNEL": return "Tunnel";
-                case "THREAT_SIEM": return "SIEM-larm";
-                case "THREAT_FIM": return "Filändring";
-                case "THREAT_REMOTE": return "Fjärråtkomst";
+                case "THREAT_SIEM": return "SIEM alerts";
+                case "THREAT_FIM": return "File change";
+                case "THREAT_REMOTE": return "Remote access";
                 case "THREAT_PROCESS": return "Process";
-                case "THREAT_BEHAVIOR": return "Beteendelarm";
-                case "THREAT_EXPOSED_PORT": return "Exponerad port";
-                case "THREAT_MODEL": return "Modellfil";
+                case "THREAT_BEHAVIOR": return "Behavior alert";
+                case "THREAT_EXPOSED_PORT": return "Exposed port";
+                case "THREAT_MODEL": return "Model file";
                 case "THREAT_MCP": return "MCP";
-                case "THREAT_PERSISTENCE": return "Autostart";
-                case "THREAT_EXTENSION": return "Tillägg";
-                default: return "Osäker process";
+                case "THREAT_PERSISTENCE": return "Startup";
+                case "THREAT_EXTENSION": return "Extension";
+                default: return "Unsafe process";
             }
         }
 
@@ -1638,14 +1643,14 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
             if (list.Count == 0) return;
             int high = list.Count(e => e.HighRisk);
             string title = high > 0
-                ? "HashaGO: " + high + (high == 1 ? " nytt högriskfynd" : " nya högriskfynd")
-                : "HashaGO: " + list.Count + (list.Count == 1 ? " nytt osäkert fynd" : " nya osäkra fynd");
+                ? "HashaGO: " + high + (high == 1 ? " new high-risk finding" : " new high-risk findings")
+                : "HashaGO: " + list.Count + (list.Count == 1 ? " new unsafe finding" : " new unsafe findings");
             var lines = list.Take(3).Select(e =>
             {
                 string l = ThreatLabel(e.Action) + ": " + e.Target;
                 return l.Length > 70 ? l.Substring(0, 67) + "..." : l;
             }).ToList();
-            if (list.Count > 3) lines.Add("… och " + (list.Count - 3) + " till.");
+            if (list.Count > 3) lines.Add("… and " + (list.Count - 3) + " more.");
             ShowBalloon(6000, title, string.Join("\n", lines), high > 0 ? ToolTipIcon.Warning : ToolTipIcon.Info);
         }
 
@@ -1653,8 +1658,8 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
         {
             var parts = new List<string>();
             if (!string.IsNullOrEmpty(_policy.LoadWarning)) parts.Add(_policy.LoadWarning);
-            else if (_policy.RulesReadOnly || _policy.SettingsReadOnly) parts.Add("Programmet kör i skrivskyddat läge för policyfiler.");
-            if (_policy.TamperDetected) parts.Add("Policyfilerna (inställningar eller regler) har ändrats utanför programmet. Granska dem och godkänn ändringen på sidan Regler.");
+            else if (_policy.RulesReadOnly || _policy.SettingsReadOnly) parts.Add("The program runs in read-only mode for policy files.");
+            if (_policy.TamperDetected) parts.Add("The policy files (settings or rules) have been changed outside the program. Review them and approve the change on the Rules page.");
             return parts.Count == 0 ? null : string.Join("\n", parts);
         }
 
@@ -1662,7 +1667,7 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
         {
             string w = GetPolicyWarning();
             if (w == null) { _lblStatusLeft.ForeColor = RetroColors.TextDark; return; }
-            string tag = _policy.RulesReadOnly || _policy.SettingsReadOnly ? "VARNING: POLICYFIL KUNDE INTE LÄSAS (SKRIVSKYDDAT)" : "VARNING: POLICY ÄNDRAD UTANFÖR APPEN";
+            string tag = _policy.RulesReadOnly || _policy.SettingsReadOnly ? "WARNING: POLICY FILE COULD NOT BE READ (READ-ONLY)" : "WARNING: POLICY CHANGED OUTSIDE THE APP";
             _lblStatusLeft.ForeColor = RetroColors.LockdownRed;
             _lblStatusLeft.Text = tag + " · " + _lblStatusLeft.Text;
         }
@@ -1673,14 +1678,14 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
             _loadWarningShown = true;
             string w = GetPolicyWarning();
             if (w == null) return;
-            MessageBox.Show(this, w.Replace("\n", "\n\n"), "Varning – policyfiler", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(this, w.Replace("\n", "\n\n"), "Warning – policy files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 
         private bool EnsurePolicyWritable(bool rules)
         {
             if (rules ? !_policy.RulesReadOnly : !_policy.SettingsReadOnly) return true;
-            MessageBox.Show((rules ? "Reglerna" : "Inställningarna") + " är skrivskyddade eftersom filen inte kunde läsas vid start.\n\n" + _policy.LoadWarning,
-                "Skrivskyddat läge", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show((rules ? "The rules" : "The settings") + " are read-only because the file could not be read at startup.\n\n" + _policy.LoadWarning,
+                "Read-only mode", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
 
@@ -1736,7 +1741,7 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
             }
             if (_btnHudToggle != null)
             {
-                _btnHudToggle.Text = show ? "HUD: PÅ" : "HUD: AV";
+                _btnHudToggle.Text = show ? "HUD: ON" : "HUD: OFF";
                 _btnHudToggle.BackColor = show ? RetroColors.BadgeMint : RetroColors.PanelBg;
             }
             if (_chkShowHud != null) _chkShowHud.Checked = show;
@@ -1776,63 +1781,63 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
 
             if (locked)
             {
-                _lblSubtitle.Text = "TOTAL AI-LÅSNING AKTIV · ALL AI BLOCKERAD (även tillåten AI) · " + AppMeta.Edition;
+                _lblSubtitle.Text = "TOTAL AI LOCKDOWN ACTIVE · ALL AI BLOCKED (even allowed AI) · " + AppMeta.Edition;
                 _lblSubtitle.ForeColor = RetroColors.LockdownRed;
-                _lblPolicyBadge.Text = "TOTAL LÅSNING";
+                _lblPolicyBadge.Text = "TOTAL LOCKDOWN";
                 _lblPolicyBadge.BackColor = RetroColors.LockdownRed;
                 _lblPolicyBadge.ForeColor = Color.White;
-                _lblFackBadge.Text = "Fack: LÅST";
+                _lblFackBadge.Text = "Status: LOCKED";
                 _lblFackBadge.BackColor = RetroColors.LockdownRed;
                 _lblFackBadge.ForeColor = Color.White;
 
                 _bannerPanel.BackColor = RetroColors.LockdownBanner;
                 _lblBanner.ForeColor = Color.White;
                 _lblBanner.Font = BannerFontBold;
-                _lblBanner.Text = "TOTAL AI-LÅSNING AKTIV — ALL AI ÄR TILLFÄLLIGT BLOCKERAD (inklusive alla " + allowCount + " tillåtna/vitlistade AI-poster). Sparade regler ligger säkert bevarade och återställs automatiskt vid Återställ.";
+                _lblBanner.Text = "TOTAL AI LOCKDOWN ACTIVE — ALL AI IS TEMPORARILY BLOCKED (including all " + allowCount + " allowed/allowlisted AI entries). Saved rules are safely preserved and are automatically restored on Restore.";
 
-                _btnLockdown.Text = "AVSLUTA LÅSNING";
+                _btnLockdown.Text = "END LOCKDOWN";
                 _btnLockdown.BackColor = RetroColors.LockdownRed;
                 _btnLockdown.ForeColor = Color.White;
-                _lblCrtTitle.Text = "TOTAL AI-LÅSNING AKTIV · v" + AppMeta.Version;
+                _lblCrtTitle.Text = "TOTAL AI LOCKDOWN ACTIVE · v" + AppMeta.Version;
                 _lblCrtTitle.ForeColor = RetroColors.LockdownRed;
             }
             else
             {
-                _lblSubtitle.Text = "Övervakar · Policy: Tillåt allt · " + AppMeta.Edition;
+                _lblSubtitle.Text = "Monitoring · Policy: Allow all · " + AppMeta.Edition;
                 _lblSubtitle.ForeColor = RetroColors.TextMuted;
-                _lblPolicyBadge.Text = "TILLÅT ALLT";
+                _lblPolicyBadge.Text = "ALLOW ALL";
                 _lblPolicyBadge.BackColor = Color.White;
                 _lblPolicyBadge.ForeColor = RetroColors.TextDark;
                 bool needsLook = osak > 0 || hog > 0 || _lastReport.Alerts.Count > 0;
-                _lblFackBadge.Text = needsLook ? "Fack: Behöver titt" : "Fack: Rent";
+                _lblFackBadge.Text = needsLook ? "Status: Needs review" : "Status: Clean";
                 _lblFackBadge.BackColor = needsLook ? RetroColors.BadgeYellow : RetroColors.BadgeMint;
                 _lblFackBadge.ForeColor = RetroColors.TextDark;
 
                 _bannerPanel.BackColor = RetroColors.Bg;
                 _lblBanner.ForeColor = RetroColors.TextDark;
                 _lblBanner.Font = BannerFontRegular;
-                _lblBanner.Text = "Standardpolicy: Tillåt allt. Appen upptäcker, klassar, loggar kryptografiskt och varnar för hot. 'Blockera all AI' blockerar tillfälligt ALL AI — inklusive tillåten AI.";
+                _lblBanner.Text = "Default policy: Allow all. The app detects, classifies, cryptographically logs and warns against threats. 'Block All AI' temporarily blocks ALL AI — including permitted AI.";
 
-                _btnLockdown.Text = "Blockera all AI";
+                _btnLockdown.Text = "Block all AI";
                 _btnLockdown.BackColor = RetroColors.BtnBlush;
                 _btnLockdown.ForeColor = RetroColors.TextDark;
                 _lblCrtTitle.Text = "SYS_INIT OK · v" + AppMeta.Version;
                 _lblCrtTitle.ForeColor = RetroColors.TextDark;
             }
 
-            var vr = _lastVerify ?? new AuditVerifyResult { Valid = true, Message = "Verifiering pågår..." };
+            var vr = _lastVerify ?? new AuditVerifyResult { Valid = true, Message = "Verification in progress..." };
             string polWarn = GetPolicyWarning();
             bool integOk = _lastReport.SelfIntegrity == null || _lastReport.SelfIntegrity.AllValid;
-            if (polWarn != null && !locked) { _lblCrtTitle.Text = "VARNING · POLICY · v" + AppMeta.Version; _lblCrtTitle.ForeColor = RetroColors.LockdownRed; }
+            if (polWarn != null && !locked) { _lblCrtTitle.Text = "WARNING · POLICY · v" + AppMeta.Version; _lblCrtTitle.ForeColor = RetroColors.LockdownRed; }
             _txtCrt.Text =
-                (polWarn != null ? "!! VARNING:   " + polWarn.Replace("\n", "\r\n!! VARNING:   ") + "\r\n" : "") +
-                "Version:      " + AppMeta.Name + " v" + AppMeta.Version + " · Regler " + AppMeta.RulesVersion + " (" + (_lastReport.IsAdmin ? "Admin" : "Standardanvändare") + ")\r\n" +
-                "Policy:       " + (locked ? "TOTAL AI-LÅSNING (ALL AI BLOCKERAD inkl. vitlistad)" : "Tillåt allt · Djupförsvar aktivt") + "\r\n" +
-                "Tillåten AI:  " + allowCount + " sparade regler" + (locked ? " [TILLFÄLLIGT ÖVERSTYRDA]" : " [AKTIVA]") + "\r\n" +
-                "Nätverkslås:  Brandvägg=" + (_lastReport.FirewallLockdownActive ? "AKTIV" : "AV") + " · DoT(853)=" + (_lastReport.DotBlocked ? "SPÄRRAD" : "AV") + " · DoH=" + (_lastReport.DohBlocked ? "SPÄRRAD" : "AV") + " · Hosts=" + (_lastReport.HostsLockdownActive ? "AKTIV" : "AV") + "\r\n" +
-                "Djupförsvar:  Modeller=" + _lastReport.Models.Count + " · MCP=" + _lastReport.McpConfigs.Count + " · Sigma=" + _lastReport.BehaviorAlerts.Count + " · Tillägg=" + _lastReport.Extensions.Count + "\r\n" +
-                "Integritet:   " + (integOk && vr.Valid ? "INTAKT (" + vr.TotalEntries + " SHA-256 SIEM-poster)" : "VARNING — kör Verifiera programintegritet") + "\r\n" +
-                "Senast skann: " + _lastReport.ScannedAt.ToString("HH:mm:ss") + " · Kamera=" + _lastReport.ActiveCameraUsers + " · Mikrofon=" + _lastReport.ActiveMicUsers;
+                (polWarn != null ? "!! WARNING:   " + polWarn.Replace("\n", "\r\n!! WARNING:   ") + "\r\n" : "") +
+                "Version:      " + AppMeta.Name + " v" + AppMeta.Version + " · Rules " + AppMeta.RulesVersion + " (" + (_lastReport.IsAdmin ? "Admin" : "Standard user") + ")\r\n" +
+                "Policy:       " + (locked ? "TOTAL AI LOCKDOWN (ALL AI BLOCKED incl. allowlisted)" : "Allow all · Defense in depth active") + "\r\n" +
+                "Allowed AI:   " + allowCount + " saved rules" + (locked ? " [TEMPORARILY OVERRIDDEN]" : " [ACTIVE]") + "\r\n" +
+                "Network lock: Firewall=" + (_lastReport.FirewallLockdownActive ? "ACTIVE" : "OFF") + " · DoT(853)=" + (_lastReport.DotBlocked ? "BLOCKED" : "OFF") + " · DoH=" + (_lastReport.DohBlocked ? "BLOCKED" : "OFF") + " · Hosts=" + (_lastReport.HostsLockdownActive ? "ACTIVE" : "OFF") + "\r\n" +
+                "Defense:      Models=" + _lastReport.Models.Count + " · MCP=" + _lastReport.McpConfigs.Count + " · Sigma=" + _lastReport.BehaviorAlerts.Count + " · Extensions=" + _lastReport.Extensions.Count + "\r\n" +
+                "Integrity:    " + (integOk && vr.Valid ? "INTACT (" + vr.TotalEntries + " SHA-256 SIEM records)" : "WARNING — run Verify application integrity") + "\r\n" +
+                "Last scan:    " + _lastReport.ScannedAt.ToString("HH:mm:ss") + " · Camera=" + _lastReport.ActiveCameraUsers + " · Microphone=" + _lastReport.ActiveMicUsers;
 
             _cardPoster.SetValue(totalItems);
             _cardTrovardiga.SetValue(trov, Color.FromArgb(13, 100, 50));
@@ -1844,7 +1849,7 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
             _lstAlerts.Items.Clear();
             if (_lastReport.Alerts.Count == 0)
             {
-                _lstAlerts.Items.Add("• Inga aktiva högrisk- eller kritiska larm i denna avläsning.");
+                _lstAlerts.Items.Add("• No active high-risk or critical alerts in this scan.");
             }
             else
             {
@@ -1869,13 +1874,13 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
             PopulateRulesGrid();
             UpdateAuditView(false);
             PopulateBaselineView();
-            if (_cardFilterKey != null && _activeTab == "Filterlista") PopulateFilterGrid();
+            if (_cardFilterKey != null && _activeTab == "Filter list") PopulateFilterGrid();
 
-            _lblPolicyIntegrity.Text = "Policyintegritet: " + _policy.PolicyIntegrityStatus + (_policy.RulesReadOnly ? " · SKRIVSKYDDAT" : "");
+            _lblPolicyIntegrity.Text = "Policy Integrity: " + _policy.PolicyIntegrityStatus + (_policy.RulesReadOnly ? " · READ-ONLY" : "");
             if (_btnAcceptPolicy != null) _btnAcceptPolicy.Visible = _policy.TamperDetected;
-            _lblStatusLeft.Text = totalItems + " poster · " + osak + " osäkra · " + _lastReport.Models.Count + " modeller · " + _lastReport.McpConfigs.Count + " MCP · " + _lastReport.BehaviorAlerts.Count + " Sigma · Integritet: " + (integOk && vr.Valid ? "INTAKT" : "VARNING");
+            _lblStatusLeft.Text = totalItems + " entries · " + osak + " unsafe · " + _lastReport.Models.Count + " models · " + _lastReport.McpConfigs.Count + " MCP · " + _lastReport.BehaviorAlerts.Count + " Sigma · Integrity: " + (integOk && vr.Valid ? "INTACT" : "WARNING");
             ApplyPolicyWarningToStatus();
-            _trayIcon.Text = AppMeta.Name + " v" + AppMeta.Version + (locked ? " [TOTAL LÅSNING]" : " [Övervakar]");
+            _trayIcon.Text = AppMeta.Name + " v" + AppMeta.Version + (locked ? " [TOTAL LOCKDOWN]" : " [Monitoring]");
         }
 
         private void PopulateProcessGrid()
@@ -1893,9 +1898,9 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
                 string shortHash = string.IsNullOrEmpty(pf.Sha256) ? "-" : pf.Sha256.Substring(0, Math.Min(14, pf.Sha256.Length)) + "...";
                 int idx = _gridProcs.Rows.Add(
                     pf.Pid,
-                    pf.Name + (pf.IsSuspended ? " [PAUSAD]" : ""),
+                    pf.Name + (pf.IsSuspended ? " [PAUSED]" : ""),
                     pf.Category,
-                    pf.IsSigned ? ("✓ " + pf.Publisher) : "✗ Osignerad",
+                    pf.IsSigned ? ("✓ " + pf.Publisher) : "✗ Unsigned",
                     pf.RiskLevel.ToUpperInvariant() + " (" + pf.RiskScore + ")",
                     pf.Decision != null ? pf.Decision.SwedishLabel : "",
                     pf.ParentName + " (" + pf.ParentPid + ")",
@@ -1994,13 +1999,13 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
         {
             _gridRemote.Rows.Clear();
             foreach (var p in _lastReport.Processes.Where(x => x.IsRemoteAccess))
-                _gridRemote.Rows.Add("Fjärrprocess", p.Name + " (PID " + p.Pid + ")", p.RiskLevel.ToUpperInvariant(), p.ExePath);
+                _gridRemote.Rows.Add("Remote process", p.Name + " (PID " + p.Pid + ")", p.RiskLevel.ToUpperInvariant(), p.ExePath);
             foreach (var n in _lastReport.Network.Where(x => x.IsTunnel))
-                _gridRemote.Rows.Add("Omvänd Tunnel", n.ProcessName + " (" + n.Protocol + " :" + n.LocalPort + ")", "KRITISK", n.EndpointLabel);
+                _gridRemote.Rows.Add("Reverse Tunnel", n.ProcessName + " (" + n.Protocol + " :" + n.LocalPort + ")", "CRITICAL", n.EndpointLabel);
             foreach (var c in _lastReport.Privacy.ActiveCameraApps)
-                _gridRemote.Rows.Add("Kamera AKTIV", c, "HÖG", "Windows ConsentStore aktiv kamerasession");
+                _gridRemote.Rows.Add("Camera ACTIVE", c, "HIGH", "Windows ConsentStore active camera session");
             foreach (var m in _lastReport.Privacy.ActiveMicApps)
-                _gridRemote.Rows.Add("Mikrofon AKTIV", m, "HÖG", "Windows ConsentStore aktiv mikrofonsession");
+                _gridRemote.Rows.Add("Microphone ACTIVE", m, "HIGH", "Windows ConsentStore active microphone session");
         }
 
         private void PopulatePersistGrid()
@@ -2010,7 +2015,7 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
             {
                 int idx = _gridPersist.Rows.Add(
                     per.Source, per.Name, per.RiskLevel.ToUpperInvariant() + " (" + per.RiskScore + ")",
-                    per.IsNewSinceBaseline ? "JA (NY)" : "Nej",
+                    per.IsNewSinceBaseline ? "YES (NEW)" : "No",
                     (per.MitreAtlas ?? "") + " / " + (per.OwaspTag ?? ""),
                     per.Reason ?? "",
                     per.Command
@@ -2027,7 +2032,7 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
             {
                 int idx = _gridExtensions.Rows.Add(
                     ext.Browser, ext.Profile, ext.Name,
-                    ext.IsAiRelated ? "JA (AI)" : "Behörighetsrisk",
+                    ext.IsAiRelated ? "YES (AI)" : "Permission risk",
                     ext.RiskLevel.ToUpperInvariant() + " (" + ext.RiskScore + ")",
                     ext.HighRiskPermissions,
                     (ext.MitreAtlas ?? "") + " / " + (ext.OwaspTag ?? "")
@@ -2042,8 +2047,8 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
             _gridRules.Rows.Clear();
             foreach (var kv in _policy.Overrides)
             {
-                string saved = kv.Value.Blocked ? "BLOCKERAD" : (kv.Value.Allowlisted ? "TILLÅTEN (Vitlistad)" : "Övervakad");
-                var dec = _policy.Evaluate(kv.Key, true, false, kv.Value.Verdict ?? "okänd");
+                string saved = kv.Value.Blocked ? "BLOCKED" : (kv.Value.Allowlisted ? "ALLOWED (Allowlisted)" : "Monitored");
+                var dec = _policy.Evaluate(kv.Key, true, false, kv.Value.Verdict ?? "unknown");
                 int idx = _gridRules.Rows.Add(kv.Key, saved, dec.SwedishLabel);
                 if (dec.OverriddenAllowlist)
                     _gridRules.Rows[idx].DefaultCellStyle.BackColor = Color.FromArgb(255, 215, 215);
@@ -2053,7 +2058,7 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
         private AuditVerifyResult VerifyChainSafe()
         {
             try { return _audit.VerifyChain(); }
-            catch (Exception ex) { return new AuditVerifyResult { Valid = false, Message = "Kunde inte verifiera loggkedjan: " + ex.Message }; }
+            catch (Exception ex) { return new AuditVerifyResult { Valid = false, Message = "Could not verify the log chain: " + ex.Message }; }
         }
 
         private async void UpdateAuditView(bool showPopup)
@@ -2063,10 +2068,10 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
             {
                 if (_auditVerifyBusy) return;
                 _auditVerifyBusy = true;
-                _lblLogVerify.Text = "Verifierar loggkedjan...";
+                _lblLogVerify.Text = "Verifying the log chain...";
                 try
                 {
-                    var data = await Task.Run(() => Tuple.Create(VerifyChainSafe(), SafeScan("Loggläsning", () => _audit.ReadAll(250), new List<AuditEntry>())));
+                    var data = await Task.Run(() => Tuple.Create(VerifyChainSafe(), SafeScan("Log reading", () => _audit.ReadAll(250), new List<AuditEntry>())));
                     vr = _lastVerify = data.Item1;
                     _lastAuditEntries = data.Item2;
                 }
@@ -2088,7 +2093,7 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
                 _gridLog.Rows.Add(e.seq, e.ts_local, e.kind, e.action, e.target, e.details, h);
             }
             if (showPopup)
-                MessageBox.Show(vr.Message, "Kryptografisk Loggintegritet", MessageBoxButtons.OK, vr.Valid ? MessageBoxIcon.Information : MessageBoxIcon.Error);
+                MessageBox.Show(vr.Message, "Cryptographic Log Integrity", MessageBoxButtons.OK, vr.Valid ? MessageBoxIcon.Information : MessageBoxIcon.Error);
         }
 
         private void PopulateBaselineView()
@@ -2096,26 +2101,26 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
             var b = _threatEngine.CurrentBaseline;
             if (b == null)
             {
-                _txtBaselineInfo.Text = "Ingen baslinje finns ännu. Den skapas automatiskt vid den första fullskanningen.\r\nDärefter flaggas alla nya Run-nycklar, autostartfiler och tjänster.";
+                _txtBaselineInfo.Text = "No baseline exists yet. It is created automatically on the first full scan.\r\nAfter that, all new Run keys, autostart files and services are flagged.";
                 return;
             }
             _txtBaselineInfo.Text =
-                "BASLINJE AKTIV\r\n" +
-                "Skapad:         " + b.CreatedAt + "\r\n" +
-                "Ursprung:       " + (b.Origin ?? "Äldre format") + "\r\n" +
-                "Processer:      " + b.ProcessIds.Count + " st\r\n" +
-                "Persistens:     " + b.PersistenceIds.Count + " st\r\n" +
+                "BASELINE ACTIVE\r\n" +
+                "Created:         " + b.CreatedAt + "\r\n" +
+                "Origin:       " + (b.Origin ?? "Older format") + "\r\n" +
+                "Processes:      " + b.ProcessIds.Count + " st\r\n" +
+                "Persistence:     " + b.PersistenceIds.Count + " st\r\n" +
                 "Shadow-AI/MCP:  " + b.ShadowAiIds.Count + " st\r\n\r\n" +
-                "Nya persistensposter sedan baslinjen: " + _lastReport.Persistence.Count(x => x.IsNewSinceBaseline) + "\r\n" +
+                "New persistence records since baseline: " + _lastReport.Persistence.Count(x => x.IsNewSinceBaseline) + "\r\n" +
                 string.Join("", _lastReport.Persistence.Where(x => x.IsNewSinceBaseline).Take(50).Select(x => "  • [" + x.RiskScore + "] " + x.Source + ": " + x.Name + "\r\n").ToArray()) +
-                "\r\nKlicka på 'Spara ny baslinje nu' för att godta nuvarande tillstånd.";
+                "\r\nClick 'Save New Baseline Now' to accept the current state.";
         }
 
         private void WireCard(MetricCard card, string key)
         {
             if (card == null) return;
             string k = key;
-            card.MakeClickable("Klicka för att öppna listan: " + DashboardFilters.DisplayName(k));
+            card.MakeClickable("Click to open the list: " + DashboardFilters.DisplayName(k));
             card.CardClicked += (s, e) => OpenCardFilter(k);
         }
 
@@ -2126,26 +2131,26 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
 
             var btnAll = new RetroButton
             {
-                Text = "Visa alla",
+                Text = "Show all",
                 Size = new Size(110, 30),
                 Location = new Point(8, 9),
                 Font = new Font("Segoe UI", 9f, FontStyle.Bold)
             };
-            btnAll.Click += (s, e) => { _cardFilterKey = null; SwitchTab("Översikt"); };
+            btnAll.Click += (s, e) => { _cardFilterKey = null; SwitchTab("Overview"); };
             bar.Controls.Add(btnAll);
 
             var btnBack = new RetroButton
             {
-                Text = "Tillbaka till Översikt",
+                Text = "Back to Overview",
                 Size = new Size(160, 30),
                 Location = new Point(124, 9)
             };
-            btnBack.Click += (s, e) => { _cardFilterKey = null; SwitchTab("Översikt"); };
+            btnBack.Click += (s, e) => { _cardFilterKey = null; SwitchTab("Overview"); };
             bar.Controls.Add(btnBack);
 
             _lblFilterBanner = new Label
             {
-                Text = "Filter aktivt",
+                Text = "Filter active",
                 Location = new Point(296, 14),
                 AutoSize = true,
                 UseMnemonic = false,
@@ -2155,12 +2160,12 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
             bar.Controls.Add(_lblFilterBanner);
 
             _gridFilter = CreateRetroGrid();
-            _gridFilter.Columns.Add("Type", "Typ");
-            _gridFilter.Columns.Add("Name", "Namn");
-            _gridFilter.Columns.Add("Category", "Kategori");
-            _gridFilter.Columns.Add("Verdict", "Klassning");
+            _gridFilter.Columns.Add("Type", "Type");
+            _gridFilter.Columns.Add("Name", "Name");
+            _gridFilter.Columns.Add("Category", "Category");
+            _gridFilter.Columns.Add("Verdict", "Verdict");
             _gridFilter.Columns.Add("Risk", "Risk");
-            _gridFilter.Columns.Add("Details", "Detaljer");
+            _gridFilter.Columns.Add("Details", "Details");
             _gridFilter.Columns["Type"].FillWeight = 60;
             _gridFilter.Columns["Name"].FillWeight = 120;
             _gridFilter.Columns["Category"].FillWeight = 80;
@@ -2171,7 +2176,7 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
             {
                 if (e.RowIndex < 0) return;
                 var it = _gridFilter.Rows[e.RowIndex].Tag as DashboardItem;
-                if (it != null && !string.IsNullOrEmpty(it.TargetTab) && it.TargetTab != "Översikt" && _pages.ContainsKey(it.TargetTab))
+                if (it != null && !string.IsNullOrEmpty(it.TargetTab) && it.TargetTab != "Overview" && _pages.ContainsKey(it.TargetTab))
                     SwitchTab(it.TargetTab);
             };
 
@@ -2184,11 +2189,11 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
         {
             _cardFilterKey = key;
             PopulateFilterGrid();
-            SwitchTab("Filterlista");
-            if (_navButtons.ContainsKey("Översikt"))
+            SwitchTab("Filter list");
+            if (_navButtons.ContainsKey("Overview"))
             {
-                _navButtons["Översikt"].IsActiveTab = true;
-                _navButtons["Översikt"].Invalidate();
+                _navButtons["Overview"].IsActiveTab = true;
+                _navButtons["Overview"].Invalidate();
             }
         }
 
@@ -2202,12 +2207,12 @@ Klicka på 'Exportera allt till Skrivbordet nu' för att skapa en tidsstämplad 
             {
                 int idx = _gridFilter.Rows.Add(it.Type, it.Name, it.Category, it.Verdict, it.Risk, it.Details);
                 _gridFilter.Rows[idx].Tag = it;
-                if (it.Risk != null && (it.Risk.StartsWith("HÖG") || it.Risk.StartsWith("KRITISK") || it.Verdict == "osäker"))
+                if (it.Risk != null && (it.Risk.StartsWith("HIGH") || it.Risk.StartsWith("CRITICAL") || it.Verdict == "unsafe"))
                     _gridFilter.Rows[idx].DefaultCellStyle.BackColor = Color.FromArgb(255, 226, 210);
             }
             if (items.Count == 0)
             {
-                int idx = _gridFilter.Rows.Add("", "Inga objekt i denna kategori just nu.", "", "", "", "");
+                int idx = _gridFilter.Rows.Add("", "There are currently no items in this category.", "", "", "", "");
                 _gridFilter.Rows[idx].DefaultCellStyle.ForeColor = RetroColors.TextMuted;
             }
         }

@@ -49,7 +49,7 @@ namespace HashaGoAiManager
         {
             if (string.IsNullOrWhiteSpace(cmdLine)) return null;
             if (cmdLine.Length > 8192) cmdLine = cmdLine.Substring(0, 8192);
-            if (IsSshReverse(cmdLine)) return "Omvänd SSH-tunnel (ssh -R)";
+            if (IsSshReverse(cmdLine)) return "Reverse SSH tunnel (ssh -R)";
             foreach (var r in Rules) if (r.Value.IsMatch(cmdLine)) return r.Key;
             return null;
         }
@@ -85,8 +85,8 @@ namespace HashaGoAiManager
             if (cmdLine.Length > 8192) cmdLine = cmdLine.Substring(0, 8192);
             string n = SuspendSafety.NormalizeName(exeName);
             string c = (n == "ssh" || n == "autossh" || n == "plink" || n == "netsh") ? n + " " + cmdLine : cmdLine;
-            if (IsSshReverse(c)) return "Omvänd SSH-tunnel (ssh -R)";
-            if (PortProxy.IsMatch(c)) return "Portvidarebefordran (netsh portproxy)";
+            if (IsSshReverse(c)) return "Reverse SSH tunnel (ssh -R)";
+            if (PortProxy.IsMatch(c)) return "Port Forwarding (netsh port proxy)";
             return null;
         }
 
@@ -94,7 +94,7 @@ namespace HashaGoAiManager
         {
             if (string.IsNullOrWhiteSpace(cmdLine)) return null;
             string n = SuspendSafety.NormalizeName(exeName);
-            if (n == "ssh" || n == "autossh" || n == "plink") return IsSshReverse(n + " " + cmdLine) ? "Omvänd SSH-tunnel (ssh -R)" : Detect(cmdLine);
+            if (n == "ssh" || n == "autossh" || n == "plink") return IsSshReverse(n + " " + cmdLine) ? "Reverse SSH tunnel (ssh -R)" : Detect(cmdLine);
             return Detect(cmdLine);
         }
     }
@@ -271,7 +271,7 @@ namespace HashaGoAiManager
                         if (DateTime.TryParse(kv.Value, System.Globalization.CultureInfo.InvariantCulture,
                                 System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out t)
                             && t >= cutoff)
-                            _seen[kv.Key] = t;
+                            _seen[LegacyTerms.MapSeenKey(kv.Key)] = t;
                         else _dirty = true;
                     }
                 }
@@ -298,7 +298,7 @@ namespace HashaGoAiManager
         public static bool IsHigh(string level)
         {
             string l = (level ?? "").ToLowerInvariant();
-            return l == "hög" || l == "kritisk" || l == "hog";
+            return l == "high" || l == "critical" || l == "hog" || l == "h\u00f6g" || l == "kritisk";
         }
 
         public static List<ThreatEvent> Collect(ScanReport r)
@@ -315,7 +315,7 @@ namespace HashaGoAiManager
                     l.Add(new ThreatEvent { Key = "remote|" + p.Id + "|" + p.Pid, Action = p.IsTunnel ? "THREAT_TUNNEL" : "THREAT_REMOTE", Target = tgt, Details = det, HighRisk = !allowed && (p.IsTunnel || IsHigh(p.RiskLevel)), Uncertain = !allowed });
                 else if (IsHigh(p.RiskLevel))
                     l.Add(new ThreatEvent { Key = "proc|" + p.Id + "|" + p.Pid, Action = "THREAT_PROCESS", Target = tgt, Details = det, HighRisk = !allowed, Uncertain = !allowed });
-                else if (p.Verdict == "osäker" && !allowed)
+                else if (p.Verdict == "unsafe" && !allowed)
                     l.Add(new ThreatEvent { Key = "unc|" + p.Id + "|" + p.Pid, Action = null, Target = tgt, Details = det, Uncertain = true });
             }
             foreach (var b in r.BehaviorAlerts)
@@ -326,16 +326,16 @@ namespace HashaGoAiManager
                 else if (n.IsLanExposed) l.Add(new ThreatEvent { Key = "lan|" + n.ProcessName + "|" + n.LocalPort, Action = "THREAT_EXPOSED_PORT", Target = n.ProcessName + ":" + n.LocalPort, Details = n.EndpointLabel, HighRisk = true, Uncertain = true });
             }
             foreach (var m in r.Models)
-                if (m.RiskScore >= 55 || m.Verdict == "osäker")
+                if (m.RiskScore >= 55 || m.Verdict == "unsafe")
                     l.Add(new ThreatEvent { Key = "model|" + m.FilePath + "|" + m.Sha256, Action = "THREAT_MODEL", Target = m.FilePath ?? m.FileName, Details = "[" + (m.RiskLevel ?? "").ToUpperInvariant() + " " + m.RiskScore + "] " + m.Details, HighRisk = true, Uncertain = true });
             foreach (var m in r.McpConfigs)
                 l.Add(new ThreatEvent { Key = "mcp|" + m.Id + "|" + m.Sha256 + "|" + m.IsRugPull, Action = "THREAT_MCP", Target = m.ServerName, Details = "[" + (m.RiskLevel ?? "").ToUpperInvariant() + " " + m.RiskScore + "] " + m.Details + " | " + m.ConfigPath, HighRisk = m.IsRugPull || m.RiskScore >= 55, Uncertain = m.IsRugPull || m.RiskScore >= 35 });
             foreach (var p in r.Persistence)
                 if (p.IsNewSinceBaseline || p.IsAiRelated || p.RiskScore >= 45)
-                    l.Add(new ThreatEvent { Key = "pers|" + p.Source + "|" + p.Name + "|" + p.Command, Action = "THREAT_PERSISTENCE", Target = p.Source + ": " + p.Name, Details = "[" + (p.RiskLevel ?? "").ToUpperInvariant() + " " + p.RiskScore + "]" + (p.IsNewSinceBaseline ? " NY " : " ") + Cut(p.Command) + (string.IsNullOrEmpty(p.Reason) ? "" : " | " + p.Reason), HighRisk = p.RiskScore >= 70, Uncertain = true });
+                    l.Add(new ThreatEvent { Key = "pers|" + p.Source + "|" + p.Name + "|" + p.Command, Action = "THREAT_PERSISTENCE", Target = p.Source + ": " + p.Name, Details = "[" + (p.RiskLevel ?? "").ToUpperInvariant() + " " + p.RiskScore + "]" + (p.IsNewSinceBaseline ? " NEW " : " ") + Cut(p.Command) + (string.IsNullOrEmpty(p.Reason) ? "" : " | " + p.Reason), HighRisk = p.RiskScore >= 70, Uncertain = true });
             foreach (var x in r.Extensions)
                 if (x.RiskScore >= 75)
-                    l.Add(new ThreatEvent { Key = "ext|" + x.Browser + "|" + x.Profile + "|" + x.ExtensionId, Action = "THREAT_EXTENSION", Target = x.Browser + ": " + x.Name, Details = "Högriskbehörigheter: " + x.HighRiskPermissions, HighRisk = true, Uncertain = true });
+                    l.Add(new ThreatEvent { Key = "ext|" + x.Browser + "|" + x.Profile + "|" + x.ExtensionId, Action = "THREAT_EXTENSION", Target = x.Browser + ": " + x.Name, Details = "High risk permissions: " + x.HighRiskPermissions, HighRisk = true, Uncertain = true });
             return l;
         }
 
@@ -363,9 +363,9 @@ namespace HashaGoAiManager
                     try
                     {
                         if (audit != null)
-                            audit.Append("threat", "THREAT_START_SUMMARY", "Startsammanfattning",
-                                total + " aktuella fynd, varav " + known + " redan kända sedan tidigare körning (" + knownHigh +
-                                " högrisk). Kända fynd loggas inte igen (sparas i " + SeenRetentionDays + " dagar).");
+                            audit.Append("threat", "THREAT_START_SUMMARY", "Startup summary",
+                                total + " current findings, of which " + known + " already known from a previous run (" + knownHigh +
+                                " high risk). Known findings are not logged again (saved in " + SeenRetentionDays + " days).");
                     }
                     catch { }
                 }
@@ -406,7 +406,7 @@ namespace HashaGoAiManager
                     string who = !string.IsNullOrEmpty(a.SourceIp) ? a.SourceIp : !string.IsNullOrEmpty(a.ProcessName) ? a.ProcessName : (a.User ?? "");
                     bool fim = a.Channel == FimBridge.Channel;
                     var e = new ThreatEvent { Key = k, Action = fim ? "THREAT_FIM" : "THREAT_SIEM", Target = fim ? a.FilePath : a.RuleId + " " + a.Description + (who.Length > 0 ? " (" + who + ")" : ""),
-                        Details = "[Nivå " + a.Level + "] " + (fim ? "[" + SiemUtil.Severity(a.Level).ToUpperInvariant() + " " + FimBridge.ScoreOf(a.Level) + "] " + a.RuleId + " " + a.Description + " · " : "") + Cut(a.Details) + " [" + string.Join(",", (a.Mitre ?? new List<string>()).ToArray()) + "]", HighRisk = true, Uncertain = true };
+                        Details = "[Level " + a.Level + "] " + (fim ? "[" + SiemUtil.Severity(a.Level).ToUpperInvariant() + " " + FimBridge.ScoreOf(a.Level) + "] " + a.RuleId + " " + a.Description + " · " : "") + Cut(a.Details) + " [" + string.Join(",", (a.Mitre ?? new List<string>()).ToArray()) + "]", HighRisk = true, Uncertain = true };
                     if (audit != null) audit.Append("threat", e.Action, e.Target, e.Details);
                     _seen[k] = now;
                     _dirty = true;

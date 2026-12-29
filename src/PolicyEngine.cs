@@ -53,7 +53,7 @@ namespace HashaGoAiManager
             _pinPath = Path.Combine(baseDir, "pin.json");
             Settings = new AppSettings();
             Overrides = new Dictionary<string, OverrideEntry>(StringComparer.OrdinalIgnoreCase);
-            PolicyIntegrityStatus = "Verifierad";
+            PolicyIntegrityStatus = "Verified";
             PolicySha256 = "";
             Load();
         }
@@ -68,7 +68,7 @@ namespace HashaGoAiManager
                 try
                 {
                     Settings = _json.Deserialize<AppSettings>(File.ReadAllText(_settingsJsonPath, Encoding.UTF8));
-                    if (Settings == null) throw new InvalidDataException("tom fil");
+                    if (Settings == null) throw new InvalidDataException("empty file");
                     UnprotectSecret();
                     // slow_every från äldre settings.toml gäller även när settings.v2.json finns.
                     int legacySlow = ReadLegacySlowEvery(_settingsTomlPath);
@@ -109,7 +109,7 @@ namespace HashaGoAiManager
                     if (Settings.AdminPinEnabled)
                     {
                         SettingsReadOnly = true;
-                        string w = "settings.v2.json saknas men Admin-PIN finns sparad separat (pin.json/säkerhetskopia). PIN-skyddet gäller och programmet kör i skrivskyddat läge.";
+                        string w = "settings.v2.json is missing but the Admin PIN is saved separately (pin.json/backup copy). The PIN protection applies and the program runs in read-only mode.";
                         LoadWarning = LoadWarning == null ? w : LoadWarning + "\n" + w;
                     }
                 }
@@ -122,7 +122,7 @@ namespace HashaGoAiManager
                 {
                     var raw = _json.Deserialize<Dictionary<string, object>>(File.ReadAllText(_overridesPath, Encoding.UTF8));
                     if (raw == null || (raw.Count > 0 && (!raw.ContainsKey("items") || !(raw["items"] is Dictionary<string, object>))))
-                        throw new InvalidDataException("oväntat format");
+                        throw new InvalidDataException("unexpected format");
                     if (raw.ContainsKey("items"))
                     {
                         var itemsDict = raw["items"] as Dictionary<string, object>;
@@ -131,7 +131,7 @@ namespace HashaGoAiManager
                             foreach (var kv in itemsDict)
                             {
                                 var d = kv.Value as Dictionary<string, object>;
-                                if (d == null) throw new InvalidDataException("ogiltig regel: " + kv.Key);
+                                if (d == null) throw new InvalidDataException("invalid rule: " + kv.Key);
                                 {
                                     Overrides[kv.Key] = new OverrideEntry
                                     {
@@ -154,7 +154,7 @@ namespace HashaGoAiManager
             _loadedOverrides = SerializeOverrides();
 
             VerifyIntegrity();
-            TamperDetected = PolicyIntegrityStatus.StartsWith("VARNING");
+            TamperDetected = PolicyIntegrityStatus.StartsWith("WARNING");
             // Uppgradering från äldre version: skapa pin.json från giltiga, oförändrade inställningar.
             if (!SettingsReadOnly && !TamperDetected && File.Exists(_settingsJsonPath) && !File.Exists(_pinPath))
             {
@@ -187,8 +187,8 @@ namespace HashaGoAiManager
             var bak = TryReadSettings(_settingsBakPath);
             Settings = bak ?? new AppSettings();
             ApplyStoredPin(true);
-            string src = bak != null ? "Inställningarna lästes från säkerhetskopian settings.v2.json.bak." : "Standardinställningar används (ingen läsbar säkerhetskopia).";
-            string pin = Settings.AdminPinEnabled ? " Admin-PIN/tvåmanslås gäller fortfarande." : "";
+            string src = bak != null ? "The settings were read from the settings.v2.json.bak backup." : "Default settings are used (no readable backup).";
+            string pin = Settings.AdminPinEnabled ? " Admin PIN/four-eyes lock still applies." : "";
             LoadWarning = LoadWarning + "\n" + src + pin;
         }
 
@@ -219,7 +219,7 @@ namespace HashaGoAiManager
                 // pin.json finns men kan inte läsas: kräv PIN som ingen kan ange hellre än att släppa skyddet.
                 Settings.AdminPinEnabled = true;
                 Settings.AdminPinSalt = "!"; Settings.AdminPinHash = "!";
-                string w = "pin.json kunde inte läsas (" + ex.Message + "). Admin-PIN behandlas som aktiv tills filen återställs.";
+                string w = "pin.json could not be read (" + ex.Message + "). The Admin PIN is treated as active until the file is restored.";
                 LoadWarning = LoadWarning == null ? w : LoadWarning + "\n" + w;
             }
         }
@@ -239,8 +239,8 @@ namespace HashaGoAiManager
         private void AddWarning(string path, string err)
         {
             string bak = path + ".korrupt-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".bak";
-            try { File.Copy(path, bak, true); } catch { bak = "(säkerhetskopia kunde inte skapas)"; }
-            string w = Path.GetFileName(path) + " kunde inte läsas (" + err + "). Filen skrivs inte över och programmet kör i skrivskyddat läge. Säkerhetskopia: " + bak;
+            try { File.Copy(path, bak, true); } catch { bak = "(backup could not be created)"; }
+            string w = Path.GetFileName(path) + " could not be read (" + err + "). The file is not overwritten and the program runs in read-only mode. Backup: " + bak;
             LoadWarning = LoadWarning == null ? w : LoadWarning + "\n" + w;
         }
 
@@ -326,8 +326,8 @@ namespace HashaGoAiManager
                     Status = EffectiveStatus.SelfProtected,
                     IsBlocked = false,
                     OverriddenAllowlist = false,
-                    SwedishLabel = "SYSTEMSKYDDAD",
-                    Reason = "Skyddad system- eller säkerhetsprocess."
+                    SwedishLabel = "SYSTEM PROTECTED",
+                    Reason = "Protected system or security process."
                 };
             }
 
@@ -344,10 +344,10 @@ namespace HashaGoAiManager
                     Status = EffectiveStatus.BlockedByTotalLockdown,
                     IsBlocked = true,
                     OverriddenAllowlist = isAllowlisted,
-                    SwedishLabel = isAllowlisted ? "BLOCKERAD (LÅSNING · var tillåten)" : "BLOCKERAD (TOTAL LÅSNING)",
+                    SwedishLabel = isAllowlisted ? "BLOCKED (LOCKDOWN · was allowed)" : "BLOCKED (TOTAL LOCKDOWN)",
                     Reason = isAllowlisted
-                        ? "Tillfälligt blockerad av Total AI-låsning trots vitlistning. Återställs automatiskt när låsningen avslutas."
-                        : "Tillfälligt blockerad av Total AI-låsning (Blockera all AI)."
+                        ? "Temporarily blocked by Total AI lockdown despite being allowlisted. Restored automatically when the lockdown ends."
+                        : "Temporarily blocked by Total AI lockdown (Block All AI)."
                 };
             }
 
@@ -358,8 +358,8 @@ namespace HashaGoAiManager
                     Status = EffectiveStatus.BlockedExplicit,
                     IsBlocked = true,
                     OverriddenAllowlist = false,
-                    SwedishLabel = "BLOCKERAD (Regel)",
-                    Reason = "Blockerad genom uttrycklig blockeringsregel."
+                    SwedishLabel = "BLOCKED (Rule)",
+                    Reason = "Blocked by explicit blocking rule."
                 };
             }
 
@@ -370,20 +370,20 @@ namespace HashaGoAiManager
                     Status = EffectiveStatus.Allowlisted,
                     IsBlocked = false,
                     OverriddenAllowlist = false,
-                    SwedishLabel = "TILLÅTEN (Vitlistad)",
-                    Reason = "Tillåten genom sparad vitlisteregel."
+                    SwedishLabel = "ALLOWED (Allowlisted)",
+                    Reason = "Allowed by saved allowlist rule."
                 };
             }
 
-            if (Settings.AutoBlockOsaker && string.Equals(verdict, "osäker", StringComparison.OrdinalIgnoreCase))
+            if (Settings.AutoBlockOsaker && string.Equals(verdict, "unsafe", StringComparison.OrdinalIgnoreCase))
             {
                 return new PolicyDecision
                 {
                     Status = EffectiveStatus.BlockedAuto,
                     IsBlocked = true,
                     OverriddenAllowlist = false,
-                    SwedishLabel = "AUTO-BLOCKERAD (Osäker)",
-                    Reason = "Automatiskt blockerad (Auto-blockering av Osäker är på)."
+                    SwedishLabel = "AUTO-BLOCKED (Unsafe)",
+                    Reason = "Automatically blocked (auto-block of unsafe processes is on)."
                 };
             }
 
@@ -392,8 +392,8 @@ namespace HashaGoAiManager
                 Status = EffectiveStatus.Monitored,
                 IsBlocked = false,
                 OverriddenAllowlist = false,
-                SwedishLabel = "ÖVERVAKAS",
-                Reason = "Standardpolicy: Tillåt och övervaka."
+                SwedishLabel = "MONITORED",
+                Reason = "Default policy: Allow and monitor."
             };
         }
 
@@ -458,7 +458,7 @@ namespace HashaGoAiManager
             PolicySha256 = ComputePolicySha256();
             OwnWrites.Record(_integrityPath, utf8.GetBytes(PolicySha256));
             File.WriteAllText(_integrityPath, PolicySha256, utf8);
-            PolicyIntegrityStatus = "Verifierad (SHA-256)";
+            PolicyIntegrityStatus = "Verified (SHA-256)";
         }
 
         public string ComputePolicySha256()
@@ -481,14 +481,14 @@ namespace HashaGoAiManager
             {
                 OwnWrites.Record(_integrityPath, new UTF8Encoding(false).GetBytes(PolicySha256));
                 File.WriteAllText(_integrityPath, PolicySha256, new UTF8Encoding(false));
-                PolicyIntegrityStatus = "Initierad & Verifierad";
+                PolicyIntegrityStatus = "Initiated & Verified";
                 return;
             }
             string expected = File.ReadAllText(_integrityPath, Encoding.UTF8).Trim();
             if (string.Equals(expected, PolicySha256, StringComparison.OrdinalIgnoreCase))
-                PolicyIntegrityStatus = "Verifierad (SHA-256)";
+                PolicyIntegrityStatus = "Verified (SHA-256)";
             else
-                PolicyIntegrityStatus = "VARNING: Ändrad utanför appen";
+                PolicyIntegrityStatus = "WARNING: Changed outside the app";
         }
     }
 }

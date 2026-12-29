@@ -114,7 +114,7 @@ namespace HashaGoAiManager
                                 var c = new X509Certificate2(X509Certificate.CreateFromSignedFile(info.wszCatalogFile));
                                 publisher = c.GetNameInfo(X509NameType.SimpleName, false) ?? c.Subject;
                             }
-                            catch { publisher = "Verifierad katalogsignatur"; }
+                            catch { publisher = "Verified catalog signature"; }
                             return true;
                         }
                     }
@@ -176,7 +176,7 @@ namespace HashaGoAiManager
                 if (!Cache.TryGetValue(key, out v))
                 {
                     string pub;
-                    v = NativeProcessOps.VerifyAuthenticode(path, out pub) ? (string.IsNullOrEmpty(pub) ? "Verifierad signatur" : pub) : "";
+                    v = NativeProcessOps.VerifyAuthenticode(path, out pub) ? (string.IsNullOrEmpty(pub) ? "Verified signature" : pub) : "";
                     if (Cache.Count > 4000) Cache.Clear();
                     Cache[key] = v;
                 }

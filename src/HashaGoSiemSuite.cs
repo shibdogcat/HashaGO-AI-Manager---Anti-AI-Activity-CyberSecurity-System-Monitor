@@ -154,7 +154,7 @@ namespace HashaGoAiManager
             Fim.Configure(BuildFimConfig());
             Rules.MinAlertLevel = Config.MinAlertLevel;
             if (running && Config.FimEnabled) Fim.Start();
-            SiemUtil.Log(_audit, "siem", "SIEM_CONFIG_SAVED", _cfgPath, "Åtgärder: " + (Response.Config.Enabled ? (Response.Config.DryRun ? "testläge" : "skarpt läge") : "av"));
+            SiemUtil.Log(_audit, "siem", "SIEM_CONFIG_SAVED", _cfgPath, "Actions: " + (Response.Config.Enabled ? (Response.Config.DryRun ? "dry run" : "live mode") : "off"));
         }
 
         /// <summary>Startar realtidsbevakning av filer.</summary>
@@ -182,12 +182,12 @@ namespace HashaGoAiManager
             if (Interlocked.CompareExchange(ref _fastBusy, 1, 0) != 0) { r.Skipped = true; return r; }
             try
             {
-                Step(r, "Åtgärder", () => Response.ExpireDue());
+                Step(r, "Actions", () => Response.ExpireDue());
                 if (Config.LogRulesEnabled)
                 {
-                    Step(r, "Loggregler", () => r.Alerts = Rules.Poll());
+                    Step(r, "Log rules", () => r.Alerts = Rules.Poll());
                     Keep(_alerts, r.Alerts, 2000);
-                    Step(r, "Åtgärder", () => { foreach (var a in r.Alerts) r.Responses.AddRange(Response.Handle(a)); });
+                    Step(r, "Actions", () => { foreach (var a in r.Alerts) r.Responses.AddRange(Response.Handle(a)); });
                 }
                 if (Config.FimEnabled)
                 {
@@ -195,7 +195,7 @@ namespace HashaGoAiManager
                     if ((DateTime.UtcNow - _lastFim).TotalSeconds >= Math.Max(30, Config.FimIntervalSeconds))
                     {
                         _lastFim = DateTime.UtcNow;
-                        Step(r, "Filintegritet", () => r.FimEvents.AddRange(Fim.Scan()));
+                        Step(r, "File integrity", () => r.FimEvents.AddRange(Fim.Scan()));
                     }
                 }
                 // v3.1.1: filändringar blir larm och går vidare till räknare, hotlogg och motåtgärder.
@@ -204,9 +204,9 @@ namespace HashaGoAiManager
                     var fa = r.FimEvents.Where(e => e.Level > 0 && e.Level >= Math.Max(1, Config.MinAlertLevel)).OrderByDescending(e => e.Level).Take(200).Select(FimBridge.ToAlert).ToList();
                     r.Alerts = r.Alerts.Concat(fa).ToList();
                     Keep(_alerts, fa, 2000);
-                    Step(r, "Åtgärder", () => { foreach (var a in fa.Take(25)) r.Responses.AddRange(Response.Handle(a)); });
+                    Step(r, "Actions", () => { foreach (var a in fa.Take(25)) r.Responses.AddRange(Response.Handle(a)); });
                 }
-                if (Config.LogRulesEnabled) Step(r, "Tunnelregler", () =>
+                if (Config.LogRulesEnabled) Step(r, "Tunnel rules", () =>
                 {
                     var ta = LiveTunnelAlerts();
                     if (ta.Count == 0) return;
@@ -235,18 +235,18 @@ namespace HashaGoAiManager
                 var ev = Fim.AdoptUnignored(oldCfg);
                 lock (_pendingFim) _pendingFim.AddRange(ev);
             }
-            SiemUtil.Log(_audit, "fim", "FIM_IGNORE_CHANGED", _cfgPath, patterns.Count + " mönster, " + extensions.Count + " filändelser: " + SiemUtil.Cut(string.Join(" ; ", patterns.Concat(extensions).ToArray()), 600));
+            SiemUtil.Log(_audit, "fim", "FIM_IGNORE_CHANGED", _cfgPath, patterns.Count + " patterns, " + extensions.Count + " file extensions: " + SiemUtil.Cut(string.Join(" ; ", patterns.Concat(extensions).ToArray()), 600));
         }
 
         /// <summary>Manuell filskanning vars fynd också går till larm och motåtgärder.</summary>
         public List<FimEvent> ScanFimNow()
         {
-            var ev = Fim.Scan("manuell");
+            var ev = Fim.Scan("manual");
             lock (_pendingFim) _pendingFim.AddRange(ev);
             return ev;
         }
 
-        public const string LiveChannel = "Processbevakning";
+        public const string LiveChannel = "Process monitoring";
         private readonly HashSet<string> _liveSeen = new HashSet<string>();
 
         /// <summary>Tunnelprocesser från den vanliga skanningen, så att de syns i SIEM även utan Sysmon och administratörsrätt.</summary>
@@ -261,7 +261,7 @@ namespace HashaGoAiManager
                 if (!_liveSeen.Add(p.Pid + "|" + p.StartTicks + "|" + p.Name)) continue;
                 var now = DateTime.UtcNow;
                 var a = new RuleAlert { Id = SiemUtil.NewId(), TimeUtc = SiemUtil.Iso(now), EventTicks = now.Ticks, RuleId = "HG-6001", Level = 10, Severity = SiemUtil.Severity(10),
-                    Channel = LiveChannel, Computer = Environment.MachineName, Description = "Tunnelverktyg körs", Pid = p.Pid, ProcessName = p.Name ?? "", ProcessPath = p.ExePath ?? "",
+                    Channel = LiveChannel, Computer = Environment.MachineName, Description = "Tunnel tool is running", Pid = p.Pid, ProcessName = p.Name ?? "", ProcessPath = p.ExePath ?? "",
                     Details = SiemUtil.Cut((p.Reason ?? "") + " | " + (p.CommandLine ?? ""), 400) };
                 a.Mitre.Add("T1572"); a.Mitre.Add("T1090");
                 a.Groups.Add("process"); a.Groups.Add("tunnel");
@@ -280,10 +280,10 @@ namespace HashaGoAiManager
             {
                 if (Config.InventoryEnabled)
                 {
-                    Step(r, "Inventering", () => { r.InventoryEvents = Inventory.Refresh(); r.Errors.AddRange(Inventory.Current.Errors); });
+                    Step(r, "Inventory", () => { r.InventoryEvents = Inventory.Refresh(); r.Errors.AddRange(Inventory.Current.Errors); });
                     Keep(_invEvents, r.InventoryEvents, 1000);
                 }
-                if (Config.VulnEnabled && Inventory.Current != null) Step(r, "Sårbarheter", () =>
+                if (Config.VulnEnabled && Inventory.Current != null) Step(r, "Vulnerabilities", () =>
                 {
                     var v = Vulnerabilities.Scan(Inventory.Current);
                     var now = new HashSet<string>();
@@ -299,7 +299,7 @@ namespace HashaGoAiManager
                     SiemUtil.Save(Path.Combine(_dir, "vulns-seen.json"), now.ToList());
                     lock (_lock) _vulns = v;
                 });
-                if (Config.ScaEnabled) Step(r, "Konfigurationsgranskning", () =>
+                if (Config.ScaEnabled) Step(r, "Configuration assessment", () =>
                 {
                     var s = ScaProbe == null ? Sca.Run() : Sca.Run(ScaProbe);
                     bool changed = _sca == null || _sca.Summary != s.Summary;
@@ -338,7 +338,7 @@ namespace HashaGoAiManager
             if (n > 0)
             {
                 if (!string.Equals(Path.GetFullPath(path), Path.GetFullPath(KevPath), StringComparison.OrdinalIgnoreCase)) SafeFile.WriteAtomic(KevPath, File.ReadAllBytes(path), null);
-                SiemUtil.Log(_audit, "vuln", "KEV_IMPORTED", path, n + " CVE:er, katalog " + Vulnerabilities.KevVersion);
+                SiemUtil.Log(_audit, "vuln", "KEV_IMPORTED", path, n + " CVEs, catalog " + Vulnerabilities.KevVersion);
             }
             return n;
         }
@@ -358,7 +358,7 @@ namespace HashaGoAiManager
             s.ActiveResponses = Response.GetActive().Count;
             s.DryRunResponses = Response.GetHistory().Count(x => x.Status == ResponseStatus.DryRun);
             s.ResponseDryRun = Response.Config.DryRun;
-            s.Text = "Konfiguration " + (sca == null ? "ej granskad" : s.ScaScorePercent + " %") + " · " + s.Vulnerabilities + " sårbarheter (" + s.KevVulnerabilities + " aktivt utnyttjade) · " + s.HighAlerts + " allvarliga larm · " + s.FimEvents + " filändringar";
+            s.Text = "Configuration " + (sca == null ? "not assessed" : s.ScaScorePercent + " %") + " · " + s.Vulnerabilities + " vulnerabilities (" + s.KevVulnerabilities + " actively exploited) · " + s.HighAlerts + " severe alerts · " + s.FimEvents + " file changes";
             return s;
         }
     }

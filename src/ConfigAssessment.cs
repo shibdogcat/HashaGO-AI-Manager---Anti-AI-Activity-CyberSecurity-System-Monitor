@@ -53,7 +53,7 @@ namespace HashaGoAiManager
 
     public class ScaReport
     {
-        public string PolicyName = "HashaGO Windows 10/11-baslinje (inspirerad av CIS)";
+        public string PolicyName = "HashaGO Windows 10/11 Baseline (Inspired by CIS)";
         public string TimeUtc = "";
         public List<ScaCheck> Checks = new List<ScaCheck>();
         public int Passed, Failed, NotApplicable;
@@ -96,17 +96,17 @@ namespace HashaGoAiManager
         public void Set(string key, string name, string v) { Values[key + "|" + name] = v; }
         public string Reg(string key, string name)
         {
-            if (DenyAll) throw new UnauthorizedAccessException("Åtkomst nekad");
+            if (DenyAll) throw new UnauthorizedAccessException("Access denied");
             string v; return Values.TryGetValue(key + "|" + name, out v) ? v : null;
         }
         public bool KeyExists(string key)
         {
-            if (DenyAll) throw new UnauthorizedAccessException("Åtkomst nekad");
+            if (DenyAll) throw new UnauthorizedAccessException("Access denied");
             return Values.Keys.Any(k => k.StartsWith(key + "|", StringComparison.OrdinalIgnoreCase) || k.StartsWith(key + "\\", StringComparison.OrdinalIgnoreCase));
         }
         public string[] SubKeys(string key)
         {
-            if (DenyAll) throw new UnauthorizedAccessException("Åtkomst nekad");
+            if (DenyAll) throw new UnauthorizedAccessException("Access denied");
             return Values.Keys.Where(k => k.StartsWith(key + "\\", StringComparison.OrdinalIgnoreCase)).Select(k => k.Substring(key.Length + 1).Split('|')[0].Split('\\')[0]).Distinct().ToArray();
         }
         public string Fact(string name) { string v; return !DenyAll && Facts.TryGetValue(name, out v) ? v : null; }
@@ -268,13 +268,13 @@ namespace HashaGoAiManager
         public static ScaReport Summarize(List<ScaCheck> checks)
         {
             var r = new ScaReport { TimeUtc = SiemUtil.Iso(DateTime.UtcNow), Checks = checks };
-            foreach (var c in checks) c.ResultText = c.Result == ScaResult.Pass ? "Godkänd" : c.Result == ScaResult.Fail ? "Underkänd" : "Ej tillämplig";
+            foreach (var c in checks) c.ResultText = c.Result == ScaResult.Pass ? "Passed" : c.Result == ScaResult.Fail ? "Failed" : "Not applicable";
             r.Passed = checks.Count(c => c.Result == ScaResult.Pass);
             r.Failed = checks.Count(c => c.Result == ScaResult.Fail);
             r.NotApplicable = checks.Count(c => c.Result == ScaResult.NotApplicable);
             int n = r.Passed + r.Failed;
             r.ScorePercent = n == 0 ? 0 : (int)Math.Round(100.0 * r.Passed / n);
-            r.Summary = n == 0 ? "Inga kontroller kunde bedömas" : r.ScorePercent + " % (" + r.Passed + " godkända, " + r.Failed + " underkända, " + r.NotApplicable + " ej tillämpliga)";
+            r.Summary = n == 0 ? "No controls could be assessed" : r.ScorePercent + " % (" + r.Passed + " passed, " + r.Failed + " failed, " + r.NotApplicable + " not applicable)";
             return r;
         }
 
@@ -283,9 +283,9 @@ namespace HashaGoAiManager
             var c = new ScaCheck { Id = id, Category = cat, Level = level, Mitre = mitre, Title = title, Rationale = why, Remediation = fix, Compliance = m };
             string e = "";
             try { c.Result = ev(ref e); }
-            catch (UnauthorizedAccessException) { c.Result = ScaResult.NotApplicable; e = "Åtkomst nekad (kräver administratör)"; }
-            catch (System.Security.SecurityException) { c.Result = ScaResult.NotApplicable; e = "Åtkomst nekad (kräver administratör)"; }
-            catch (Exception ex) { c.Result = ScaResult.NotApplicable; e = "Kunde inte läsas: " + ex.Message; }
+            catch (UnauthorizedAccessException) { c.Result = ScaResult.NotApplicable; e = "Access Denied (requires administrator)"; }
+            catch (System.Security.SecurityException) { c.Result = ScaResult.NotApplicable; e = "Access Denied (requires administrator)"; }
+            catch (Exception ex) { c.Result = ScaResult.NotApplicable; e = "Could not be read: " + ex.Message; }
             c.Evidence = e;
             _out.Add(c);
         }
@@ -293,13 +293,13 @@ namespace HashaGoAiManager
         private static ScaResult R(bool ok) { return ok ? ScaResult.Pass : ScaResult.Fail; }
         private string G(string k, string n) { return _p.Reg(k, n); }
         private static long? N(string s) { long v; return long.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out v) ? (long?)v : null; }
-        private static string Show(string n, string v) { return n + "=" + (v ?? "(saknas)"); }
+        private static string Show(string n, string v) { return n + "=" + (v ?? "(missing)"); }
 
         private ScaResult Fact(string f, ref string e)
         {
             string v = _p.Fact(f);
-            if (v == "passiv") { e = "Defender körs i passivt läge (annat skydd används)"; return ScaResult.NotApplicable; }
-            if (v == null) { e = "Kunde inte avgöras (kan kräva administratör)"; return ScaResult.NotApplicable; }
+            if (v == "passiv") { e = "Defender is running in passive mode (other protection is in use)"; return ScaResult.NotApplicable; }
+            if (v == null) { e = "Could not be resolved (may require admin)"; return ScaResult.NotApplicable; }
             e = f + "=" + v;
             return R(v == "1");
         }
@@ -316,7 +316,7 @@ namespace HashaGoAiManager
         private ScaResult ServiceOff(string svc, ref string e)
         {
             string k = Sys + @"Services\" + svc;
-            if (!_p.KeyExists(k)) { e = "Tjänsten " + svc + " finns inte"; return ScaResult.Pass; }
+            if (!_p.KeyExists(k)) { e = "The service " + svc + " does not exist"; return ScaResult.Pass; }
             string v = G(k, "Start");
             e = svc + " " + Show("Start", v);
             long? x = N(v);
@@ -333,8 +333,8 @@ namespace HashaGoAiManager
         private ScaResult Audit(string f, int need, ref string e)
         {
             long? m = N(_p.Fact(f));
-            if (!m.HasValue) { e = "Granskningsprincipen kunde inte läsas (kräver administratör)"; return ScaResult.NotApplicable; }
-            e = "Granskning: " + (m.Value == 0 ? "av" : ((m.Value & 1) != 0 ? "lyckade " : "") + ((m.Value & 2) != 0 ? "misslyckade" : ""));
+            if (!m.HasValue) { e = "Audit policy could not be read (requires administrator)"; return ScaResult.NotApplicable; }
+            e = "Audit: " + (m.Value == 0 ? "off" : ((m.Value & 1) != 0 ? "success " : "") + ((m.Value & 2) != 0 ? "failure" : ""));
             return R((m.Value & need) == need);
         }
 
@@ -363,13 +363,13 @@ namespace HashaGoAiManager
             var lockout = ComplianceMapping.Of("4.10", "AC-7", "A.8.5", "Art. 21.2 i", "Art. 32.1 b");
             var data = ComplianceMapping.Of("3.3,4.8", "AC-3,CM-7", "A.8.12", "Art. 21.2 i", "Art. 32.1 b");
 
-            string fwFix = "Aktivera profilen i Windows-säkerhet > Brandvägg och nätverksskydd, eller via grupprincip.";
-            Add("HG-SCA-01", "Brandvägg", 10, "T1686", "Brandvägg påslagen (domänprofil)", "En avstängd brandvägg exponerar tjänster i nätverket.", fwFix, fw, (ref string e) => Firewall("DomainProfile", "DomainProfile", ref e));
-            Add("HG-SCA-02", "Brandvägg", 10, "T1686", "Brandvägg påslagen (privat profil)", "En avstängd brandvägg exponerar tjänster i nätverket.", fwFix, fw, (ref string e) => Firewall("PrivateProfile", "StandardProfile", ref e));
-            Add("HG-SCA-03", "Brandvägg", 10, "T1686", "Brandvägg påslagen (offentlig profil)", "Offentliga nätverk är särskilt utsatta.", fwFix, fw, (ref string e) => Firewall("PublicProfile", "PublicProfile", ref e));
-            Add("HG-SCA-04", "Skydd mot skadlig kod", 12, "T1685", "Defender realtidsskydd påslaget", "Realtidsskydd stoppar skadlig kod när den körs.", "Slå på Realtidsskydd i Windows-säkerhet.", mal, (ref string e) => Fact(ScaFacts.DefenderRealtime, ref e));
-            Add("HG-SCA-05", "Skydd mot skadlig kod", 9, "T1685", "Defender manipulationsskydd påslaget", "Hindrar angripare från att stänga av skyddet.", "Slå på Manipulationsskydd i Windows-säkerhet.", mal, (ref string e) => Fact(ScaFacts.DefenderTamper, ref e));
-            Add("HG-SCA-06", "Skydd mot skadlig kod", 8, "T1204.002", "SmartScreen påslaget", "SmartScreen varnar för okända och skadliga program.", "Aktivera ryktesbaserat skydd i Windows-säkerhet.", mal, (ref string e) =>
+            string fwFix = "Enable the profile in Windows Security > Firewall and Network Protection, or via Group Policy.";
+            Add("HG-SCA-01", "Firewall", 10, "T1686", "Firewall on (domain profile)", "A disabled firewall exposes services on the network.", fwFix, fw, (ref string e) => Firewall("DomainProfile", "DomainProfile", ref e));
+            Add("HG-SCA-02", "Firewall", 10, "T1686", "Firewall on (private profile)", "A disabled firewall exposes services on the network.", fwFix, fw, (ref string e) => Firewall("PrivateProfile", "StandardProfile", ref e));
+            Add("HG-SCA-03", "Firewall", 10, "T1686", "Firewall on (public profile)", "Public networks are particularly vulnerable.", fwFix, fw, (ref string e) => Firewall("PublicProfile", "PublicProfile", ref e));
+            Add("HG-SCA-04", "Protection against malware", 12, "T1685", "Defender real-time protection turned on", "Real-time protection stops malicious code as it runs.", "Turn on Real-Time Protection in Windows Security.", mal, (ref string e) => Fact(ScaFacts.DefenderRealtime, ref e));
+            Add("HG-SCA-05", "Protection against malware", 9, "T1685", "Defender tamper protection enabled", "Prevents attackers from turning off protection.", "Turn on Tamper Protection in Windows Security.", mal, (ref string e) => Fact(ScaFacts.DefenderTamper, ref e));
+            Add("HG-SCA-06", "Protection against malware", 8, "T1204.002", "SmartScreen turned on", "SmartScreen warns of unknown and malicious programs.", "Enable reputation-based protection in Windows Security.", mal, (ref string e) =>
             {
                 string v = G(Pol + @"Windows\System", "EnableSmartScreen");
                 if (v != null) { e = Show("EnableSmartScreen", v); return R(v != "0"); }
@@ -377,22 +377,22 @@ namespace HashaGoAiManager
                 e = Show("SmartScreenEnabled", v);
                 return R(!string.Equals(v, "Off", StringComparison.OrdinalIgnoreCase));
             });
-            Add("HG-SCA-07", "Behörighet", 11, "T1548.002", "UAC aktiverat", "Utan UAC körs allt med fulla rättigheter.", "Sätt EnableLUA=1 och starta om.", acc, (ref string e) => Eq(UacKey, "EnableLUA", 1, null, ref e));
-            Add("HG-SCA-08", "Behörighet", 8, "T1548.002", "UAC frågar vid höjning på säkert skrivbord", "Höjning utan fråga gör det lätt att ta över datorn.", "Välj minst standardnivån för UAC och behåll frågan på säkert skrivbord.", acc, (ref string e) =>
+            Add("HG-SCA-07", "Privileges", 11, "T1548.002", "UAC enabled", "Without UAC, everything runs with full rights.", "Set EnableLUA=1 and reboot.", acc, (ref string e) => Eq(UacKey, "EnableLUA", 1, null, ref e));
+            Add("HG-SCA-08", "Privileges", 8, "T1548.002", "UAC prompts on elevation on secure desktop", "Elevation without a prompt makes it easy to take over the computer.", "Choose at least the default UAC level and keep the prompt on the secure desktop.", acc, (ref string e) =>
             {
                 string c = G(UacKey, "ConsentPromptBehaviorAdmin"), s = G(UacKey, "PromptOnSecureDesktop");
                 e = Show("ConsentPromptBehaviorAdmin", c) + ", " + Show("PromptOnSecureDesktop", s);
                 if (c == null) return ScaResult.NotApplicable;
                 return R(c != "0" && s != "0");
             });
-            Add("HG-SCA-09", "Nätverk", 11, "T1210", "SMBv1 avstängt", "SMBv1 är föråldrat och har utnyttjats av maskar.", "Inaktivera Windows-funktionen 'Stöd för SMB 1.0/CIFS-fildelning'.", cfg, (ref string e) =>
+            Add("HG-SCA-09", "Network", 11, "T1210", "SMBv1 disabled", "SMBv1 is outdated and has been exploited by worms.", "Disable the Windows feature 'SMB 1.0/CIFS File Sharing Support'.", cfg, (ref string e) =>
             {
                 string v = G(Sys + @"Services\LanmanServer\Parameters", "SMB1");
                 string d = G(Sys + @"Services\mrxsmb10", "Start");
                 e = Show("SMB1", v) + ", mrxsmb10 " + Show("Start", d);
                 return R(v != "1" && (d == null || d == "4"));
             });
-            Add("HG-SCA-10", "Fjärråtkomst", 10, "T1021.001", "Fjärrskrivbord avstängt eller kräver NLA", "RDP utan NLA är utsatt för angrepp före inloggning.", "Stäng av Fjärrskrivbord eller kräv autentisering på nätverksnivå.", rem, (ref string e) =>
+            Add("HG-SCA-10", "Remote access", 10, "T1021.001", "Remote Desktop disabled or requires NLA", "RDP without NLA is vulnerable to pre-login attacks.", "Turn off Remote Desktop or require network-level authentication.", rem, (ref string e) =>
             {
                 string tp = Pol + @"Windows NT\Terminal Services";
                 string deny = G(tp, "fDenyTSConnections") ?? G(Sys + @"Control\Terminal Server", "fDenyTSConnections");
@@ -401,47 +401,47 @@ namespace HashaGoAiManager
                 if (deny == null) return ScaResult.NotApplicable;
                 return R(deny == "1" || nla == "1");
             });
-            Add("HG-SCA-11", "Konton", 10, "T1078.001", "Gästkontot inaktiverat", "Gästkontot ger anonym åtkomst.", "Inaktivera gästkontot.", acct, (ref string e) => Fact(ScaFacts.GuestDisabled, ref e));
-            Add("HG-SCA-12", "Kryptering", 9, "T1005", "BitLocker påslaget på systemdisken", "Kryptering skyddar data om datorn stjäls.", "Aktivera BitLocker eller enhetskryptering.", enc, (ref string e) => Fact(ScaFacts.BitLocker, ref e));
-            Add("HG-SCA-13", "Plattform", 8, "T1542.003", "Säker start (Secure Boot) påslagen", "Hindrar osignerad kod från att starta före Windows.", "Aktivera Secure Boot i datorns UEFI-inställningar.", boot, (ref string e) => Eq(Sys + @"Control\SecureBoot\State", "UEFISecureBootEnabled", 1, null, ref e));
-            Add("HG-SCA-14", "Inloggningsuppgifter", 8, "T1003.001", "LSA-skydd (RunAsPPL) aktiverat", "Försvårar stöld av inloggningsuppgifter ur minnet.", "Aktivera Skydd för lokal säkerhetsutfärdare (RunAsPPL=1 eller 2).", cred, (ref string e) =>
+            Add("HG-SCA-11", "Accounts", 10, "T1078.001", "Guest account disabled", "The guest account provides anonymous access.", "Deactivate the guest account.", acct, (ref string e) => Fact(ScaFacts.GuestDisabled, ref e));
+            Add("HG-SCA-12", "Encryption", 9, "T1005", "BitLocker enabled on the system drive", "Encryption protects data if the computer is stolen.", "Enable BitLocker or Device encryption.", enc, (ref string e) => Fact(ScaFacts.BitLocker, ref e));
+            Add("HG-SCA-13", "Platform", 8, "T1542.003", "Secure Boot enabled", "Prevents unsigned code from starting before Windows.", "Enable Secure Boot in your computer's UEFI settings.", boot, (ref string e) => Eq(Sys + @"Control\SecureBoot\State", "UEFISecureBootEnabled", 1, null, ref e));
+            Add("HG-SCA-14", "Credentials", 8, "T1003.001", "LSA protection (RunAsPPL) enabled", "Makes the theft of login credentials from memory more difficult.", "Enable Local Security Authority protection (RunAsPPL=1 or 2).", cred, (ref string e) =>
             {
                 string v = G(Lsa, "RunAsPPL"); e = Show("RunAsPPL", v); return R(v == "1" || v == "2");
             });
-            Add("HG-SCA-15", "Inloggningsuppgifter", 6, "T1003.001", "Credential Guard körs", "Isolerar hemligheter med virtualisering.", "Aktivera Credential Guard via grupprincip (kräver Enterprise/Education).", cred, (ref string e) =>
+            Add("HG-SCA-15", "Credentials", 6, "T1003.001", "Credential Guard is running", "Isolates secrets using virtualization.", "Enable Credential Guard via Group Policy (requires Enterprise/Education).", cred, (ref string e) =>
             {
                 string ed = G(@"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "EditionID") ?? "";
-                if (ed.StartsWith("Core", StringComparison.OrdinalIgnoreCase) || ed.StartsWith("Professional", StringComparison.OrdinalIgnoreCase)) { e = "Stöds inte i utgåvan " + ed; return ScaResult.NotApplicable; }
+                if (ed.StartsWith("Core", StringComparison.OrdinalIgnoreCase) || ed.StartsWith("Professional", StringComparison.OrdinalIgnoreCase)) { e = "Not supported in edition " + ed; return ScaResult.NotApplicable; }
                 return Fact(ScaFacts.CredentialGuard, ref e);
             });
-            Add("HG-SCA-16", "Plattform", 6, "T1068", "Virtualiseringsbaserad säkerhet (VBS) körs", "VBS skyddar kärnan mot manipulation.", "Aktivera Kärnisolering/Minnesintegritet i Windows-säkerhet.", boot, (ref string e) => Fact(ScaFacts.Vbs, ref e));
-            Add("HG-SCA-17", "Loggning", 6, "T1059.001", "Loggning av PowerShell-skriptblock påslagen", "Gör det möjligt att upptäcka skadliga skript.", "Aktivera grupprincipen 'Aktivera loggning av PowerShell-skriptblock'.", log, (ref string e) => Eq(Pol + @"Windows\PowerShell\ScriptBlockLogging", "EnableScriptBlockLogging", 1, 0, ref e));
-            Add("HG-SCA-18", "Loggning", 7, "T1110", "Inloggningar granskas (lyckade och misslyckade)", "Krävs för att upptäcka lösenordsgissning.", "auditpol /set /subcategory:\"{0CCE9215-69AE-11D9-BED3-505054503030}\" /success:enable /failure:enable", log, (ref string e) => Audit(ScaFacts.AuditLogon, 3, ref e));
-            Add("HG-SCA-19", "Loggning", 5, "T1059", "Processkapande granskas", "Ger spårbarhet över vilka program som startats.", "auditpol /set /subcategory:\"{0CCE922B-69AE-11D9-BED3-505054503030}\" /success:enable", log, (ref string e) => Audit(ScaFacts.AuditProcess, 1, ref e));
-            Add("HG-SCA-20", "Konfiguration", 5, "T1091", "AutoRun avstängt för alla enheter", "Automatisk körning från flyttbara medier kan sprida skadlig kod.", "Aktivera grupprincipen 'Inaktivera Spela upp automatiskt' för alla enheter.", cfg, (ref string e) =>
+            Add("HG-SCA-16", "Platform", 6, "T1068", "Virtualization-based security (VBS) is running", "VBS protects the kernel against tampering.", "Enable Core Isolation/Memory Integrity in Windows Security.", boot, (ref string e) => Fact(ScaFacts.Vbs, ref e));
+            Add("HG-SCA-17", "Logging", 6, "T1059.001", "PowerShell script block logging turned on", "Enables detection of malicious scripts.", "Enable the 'Turn on PowerShell Script Block Logging' group policy.", log, (ref string e) => Eq(Pol + @"Windows\PowerShell\ScriptBlockLogging", "EnableScriptBlockLogging", 1, 0, ref e));
+            Add("HG-SCA-18", "Logging", 7, "T1110", "Logons are audited (success and failure)", "Required to detect password guessing.", "auditpol /set /subcategory:\"{0CCE9215-69AE-11D9-BED3-505054503030}\" /success:enable /failure:enable", log, (ref string e) => Audit(ScaFacts.AuditLogon, 3, ref e));
+            Add("HG-SCA-19", "Logging", 5, "T1059", "Process creation is audited", "Provides traceability over which programs have been started.", "auditpol /set /subcategory:\"{0CCE922B-69AE-11D9-BED3-505054503030}\" /success:enable", log, (ref string e) => Audit(ScaFacts.AuditProcess, 1, ref e));
+            Add("HG-SCA-20", "Configuration", 5, "T1091", "AutoRun off for all devices", "Autorun from removable media can spread malware.", "Enable the 'Turn off Autoplay' group policy for all drives.", cfg, (ref string e) =>
             {
                 string v = G(Pol + @"Windows\CurrentVersion\Policies\Explorer", "NoDriveTypeAutoRun") ?? G(@"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer", "NoDriveTypeAutoRun") ?? G(@"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer", "NoDriveTypeAutoRun");
                 e = Show("NoDriveTypeAutoRun", v);
                 return R(v == "255");
             });
-            Add("HG-SCA-21", "Uppdatering", 10, "T1190", "Windows Update-tjänsten är inte inaktiverad", "Utan uppdateringar lämnas kända sårbarheter öppna.", "Sätt starttypen för Windows Update till Manuell.", patch, (ref string e) =>
+            Add("HG-SCA-21", "Update", 10, "T1190", "The Windows Update service is not disabled", "Without updates, known vulnerabilities are left open.", "Set the startup type of Windows Update to Manual.", patch, (ref string e) =>
             {
                 string v = G(Sys + @"Services\wuauserv", "Start"); e = "wuauserv " + Show("Start", v);
                 return v == null ? ScaResult.NotApplicable : R(v != "4");
             });
-            Add("HG-SCA-22", "Fjärråtkomst", 6, "T1112", "Fjärrregistret inaktiverat", "Fjärråtkomst till registret underlättar kartläggning.", "Inaktivera tjänsten RemoteRegistry.", rem, (ref string e) => ServiceOff("RemoteRegistry", ref e));
-            Add("HG-SCA-23", "Fjärråtkomst", 5, "T1021.006", "WinRM inaktiverat", "Fjärrhantering som inte används ökar angreppsytan.", "Inaktivera tjänsten WinRM om den inte behövs.", rem, (ref string e) => ServiceOff("WinRM", ref e));
-            Add("HG-SCA-24", "Nätverk", 6, "T1557.001", "LLMNR avstängt", "LLMNR kan missbrukas för att fånga inloggningsuppgifter.", "Aktivera grupprincipen 'Inaktivera namnmatchning med multicast'.", cfg, (ref string e) => Eq(Pol + @"Windows NT\DNSClient", "EnableMulticast", 0, 1, ref e));
-            Add("HG-SCA-25", "Nätverk", 5, "T1557.001", "NetBIOS över TCP/IP avstängt", "NetBIOS-namnuppslag kan förfalskas.", "Inaktivera NetBIOS över TCP/IP på nätverkskorten.", cfg, (ref string e) =>
+            Add("HG-SCA-22", "Remote access", 6, "T1112", "Remote registry disabled", "Remote access to the registry makes reconnaissance easier.", "Disable the RemoteRegistry service.", rem, (ref string e) => ServiceOff("RemoteRegistry", ref e));
+            Add("HG-SCA-23", "Remote access", 5, "T1021.006", "WinRM disabled", "Remote management that is not used increases the attack surface.", "Disable the WinRM service if it is not needed.", rem, (ref string e) => ServiceOff("WinRM", ref e));
+            Add("HG-SCA-24", "Network", 6, "T1557.001", "LLMNR off", "LLMNR can be abused to capture login credentials.", "Enable the 'Turn off multicast name resolution' group policy.", cfg, (ref string e) => Eq(Pol + @"Windows NT\DNSClient", "EnableMulticast", 0, 1, ref e));
+            Add("HG-SCA-25", "Network", 5, "T1557.001", "NetBIOS over TCP/IP disabled", "NetBIOS name lookups can be spoofed.", "Disable NetBIOS over TCP/IP on the network cards.", cfg, (ref string e) =>
             {
                 string k = Sys + @"Services\NetBT\Parameters\Interfaces";
                 var subs = _p.SubKeys(k);
-                if (subs.Length == 0) { e = "Inga NetBT-gränssnitt"; return ScaResult.NotApplicable; }
+                if (subs.Length == 0) { e = "No NetBT interfaces"; return ScaResult.NotApplicable; }
                 int on = subs.Count(s => G(k + "\\" + s, "NetbiosOptions") != "2");
-                e = on + " av " + subs.Length + " gränssnitt har NetBIOS på";
+                e = on + " of " + subs.Length + " interface(s) have NetBIOS on";
                 return R(on == 0);
             });
-            Add("HG-SCA-26", "Konton", 5, "T1078", "Automatiskt skärmlås inom 15 minuter", "En olåst dator kan användas av obehöriga.", "Ställ in 'Interaktiv inloggning: gräns för inaktivitet' till högst 900 sekunder.", lockm, (ref string e) =>
+            Add("HG-SCA-26", "Accounts", 5, "T1078", "Automatic screen lock within 15 minutes", "An unlocked computer can be used by unauthorized persons.", "Set 'Interactive logon: Machine inactivity limit' to at most 900 seconds.", lockm, (ref string e) =>
             {
                 long? t = N(G(UacKey, "InactivityTimeoutSecs"));
                 if (t.HasValue && t.Value > 0) { e = "InactivityTimeoutSecs=" + t.Value; return R(t.Value <= 900); }
@@ -449,39 +449,39 @@ namespace HashaGoAiManager
                 {
                     string a = G(k, "ScreenSaveActive"), s = G(k, "ScreenSaverIsSecure");
                     long? to = N(G(k, "ScreenSaveTimeOut"));
-                    if (to.HasValue) { e = "Skärmsläckare " + to.Value + " s, lösenord=" + (s ?? "0"); return R(a == "1" && s == "1" && to.Value > 0 && to.Value <= 900); }
+                    if (to.HasValue) { e = "Screen saver " + to.Value + " s, password=" + (s ?? "0"); return R(a == "1" && s == "1" && to.Value > 0 && to.Value <= 900); }
                 }
-                e = "Ingen tidsgräns för skärmlås hittades";
+                e = "No screen lock timeout found";
                 return ScaResult.Fail;
             });
-            Add("HG-SCA-27", "Konton", 6, "T1110", "Minsta lösenordslängd är minst 12 tecken", "Korta lösenord är lätta att gissa.", "Höj minsta lösenordslängd i den lokala säkerhetsprincipen.", pwd, (ref string e) =>
+            Add("HG-SCA-27", "Accounts", 6, "T1110", "Minimum password length is at least 12 characters", "Short passwords are easy to guess.", "Increase the minimum password length in the local security policy.", pwd, (ref string e) =>
             {
                 long? v = N(_p.Fact(ScaFacts.MinPasswordLength));
-                if (!v.HasValue) { e = "Kunde inte läsas"; return ScaResult.NotApplicable; }
-                e = "Minsta längd=" + v.Value; return R(v.Value >= 12);
+                if (!v.HasValue) { e = "Could not be read"; return ScaResult.NotApplicable; }
+                e = "Minimum length=" + v.Value; return R(v.Value >= 12);
             });
-            Add("HG-SCA-28", "Konton", 7, "T1110", "Kontolåsning efter högst 10 misslyckade försök", "Kontolåsning bromsar lösenordsgissning.", "Ställ in tröskelvärde för kontoutelåsning till 1–10.", lockout, (ref string e) =>
+            Add("HG-SCA-28", "Accounts", 7, "T1110", "Account lockout after at most 10 failed attempts", "Account lockout slows down password guessing.", "Set the account lockout threshold to 1-10.", lockout, (ref string e) =>
             {
                 long? v = N(_p.Fact(ScaFacts.LockoutThreshold));
-                if (!v.HasValue) { e = "Kunde inte läsas"; return ScaResult.NotApplicable; }
-                e = "Tröskel=" + v.Value; return R(v.Value > 0 && v.Value <= 10);
+                if (!v.HasValue) { e = "Could not be read"; return ScaResult.NotApplicable; }
+                e = "Threshold=" + v.Value; return R(v.Value > 0 && v.Value <= 10);
             });
-            Add("HG-SCA-29", "AI-funktioner", 5, "T1113", "Windows Recall avstängt via princip", "Recall sparar skärmbilder som kan innehålla känsliga uppgifter.", "Aktivera principen 'Inaktivera sparande av ögonblicksbilder för Recall'.", data, (ref string e) =>
+            Add("HG-SCA-29", "AI features", 5, "T1113", "Windows Recall turned off by policy", "Recall saves screenshots that may contain sensitive information.", "Enable the 'Turn off saving snapshots for Windows' policy.", data, (ref string e) =>
             {
                 long? b = N(G(@"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentBuild"));
-                if (b.HasValue && b.Value < 26100) { e = "Recall finns inte i denna Windows-version"; return ScaResult.NotApplicable; }
+                if (b.HasValue && b.Value < 26100) { e = "Recall is not available in this version of Windows"; return ScaResult.NotApplicable; }
                 if (G(Pol + @"Windows\WindowsAI", "AllowRecallEnablement") == "0") { e = "AllowRecallEnablement=0"; return ScaResult.Pass; }
                 return AnyPolicy("WindowsAI", "DisableAIDataAnalysis", "1", ref e);
             });
-            Add("HG-SCA-30", "AI-funktioner", 4, "AML.T0136", "Windows Copilot avstängt via princip", "Inbyggda AI-assistenter kan föra ut verksamhetsdata.", "Aktivera principen 'Inaktivera Windows Copilot' eller blockera appen med AppLocker.", data, (ref string e) => AnyPolicy("WindowsCopilot", "TurnOffWindowsCopilot", "1", ref e));
-            Add("HG-SCA-31", "Loggning", 4, "T1059", "Sysmon installerat", "Sysmon ger detaljerad loggning av processer och nätverk.", "Installera Sysmon med en granskad konfiguration.", log, (ref string e) =>
+            Add("HG-SCA-30", "AI features", 4, "AML.T0136", "Windows Copilot turned off by policy", "Built-in AI assistants can leak business data.", "Enable the 'Turn off Windows Copilot' policy or block the app with AppLocker.", data, (ref string e) => AnyPolicy("WindowsCopilot", "TurnOffWindowsCopilot", "1", ref e));
+            Add("HG-SCA-31", "Logging", 4, "T1059", "Sysmon installed", "Sysmon provides detailed logging of processes and networks.", "Install Sysmon with a reviewed configuration.", log, (ref string e) =>
             {
                 bool ok = _p.KeyExists(Sys + @"Services\SysmonDrv") || _p.KeyExists(Sys + @"Services\Sysmon64") || _p.KeyExists(Sys + @"Services\Sysmon");
-                e = ok ? "Sysmon-tjänst hittad" : "Ingen Sysmon-tjänst"; return R(ok);
+                e = ok ? "Sysmon service found" : "No Sysmon service"; return R(ok);
             });
-            Add("HG-SCA-32", "Inloggningsuppgifter", 11, "T1003.001", "WDigest lagrar inte lösenord i klartext", "UseLogonCredential=1 gör lösenord läsbara i minnet.", "Sätt WDigest\\UseLogonCredential=0.", cred, (ref string e) => Eq(Sys + @"Control\SecurityProviders\WDigest", "UseLogonCredential", 0, 0, ref e));
-            Add("HG-SCA-33", "Behörighet", 11, "T1548", "AlwaysInstallElevated är avstängt", "Låter annars alla användare installera paket som SYSTEM.", "Inaktivera principen 'Installera alltid med förhöjd behörighet'.", acc, (ref string e) => Eq(Pol + @"Windows\Installer", "AlwaysInstallElevated", 0, 0, ref e));
-            Add("HG-SCA-34", "Konton", 9, "T1552.002", "Automatisk inloggning avstängd", "Automatisk inloggning kringgår inloggningsskyddet.", "Stäng av AutoAdminLogon.", acct, (ref string e) => Eq(@"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon", "AutoAdminLogon", 0, 0, ref e));
+            Add("HG-SCA-32", "Credentials", 11, "T1003.001", "WDigest does not store passwords in clear text", "UseLogonCredential=1 makes passwords readable in memory.", "Set WDigest\\UseLogonCredential=0.", cred, (ref string e) => Eq(Sys + @"Control\SecurityProviders\WDigest", "UseLogonCredential", 0, 0, ref e));
+            Add("HG-SCA-33", "Privileges", 11, "T1548", "AlwaysInstallElevated is disabled", "If enabled, all users can install packages as SYSTEM.", "Disable the 'Always install with elevated privileges' policy.", acc, (ref string e) => Eq(Pol + @"Windows\Installer", "AlwaysInstallElevated", 0, 0, ref e));
+            Add("HG-SCA-34", "Accounts", 9, "T1552.002", "Automatic login disabled", "Automatic login bypasses login protection.", "Turn off AutoAdminLogon.", acct, (ref string e) => Eq(@"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon", "AutoAdminLogon", 0, 0, ref e));
         }
     }
 }

@@ -176,7 +176,7 @@ namespace HashaGoAiManager
                 bool isNew = MarkIsolated(pf);
                 if (ongoing && isNew)
                     _audit.Append("lockdown", "NETWORK_ISOLATE_GUI_AI", pf.Name,
-                        "Ny AI-fönsterprocess (PID " + pf.Pid + ") nätverksisolerad under Total AI-låsning (pausas inte — GUI-säkert).");
+                        "New AI window process (PID " + pf.Pid + ") network isolated during Total AI lockdown (does not pause — GUI-safe).");
                 return LockdownAction.NetworkIsolated;
             }
 
@@ -188,7 +188,7 @@ namespace HashaGoAiManager
                 {
                     using (var p = Process.GetProcessById(pf.Pid)) p.Kill();
                     _procGuard.SuspendedPids.Remove(pf.Pid);
-                    _audit.Append("lockdown", "TERMINATE_AI", pf.Name, "Bekräftad AI-process avslutad vid låsning (PID " + pf.Pid + "): " + pf.ExePath);
+                    _audit.Append("lockdown", "TERMINATE_AI", pf.Name, "Confirmed AI process terminated on lockdown (PID " + pf.Pid + "): " + pf.ExePath);
                     return LockdownAction.Closed;
                 }
                 catch { return LockdownAction.None; }
@@ -199,7 +199,7 @@ namespace HashaGoAiManager
             {
                 _procGuard.SuspendedPids.Add(pf.Pid);
                 if (ongoing)
-                    _audit.Append("lockdown", "AUTO_SUSPEND_NEW_AI", pf.Name, "Ny AI-bakgrundsmotor (PID " + pf.Pid + ") pausad automatiskt under Total AI-låsning.");
+                    _audit.Append("lockdown", "AUTO_SUSPEND_NEW_AI", pf.Name, "New AI background engine (PID " + pf.Pid + ") automatically paused during Total AI lockdown.");
                 return LockdownAction.Suspended;
             }
             MarkIsolated(pf);
@@ -262,18 +262,18 @@ namespace HashaGoAiManager
                 if (!string.IsNullOrEmpty(listFile)) { try { File.Delete(listFile); } catch { } }
             }
 
-            res.Summary = "TOTAL AI-LÅSNING AKTIVERAD: " +
-                          res.ProcessesNetworkIsolated + " nätverksisolerade (GUI-säkert), " +
-                          res.ProcessesSuspended + " pausade (bakgrundsmotorer)" +
-                          (res.ProcessesClosed > 0 ? ", " + res.ProcessesClosed + " avslutade" : "") +
-                          " (varav " + res.AllowlistedOverridden + " tidigare tillåtna). " +
-                          "Fönsterprogram (t.ex. Copilot, webbläsare, Electron-appar) fryses aldrig — de spärras i nätverket så att Windows förblir mjukt." +
-                          (res.DefenderProtected > 0 ? " Windows Defender-komponenter lämnades orörda (" + res.DefenderProtected + ")." : "") + " " +
-                          "Brandvägg=" + (res.FirewallApplied ? "AKTIV" : "Kräver Admin/UAC") +
-                          ", Programregler=" + res.ProgramsBlocked +
-                          ", DoT(853)=" + (res.DotBlocked ? "BLOCKERAD" : "AV") +
-                          ", DoH=" + (res.DohBlocked ? "BLOCKERAD" : "VALFRI/AV") +
-                          ", Hosts=" + (res.HostsApplied ? "AKTIV" : "Kräver Admin/UAC") + ".";
+            res.Summary = "TOTAL AI LOCKDOWN ENABLED: " +
+                          res.ProcessesNetworkIsolated + " network isolated (GUI safe), " +
+                          res.ProcessesSuspended + " paused (background engines)" +
+                          (res.ProcessesClosed > 0 ? ", " + res.ProcessesClosed + " terminated" : "") +
+                          " (of which " + res.AllowlistedOverridden + " previously allowed). " +
+                          "Windowed applications (e.g. Copilot, browsers, Electron apps) are never frozen; they are blocked on the network so Windows stays responsive." +
+                          (res.DefenderProtected > 0 ? " Windows Defender components were left untouched (" + res.DefenderProtected + ")." : "") + " " +
+                          "Firewall=" + (res.FirewallApplied ? "ACTIVE" : "Requires Admin/UAC") +
+                          ", Program rules=" + res.ProgramsBlocked +
+                          ", DoT(853)=" + (res.DotBlocked ? "BLOCKED" : "OFF") +
+                          ", DoH=" + (res.DohBlocked ? "BLOCKED" : "OPTIONAL/OFF") +
+                          ", Hosts=" + (res.HostsApplied ? "ACTIVE" : "Requires Admin/UAC") + ".";
 
             _audit.Append("lockdown", "ACTIVATE_TOTAL_LOCKDOWN", "ALL_AI", res.Summary);
             return res;
@@ -333,11 +333,11 @@ namespace HashaGoAiManager
             }
 
             res.CleanupIncomplete = IsHostsLockdownActive() || IsFirewallLockdownActive() || IsDotBlocked() || IsDohBlocked();
-            res.Summary = "TOTAL AI-LÅSNING AVSLUTAD: " + isolated + " nätverksisolerade (GUI-säkert) släppta, " + resumed + " pausade bakgrundsmotor(er) återupptagna. " +
+            res.Summary = "TOTAL AI LOCKDOWN ENDED: " + isolated + " network isolated (GUI safe) released, " + resumed + " paused background engine(s) resumed. " +
                 (res.CleanupIncomplete
-                    ? "VARNING: Brandväggs- eller hosts-regler finns kvar (UAC avbröts eller misslyckades). Använd 'Ta bort Nätverkslås'."
-                    : "Inga HashaGO-AI-Lockdown-brandväggsregler eller hosts-blockeringar finns kvar.") +
-                " Sparade regler i overrides.json återställda.";
+                    ? "WARNING: Firewall or hosts rules remain (UAC aborted or failed). Use 'Remove Network Lock'."
+                    : "No HashaGO-AI-Lockdown firewall rules or hosts blocks remain.") +
+                " Saved rules in overrides.json restored.";
             _audit.Append("lockdown", "DEACTIVATE_TOTAL_LOCKDOWN", "ALL_AI", res.Summary);
             return res;
         }

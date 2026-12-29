@@ -25,10 +25,10 @@ namespace HashaGoAiManager
             return (source + "::" + n).ToLowerInvariant();
         }
 
-        public const string ServiceSource = "Windows-tjänst";
+        public const string ServiceSource = "Windows service";
         /// <summary>Markör som visar att en baslinje finns även om den inte innehåller några poster.</summary>
         public const string ActiveMarker = "#baslinje-aktiv";
-        public static readonly string[] AllSources = { "HKCU\\Run", "HKCU\\RunOnce", "HKLM\\Run", "HKLM\\RunOnce", "Autostart (Användare)", "Autostart (Alla användare)", "Schemalagd aktivitet", ServiceSource, "PowerShell-profil", "WMI-prenumeration" };
+        public static readonly string[] AllSources = { "HKCU\\Run", "HKCU\\RunOnce", "HKLM\\Run", "HKLM\\RunOnce", "Startup (User)", "Startup (All users)", "Scheduled task", ServiceSource, "PowerShell profile", "WMI subscription" };
 
         /// <summary>Nycklar för alla tjänster och schemalagda aktiviteter från senaste skanningen, även de som inte listas.</summary>
         public List<string> LastAllServiceKeys { get; private set; }
@@ -44,7 +44,7 @@ namespace HashaGoAiManager
         private static void AddErr(List<string> errors, string source, Exception ex)
         {
             if (errors == null) return;
-            string m = source + ": " + (ex != null ? ex.Message : "okänt fel");
+            string m = source + ": " + (ex != null ? ex.Message : "unknown error");
             if (errors.Count < 200 && !errors.Contains(m)) errors.Add(m);
         }
 
@@ -79,8 +79,8 @@ namespace HashaGoAiManager
             ScanRunKey(Registry.LocalMachine, @"Software\Microsoft\Windows\CurrentVersion\Run", "HKLM\\Run", items, baselineKeys, errors);
             ScanRunKey(Registry.LocalMachine, @"Software\Microsoft\Windows\CurrentVersion\RunOnce", "HKLM\\RunOnce", items, baselineKeys, errors);
 
-            ScanStartupFolder(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "Autostart (Användare)", items, baselineKeys, errors);
-            ScanStartupFolder(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), "Autostart (Alla användare)", items, baselineKeys, errors);
+            ScanStartupFolder(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "Startup (User)", items, baselineKeys, errors);
+            ScanStartupFolder(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), "Startup (All users)", items, baselineKeys, errors);
 
             var allSvc = new List<string>();
             ScanScheduledTasks(items, baselineKeys, errors, allSvc);
@@ -91,10 +91,10 @@ namespace HashaGoAiManager
             var failed = new HashSet<string>();
             foreach (var e in errors)
             {
-                if (e.StartsWith("schtasks")) failed.Add("Schemalagd aktivitet");
-                else if (e.StartsWith("Windows-tjänster")) failed.Add(ServiceSource);
-                else if (e.StartsWith("WMI")) failed.Add("WMI-prenumeration");
-                else if (e.StartsWith("PowerShell")) failed.Add("PowerShell-profil");
+                if (e.StartsWith("schtasks")) failed.Add("Scheduled task");
+                else if (e.StartsWith("Windows services")) failed.Add(ServiceSource);
+                else if (e.StartsWith("WMI")) failed.Add("WMI subscription");
+                else if (e.StartsWith("PowerShell")) failed.Add("PowerShell profile");
                 else foreach (var s in AllSources) if (e.Contains(s + ":")) failed.Add(s);
             }
             LastFailedSources = failed;
@@ -116,7 +116,7 @@ namespace HashaGoAiManager
                     }
                 }
             }
-            catch (Exception ex) { AddErr(errors, "Registernyckel " + sourceLabel, ex); }
+            catch (Exception ex) { AddErr(errors, "Registry key " + sourceLabel, ex); }
         }
 
         private static void ScanStartupFolder(string folder, string sourceLabel, List<PersistenceItem> items, HashSet<string> baselineKeys, List<string> errors)
@@ -131,7 +131,7 @@ namespace HashaGoAiManager
                     AddPersistenceItem(items, sourceLabel, name, f, baselineKeys);
                 }
             }
-            catch (Exception ex) { AddErr(errors, "Autostartmapp " + sourceLabel, ex); }
+            catch (Exception ex) { AddErr(errors, "Autostart folder " + sourceLabel, ex); }
         }
 
         private static void ScanScheduledTasks(List<PersistenceItem> items, HashSet<string> baselineKeys, List<string> errors, List<string> allKeys)
@@ -140,7 +140,7 @@ namespace HashaGoAiManager
             {
                 // SafeProcess läser stdout och stderr parallellt och avbryter vid tidsgränsen.
                 var r = SafeProcess.Run("schtasks.exe", "/query /fo CSV /v", 15000);
-                if (r.TimedOut) { errors.Add("schtasks: tidsgränsen överskreds."); return; }
+                if (r.TimedOut) { errors.Add("schtasks: time limit exceeded."); return; }
                 if (r.ExitCode != 0 && string.IsNullOrWhiteSpace(r.StdOut)) { errors.Add("schtasks: " + r.StdErr.Trim()); return; }
                 ParseScheduledTasksCsv(r.StdOut, items, baselineKeys, allKeys);
             }
@@ -172,12 +172,12 @@ namespace HashaGoAiManager
                                 low.Contains("mshta") || low.Contains("cloudflared") || low.Contains("ngrok");
                 if (!relevant) relevant = AutostartScoring.TunnelIndicator("", taskRun) != null || AutostartScoring.HasModelIndicator(low);
                 if (!relevant || !seen.Add(taskName + "|" + taskRun)) continue;
-                string tkey = BaselineKey("Schemalagd aktivitet", taskName);
+                string tkey = BaselineKey("Scheduled task", taskName);
                 if (allKeys != null) allKeys.Add(tkey);
                 bool fresh = IsNewKey(baselineKeys, tkey);
                 if (added >= 35 && !fresh) continue;
                 added++;
-                AddPersistenceItem(items, "Schemalagd aktivitet", taskName, taskRun, baselineKeys);
+                AddPersistenceItem(items, "Scheduled task", taskName, taskRun, baselineKeys);
             }
         }
 
@@ -231,11 +231,11 @@ namespace HashaGoAiManager
                             }
                         }
                         catch (System.Security.SecurityException) { } // skyddade tjänstnycklar
-                        catch (Exception ex) { AddErr(errors, "Windows-tjänster", ex); }
+                        catch (Exception ex) { AddErr(errors, "Windows services", ex); }
                     }
                 }
             }
-            catch (Exception ex) { AddErr(errors, "Windows-tjänster", ex); }
+            catch (Exception ex) { AddErr(errors, "Windows services", ex); }
         }
 
         private static void ScanPowerShellProfiles(List<PersistenceItem> items, HashSet<string> baselineKeys, List<string> errors)
@@ -262,23 +262,23 @@ namespace HashaGoAiManager
                     bool suspicious = System.Text.RegularExpressions.Regex.IsMatch(low, @"\biex\b") || low.Contains("invoke-expression") ||
                                       low.Contains("downloadstring") || low.Contains("-enc") ||
                                       AiKeywords.Any(k => low.Contains(k));
-                    bool isNew = IsNewKey(baselineKeys, BaselineKey("PowerShell-profil", Path.GetFileName(p)));
+                    bool isNew = IsNewKey(baselineKeys, BaselineKey("PowerShell profile", Path.GetFileName(p)));
                     int score = suspicious ? 75 : (isNew ? 45 : 25);
                     items.Add(new PersistenceItem
                     {
-                        Source = "PowerShell-profil",
+                        Source = "PowerShell profile",
                         Name = Path.GetFileName(p),
-                        Command = p + " (" + content.Length + " tecken)",
+                        Command = p + " (" + content.Length + " characters)",
                         IsNewSinceBaseline = isNew,
-                        Reason = (isNew ? "Ny sedan baslinjen" : "") + (suspicious ? (isNew ? " · " : "") + "Misstänkt innehåll i profilen" : ""),
+                        Reason = (isNew ? "New since the baseline" : "") + (suspicious ? (isNew ? " · " : "") + "Suspicious profile content" : ""),
                         IsAiRelated = AiKeywords.Any(k => low.Contains(k)),
                         RiskScore = score,
-                        RiskLevel = score >= 75 ? "hög" : (score >= 45 ? "medel" : "låg"),
+                        RiskLevel = score >= 75 ? "high" : (score >= 45 ? "medium" : "low"),
                         MitreAtlas = "AML.T0142",
                         OwaspTag = "ASI03"
                     });
                 }
-                catch (Exception ex) { AddErr(errors, "PowerShell-profil " + p, ex); }
+                catch (Exception ex) { AddErr(errors, "PowerShell profile " + p, ex); }
             }
         }
 
@@ -292,7 +292,7 @@ namespace HashaGoAiManager
                     {
                         string name = (obj["Name"] ?? "WMI-Consumer").ToString();
                         string cmd = (obj["CommandLineTemplate"] ?? "").ToString();
-                        AddPersistenceItem(items, "WMI-prenumeration", name, cmd, baselineKeys);
+                        AddPersistenceItem(items, "WMI subscription", name, cmd, baselineKeys);
                     }
                 }
             }
@@ -312,7 +312,7 @@ namespace HashaGoAiManager
             bool isAi = AiKeywords.Any(k => low.Contains(k));
             bool isSuspicious = low.Contains("-enc") || low.Contains("encodedcommand") ||
                                 low.Contains("invoke-expression") || low.Contains("mshta") ||
-                                source == "WMI-prenumeration";
+                                source == "WMI subscription";
             bool isNew = IsNewKey(baselineKeys, key);
             string reason;
             int risk = AutostartScoring.Score(source, name, cmd, isNew, ref isAi, isSuspicious, signer, out reason);
@@ -324,7 +324,7 @@ namespace HashaGoAiManager
                 IsNewSinceBaseline = isNew,
                 IsAiRelated = isAi,
                 RiskScore = risk,
-                RiskLevel = risk >= 75 ? "hög" : (risk >= 45 ? "medel" : "låg"),
+                RiskLevel = risk >= 75 ? "high" : (risk >= 45 ? "medium" : "low"),
                 MitreAtlas = "AML.T0142",
                 OwaspTag = "ASI03",
                 Reason = reason
@@ -362,7 +362,7 @@ namespace HashaGoAiManager
                             profileDirs.Add(d);
                     }
                 }
-                catch (Exception ex) { AddErr(errors, "Webbläsartillägg " + browserName, ex); }
+                catch (Exception ex) { AddErr(errors, "Browser extensions " + browserName, ex); }
 
                 foreach (var profDir in profileDirs)
                 {
@@ -376,7 +376,7 @@ namespace HashaGoAiManager
                         {
                             string extId = Path.GetFileName(extIdDir);
                             string[] verDirs;
-                            try { verDirs = Directory.GetDirectories(extIdDir); } catch (Exception ex) { AddErr(errors, "Tillägsmapp " + extIdDir, ex); continue; }
+                            try { verDirs = Directory.GetDirectories(extIdDir); } catch (Exception ex) { AddErr(errors, "Extension folder " + extIdDir, ex); continue; }
                             if (verDirs.Length == 0) continue;
                             Array.Sort(verDirs, (x, y) => CompareVersions(Path.GetFileName(x), Path.GetFileName(y)));
                             string manifestPath = Path.Combine(verDirs[verDirs.Length - 1], "manifest.json");
@@ -386,7 +386,7 @@ namespace HashaGoAiManager
                             if (f != null) results.Add(f);
                         }
                     }
-                    catch (Exception ex) { AddErr(errors, "Webbläsartillägg " + browserName, ex); }
+                    catch (Exception ex) { AddErr(errors, "Browser extensions " + browserName, ex); }
                 }
             }
             return results;
@@ -437,15 +437,15 @@ namespace HashaGoAiManager
                     ExtensionId = extId,
                     Name = name.StartsWith("__MSG_") ? (extId + " (" + name + ")") : name,
                     IsAiRelated = isAi,
-                    HighRiskPermissions = riskyPerms.Count > 0 ? string.Join(", ", riskyPerms) : "(inga högrisk)",
+                    HighRiskPermissions = riskyPerms.Count > 0 ? string.Join(", ", riskyPerms) : "(no high risk)",
                     RiskScore = risk,
-                    RiskLevel = risk >= 75 ? "hög" : (risk >= 45 ? "medel" : "låg"),
+                    RiskLevel = risk >= 75 ? "high" : (risk >= 45 ? "medium" : "low"),
                     ManifestPath = manifestPath,
                     MitreAtlas = "AML.T0010",
                     OwaspTag = "ASI05"
                 };
             }
-            catch (Exception ex) { AddErr(LastScanErrors, "Tilläggsmanifest " + manifestPath, ex); return null; }
+            catch (Exception ex) { AddErr(LastScanErrors, "Extension manifest " + manifestPath, ex); return null; }
         }
 
         private static int CompareVersions(string x, string y)

@@ -40,6 +40,9 @@ namespace HashaGoAiManager
                 if (b.PersistenceIds == null) b.PersistenceIds = new List<string>();
                 if (b.ShadowAiIds == null) b.ShadowAiIds = new List<string>();
                 if (b.PendingSources == null) b.PendingSources = new List<string>();
+                b.PersistenceIds = b.PersistenceIds.Where(x => x != null).Select(LegacyTerms.MapBaselineKey).ToList();
+                b.PendingSources = b.PendingSources.Select(LegacyTerms.Map).ToList();
+                b.Origin = LegacyTerms.Map(b.Origin);
             }
         }
 
@@ -65,13 +68,13 @@ namespace HashaGoAiManager
                     PersistenceIds = ids.Distinct().ToList(),
                     ShadowAiIds = report.ShadowAi.Select(s => s.Id).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
                     Format = BaselineFormat,
-                    Origin = "Sparad manuellt",
-                    PendingSources = auditor == null ? new List<string> { PersistenceAuditor.ServiceSource, "Schemalagd aktivitet" } : auditor.LastFailedSources.ToList()
+                    Origin = "Saved manually",
+                    PendingSources = auditor == null ? new List<string> { PersistenceAuditor.ServiceSource, "Scheduled task" } : auditor.LastFailedSources.ToList()
                 };
                 Store(b);
                 if (audit != null)
                     audit.Append("baseline", "SAVE_BASELINE", "SYSTEM",
-                        "Ny baslinje sparad (" + b.ProcessIds.Count + " processer, " + b.PersistenceIds.Count + " persistensposter, " + b.ShadowAiIds.Count + " Shadow-AI).");
+                        "New baseline saved (" + b.ProcessIds.Count + " processes, " + b.PersistenceIds.Count + " persistence records, " + b.ShadowAiIds.Count + " Shadow-AI).");
             }
         }
 
@@ -97,8 +100,8 @@ namespace HashaGoAiManager
                 source = (m.Groups[1].Value == "hkcu" || m.Groups[1].Value == "hkey_current_user" ? "HKCU" : "HKLM") + "\\" + (m.Groups[2].Value == "run" ? "Run" : "RunOnce");
                 return PersistenceAuditor.BaselineKey(source, m.Groups[3].Value);
             }
-            if (k.StartsWith("startup:user:")) { source = "Autostart (Användare)"; return PersistenceAuditor.BaselineKey(source, k.Substring(13)); }
-            if (k.StartsWith("startup:all:") || k.StartsWith("startup:common:")) { source = "Autostart (Alla användare)"; return PersistenceAuditor.BaselineKey(source, k.Substring(k.IndexOf(':', 8) + 1)); }
+            if (k.StartsWith("startup:user:")) { source = "Startup (User)"; return PersistenceAuditor.BaselineKey(source, k.Substring(13)); }
+            if (k.StartsWith("startup:all:") || k.StartsWith("startup:common:")) { source = "Startup (All users)"; return PersistenceAuditor.BaselineKey(source, k.Substring(k.IndexOf(':', 8) + 1)); }
             if (k.StartsWith("svc:")) { source = PersistenceAuditor.ServiceSource; return PersistenceAuditor.BaselineKey(source, k.Substring(4)); }
             return null;
         }
@@ -121,7 +124,7 @@ namespace HashaGoAiManager
                 if (id == null) { if (k.StartsWith("proc:", StringComparison.OrdinalIgnoreCase)) procs.Add(k); continue; }
                 ids.Add(id);
                 if (src.Contains("\\Run")) covered.UnionWith(new[] { "HKCU\\Run", "HKCU\\RunOnce", "HKLM\\Run", "HKLM\\RunOnce" });
-                else if (src.StartsWith("Autostart")) covered.UnionWith(new[] { "Autostart (Användare)", "Autostart (Alla användare)" });
+                else if (src.StartsWith("Startup")) covered.UnionWith(new[] { "Startup (User)", "Startup (All users)" });
                 else covered.Add(src);
             }
             if (ids.Count == 0) return null;
@@ -130,7 +133,7 @@ namespace HashaGoAiManager
             return new BaselineSnapshot
             {
                 CreatedAt = created, ProcessIds = procs, PersistenceIds = ids.ToList(), Format = BaselineFormat,
-                Origin = "Migrerad från äldre baseline.json",
+                Origin = "Migrated from legacy baseline.json",
                 PendingSources = PersistenceAuditor.AllSources.Where(s => !covered.Contains(s)).ToList()
             };
         }
@@ -151,8 +154,8 @@ namespace HashaGoAiManager
                     {
                         // v3.1.0 sparade bara ett urval av tjänsterna.
                         b.PersistenceIds = b.PersistenceIds.Select(k => { int i = k.IndexOf("::"); return i > 0 && k.Substring(0, i) == PersistenceAuditor.ServiceSource.ToLowerInvariant() ? PersistenceAuditor.BaselineKey(PersistenceAuditor.ServiceSource, k.Substring(i + 2)) : k; }).Distinct().ToList();
-                        b.PendingSources = new List<string> { PersistenceAuditor.ServiceSource, "Schemalagd aktivitet" };
-                        b.Format = BaselineFormat; b.Origin = "Uppgraderad från v3.1.0";
+                        b.PendingSources = new List<string> { PersistenceAuditor.ServiceSource, "Scheduled task" };
+                        b.Format = BaselineFormat; b.Origin = "Upgraded from v3.1.0";
                         action = "MIGRATE_BASELINE";
                     }
                     else
@@ -162,7 +165,7 @@ namespace HashaGoAiManager
                         if (b != null) action = "MIGRATE_BASELINE";
                         else
                         {
-                            b = new BaselineSnapshot { CreatedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), Format = BaselineFormat, Origin = "Skapad automatiskt vid första skanningen", PendingSources = PersistenceAuditor.AllSources.ToList() };
+                            b = new BaselineSnapshot { CreatedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), Format = BaselineFormat, Origin = "Automatically created on first scan", PendingSources = PersistenceAuditor.AllSources.ToList() };
                             action = "AUTO_BASELINE";
                         }
                     }
@@ -193,10 +196,10 @@ namespace HashaGoAiManager
                     if (p.IsNewSinceBaseline && (b.PendingSources.Contains(p.Source) || AutostartScoring.IsOwnProgram(p.Source, p.Command, ownExe)))
                     {
                         if (!b.PendingSources.Contains(p.Source)) { b.PersistenceIds.Add(PersistenceAuditor.BaselineKey(p.Source, p.Name)); dirty = true; }
-                        if (p.Source == "PowerShell-profil")
+                        if (p.Source == "PowerShell profile")
                         {
                             p.IsNewSinceBaseline = false;
-                            if (p.RiskScore < 75) { p.RiskScore = 25; p.RiskLevel = "låg"; p.Reason = ""; } else p.Reason = "Misstänkt innehåll i profilen";
+                            if (p.RiskScore < 75) { p.RiskScore = 25; p.RiskLevel = "low"; p.Reason = ""; } else p.Reason = "Suspicious profile content";
                             result.Add(p);
                         }
                         else result.Add(PersistenceAuditor.Evaluate(p.Source, p.Name, p.Command, null, CatalogVerifier.CachedSigner));
@@ -208,7 +211,7 @@ namespace HashaGoAiManager
                     try { Store(b); } catch (Exception ex) { SiemUtil.Log(audit, "baseline", "BASELINE_ERROR", _baselinePath, ex.Message); }
                 }
                 if (action != null)
-                    SiemUtil.Log(audit, "baseline", action, _baselinePath, b.Origin + ": " + b.PersistenceIds.Count + " autostartposter. Nya Run-nycklar, autostartfiler och tjänster flaggas från och med nu.");
+                    SiemUtil.Log(audit, "baseline", action, _baselinePath, b.Origin + ": " + b.PersistenceIds.Count + " autostart entries. New Run keys, autostart files and services are flagged from now on.");
                 return result.OrderByDescending(p => p.IsNewSinceBaseline).ThenByDescending(p => p.RiskScore).ToList();
             }
         }
@@ -234,10 +237,10 @@ namespace HashaGoAiManager
                     report.Alerts.Add(new ThreatAlert
                     {
                         Timestamp = DateTime.Now,
-                        Severity = "HÖG",
-                        Category = "Osignerad AI",
-                        Title = "Osignerad AI-process: " + p.Name + " (PID " + p.Pid + ")",
-                        Details = "Körväg: " + p.ExePath + " | Förälder: " + p.ParentName + " | " + p.Reason,
+                        Severity = "HIGH",
+                        Category = "Unsigned AI",
+                        Title = "Unsigned AI process: " + p.Name + " (PID " + p.Pid + ")",
+                        Details = "Path: " + p.ExePath + " | Parent: " + p.ParentName + " | " + p.Reason,
                         MitreAtlas = "AML.T0011",
                         OwaspTag = "LLM04",
                         Score = p.RiskScore
@@ -249,10 +252,10 @@ namespace HashaGoAiManager
                     report.Alerts.Add(new ThreatAlert
                     {
                         Timestamp = DateTime.Now,
-                        Severity = "MEDEL",
-                        Category = "Integritet",
-                        Title = "Kamera/Mikrofon aktiv samtidigt som AI körs (" + p.Name + ")",
-                        Details = "Aktiva kameraanvändare: " + report.ActiveCameraUsers + ", mikrofon: " + report.ActiveMicUsers + ".",
+                        Severity = "MEDIUM",
+                        Category = "Integrity",
+                        Title = "Camera/Microphone active while AI is running (" + p.Name + ")",
+                        Details = "Active camera users: " + report.ActiveCameraUsers + ", microphone: " + report.ActiveMicUsers + ".",
                         MitreAtlas = "AML.T0126",
                         OwaspTag = "LLM02",
                         Score = 62
@@ -265,10 +268,10 @@ namespace HashaGoAiManager
                     report.Alerts.Add(new ThreatAlert
                     {
                         Timestamp = DateTime.Now,
-                        Severity = p.IsTunnel ? "KRITISK" : (p.RiskScore >= 45 ? "HÖG" : "MEDEL"),
-                        Category = p.IsTunnel ? "Omvänd Tunnel" : "Fjärråtkomst",
-                        Title = (p.IsTunnel ? "Tunnelverktyg aktivt: " : "Fjärråtkomstverktyg aktivt: ") + p.Name + " (PID " + p.Pid + ")",
-                        Details = p.Reason + " | Körväg: " + p.ExePath,
+                        Severity = p.IsTunnel ? "CRITICAL" : (p.RiskScore >= 45 ? "HIGH" : "MEDIUM"),
+                        Category = p.IsTunnel ? "Reverse Tunnel" : "Remote access",
+                        Title = (p.IsTunnel ? "Tunnel tool active: " : "Remote access tool active: ") + p.Name + " (PID " + p.Pid + ")",
+                        Details = p.Reason + " | Path: " + p.ExePath,
                         MitreAtlas = "AML.T0072",
                         OwaspTag = "ASI07",
                         Score = p.RiskScore
@@ -276,7 +279,7 @@ namespace HashaGoAiManager
                 }
                 if (p.Category == "spoofing")
                 {
-                    report.Alerts.Add(new ThreatAlert { Timestamp = DateTime.Now, Severity = "HÖG", Category = "Förklädnad", Title = "Förklädd systemprocess: " + p.Name + " (PID " + p.Pid + ")", Details = "Körväg: " + p.ExePath, MitreAtlas = "AML.T0074", OwaspTag = "ASI03", Score = p.RiskScore });
+                    report.Alerts.Add(new ThreatAlert { Timestamp = DateTime.Now, Severity = "HIGH", Category = "Masquerading", Title = "Masquerading system process: " + p.Name + " (PID " + p.Pid + ")", Details = "Path: " + p.ExePath, MitreAtlas = "AML.T0074", OwaspTag = "ASI03", Score = p.RiskScore });
                 }
             }
 
@@ -288,9 +291,9 @@ namespace HashaGoAiManager
                     report.Alerts.Add(new ThreatAlert
                     {
                         Timestamp = DateTime.Now,
-                        Severity = "KRITISK",
-                        Category = "Omvänd Tunnel",
-                        Title = "Omvänd tunnel aktiv: " + n.ProcessName + " (" + n.Protocol + " :" + n.LocalPort + ")",
+                        Severity = "CRITICAL",
+                        Category = "Reverse Tunnel",
+                        Title = "Reverse tunnel active: " + n.ProcessName + " (" + n.Protocol + " :" + n.LocalPort + ")",
                         Details = n.EndpointLabel,
                         MitreAtlas = n.MitreAtlas ?? "AML.T0072",
                         OwaspTag = n.OwaspTag ?? "ASI07",
@@ -302,10 +305,10 @@ namespace HashaGoAiManager
                     report.Alerts.Add(new ThreatAlert
                     {
                         Timestamp = DateTime.Now,
-                        Severity = "HÖG",
-                        Category = "Exponerad AI-port",
-                        Title = "AI-port " + n.LocalPort + " (" + n.Protocol + ") exponerad på " + n.LocalAddress + " (" + n.ProcessName + ")",
-                        Details = "Tjänsten lyssnar på alla nätverkskort i stället för 127.0.0.1/::1.",
+                        Severity = "HIGH",
+                        Category = "Exposed AI port",
+                        Title = "AI port " + n.LocalPort + " (" + n.Protocol + ") exposed on " + n.LocalAddress + " (" + n.ProcessName + ")",
+                        Details = "The service listens on all NICs instead of 127.0.0.1/::1.",
                         MitreAtlas = n.MitreAtlas ?? "AML.T0132",
                         OwaspTag = n.OwaspTag ?? "ASI05",
                         Score = n.RiskScore
@@ -321,9 +324,9 @@ namespace HashaGoAiManager
                     report.Alerts.Add(new ThreatAlert
                     {
                         Timestamp = DateTime.Now,
-                        Severity = m.RiskScore >= 85 ? "KRITISK" : "HÖG",
-                        Category = "Skadlig AI-modell",
-                        Title = m.Format + "-hot i " + m.FileName,
+                        Severity = m.RiskScore >= 85 ? "CRITICAL" : "HIGH",
+                        Category = "Malicious AI model",
+                        Title = m.Format + " threat in " + m.FileName,
                         Details = m.Details,
                         MitreAtlas = m.MitreAtlas ?? "AML.T0010",
                         OwaspTag = m.OwaspTag ?? "LLM04",
@@ -340,9 +343,9 @@ namespace HashaGoAiManager
                     report.Alerts.Add(new ThreatAlert
                     {
                         Timestamp = DateTime.Now,
-                        Severity = mcp.IsRugPull || mcp.RiskScore >= 80 ? "KRITISK" : "HÖG",
+                        Severity = mcp.IsRugPull || mcp.RiskScore >= 80 ? "CRITICAL" : "HIGH",
                         Category = mcp.IsRugPull ? "MCP Rug-Pull" : "MCP-risk",
-                        Title = (mcp.IsRugPull ? "RUG-PULL: " : "MCP-varning: ") + mcp.ServerName,
+                        Title = (mcp.IsRugPull ? "RUG-PULL: " : "MCP warning: ") + mcp.ServerName,
                         Details = mcp.Details + " (" + mcp.ConfigPath + ")",
                         MitreAtlas = mcp.MitreAtlas ?? (mcp.IsRugPull ? "AML.T0109" : "AML.T0110"),
                         OwaspTag = mcp.OwaspTag ?? "MCP-03",
@@ -357,7 +360,7 @@ namespace HashaGoAiManager
                 report.Alerts.Add(new ThreatAlert
                 {
                     Timestamp = DateTime.Now,
-                    Severity = b.RiskScore >= 85 ? "KRITISK" : "HÖG",
+                    Severity = b.RiskScore >= 85 ? "CRITICAL" : "HIGH",
                     Category = b.RuleId,
                     Title = b.RuleName + ": " + b.ProcessName,
                     Details = b.Details,
@@ -375,9 +378,9 @@ namespace HashaGoAiManager
                     report.Alerts.Add(new ThreatAlert
                     {
                         Timestamp = DateTime.Now,
-                        Severity = p.RiskScore >= 75 ? "HÖG" : "MEDEL",
-                        Category = "Persistens",
-                        Title = (p.IsNewSinceBaseline ? "Ny persistenspost: " : "Riskfylld persistens: ") + p.Name + " (" + p.Source + ")",
+                        Severity = p.RiskScore >= 75 ? "HIGH" : "MEDIUM",
+                        Category = "Persistence",
+                        Title = (p.IsNewSinceBaseline ? "New persistence record: " : "Risky persistence: ") + p.Name + " (" + p.Source + ")",
                         Details = (string.IsNullOrEmpty(p.Reason) ? "" : p.Reason + " | ") + p.Command,
                         MitreAtlas = p.MitreAtlas ?? "AML.T0142",
                         OwaspTag = p.OwaspTag ?? "ASI03",
@@ -394,10 +397,10 @@ namespace HashaGoAiManager
                     report.Alerts.Add(new ThreatAlert
                     {
                         Timestamp = DateTime.Now,
-                        Severity = "HÖG",
-                        Category = "Webbläsartillägg",
+                        Severity = "HIGH",
+                        Category = "Browser extension",
                         Title = ext.Browser + " (" + ext.Profile + "): " + ext.Name,
-                        Details = "Högriskbehörigheter: " + ext.HighRiskPermissions,
+                        Details = "High risk permissions: " + ext.HighRiskPermissions,
                         MitreAtlas = ext.MitreAtlas ?? "AML.T0010",
                         OwaspTag = ext.OwaspTag ?? "ASI05",
                         Score = ext.RiskScore
@@ -413,8 +416,8 @@ namespace HashaGoAiManager
                         report.Alerts.Add(new ThreatAlert
                         {
                             Timestamp = SiemUtil.ParseIso(f.TimeUtc).ToLocalTime(),
-                            Severity = f.Level >= 12 ? "KRITISK" : "HÖG",
-                            Category = "Filintegritet",
+                            Severity = f.Level >= 12 ? "CRITICAL" : "HIGH",
+                            Category = "File integrity",
                             Title = f.Description + ": " + AutostartScoring.FileNameOf(f.FilePath),
                             Details = f.FilePath + " | " + f.Details,
                             MitreAtlas = string.Join(",", f.Mitre.ToArray()),
@@ -440,25 +443,25 @@ namespace HashaGoAiManager
                 string exeSha = ComputeFileSha256(exePath);
                 string appShaPath = Path.Combine(baseDir, "app.sha256");
                 bool exeOk = true;
-                string exeStatus = "OK (SHA-256 verifierad)";
+                string exeStatus = "OK (SHA-256 verified)";
                 if (File.Exists(appShaPath))
                 {
                     string expected = File.ReadAllText(appShaPath, Encoding.UTF8).Trim().Split(' ')[0].Trim();
                     if (!string.Equals(expected, exeSha, StringComparison.OrdinalIgnoreCase))
                     {
                         exeOk = false;
-                        exeStatus = "AVVIKELSE! Binären matchar ej app.sha256";
+                        exeStatus = "DEVIATION! The binary does not match app.sha256";
                         res.AllValid = false;
                     }
                 }
                 else
                 {
                     try { OwnWrites.Record(appShaPath, new UTF8Encoding(false).GetBytes(exeSha + "  hashago-ai-manager.exe\n")); File.WriteAllText(appShaPath, exeSha + "  hashago-ai-manager.exe\n", new UTF8Encoding(false)); } catch { }
-                    exeStatus = "Baslinje skapad (app.sha256)";
+                    exeStatus = "Baseline created (app.sha256)";
                 }
                 res.Items.Add(new IntegrityItem
                 {
-                    Name = "Programfil (hashago-ai-manager.exe)",
+                    Name = "Program file (hashago-ai-manager.exe)",
                     Path = exePath,
                     Valid = exeOk,
                     Status = exeStatus,
@@ -468,20 +471,20 @@ namespace HashaGoAiManager
             catch (Exception ex)
             {
                 res.AllValid = false;
-                res.Items.Add(new IntegrityItem { Name = "Programfil", Valid = false, Status = "Fel: " + ex.Message });
+                res.Items.Add(new IntegrityItem { Name = "Program file", Valid = false, Status = "Error: " + ex.Message });
             }
 
             policy.VerifyIntegrity();
-            bool polOk = policy.PolicyIntegrityStatus == null || !policy.PolicyIntegrityStatus.StartsWith("VARNING");
+            bool polOk = policy.PolicyIntegrityStatus == null || !policy.PolicyIntegrityStatus.StartsWith("WARNING");
             if (!polOk) res.AllValid = false;
             string polPath = Path.Combine(baseDir, "policy.sha256");
             res.Items.Add(new IntegrityItem
             {
-                Name = "Policy & Regler (policy.sha256)",
+                Name = "Policy & Rules (policy.sha256)",
                 Path = polPath,
                 Valid = polOk,
                 Status = policy.PolicyIntegrityStatus,
-                Sha256 = File.Exists(polPath) ? ComputeFileSha256(polPath) : "(ej skapad än)"
+                Sha256 = File.Exists(polPath) ? ComputeFileSha256(polPath) : "(not created yet)"
             });
 
             string pinsPath = mcp != null ? mcp.PinsPath : Path.Combine(baseDir, "mcp-pins.json");
@@ -491,7 +494,7 @@ namespace HashaGoAiManager
                 Name = "MCP-pinning (mcp-pins.json)",
                 Path = pinsPath,
                 Valid = true,
-                Status = pinsExists ? "OK (" + (mcp != null ? mcp.LoadPins().Count : 0) + " pinnade servrar)" : "Inga pinnade MCP-servrar ännu",
+                Status = pinsExists ? "OK (" + (mcp != null ? mcp.LoadPins().Count : 0) + " pinned servers)" : "No pinned MCP servers yet",
                 Sha256 = pinsExists ? ComputeFileSha256(pinsPath) : "-"
             });
 
@@ -499,7 +502,7 @@ namespace HashaGoAiManager
             if (!vr.Valid) res.AllValid = false;
             res.Items.Add(new IntegrityItem
             {
-                Name = "SIEM-granskningslogg (audit-chain.jsonl)",
+                Name = "SIEM Audit Log (audit-chain.jsonl)",
                 Path = audit.LogPath,
                 Valid = vr.Valid,
                 Status = vr.Message,
@@ -507,15 +510,15 @@ namespace HashaGoAiManager
             });
 
             res.Summary = res.AllValid
-                ? "INTAKT — Programfil, policy, MCP-pins och SIEM-logg verifierade med SHA-256."
-                : "VARNING — Integritetsavvikelse upptäckt! Granska detaljerna nedan.";
+                ? "INTACT — Program file, policy, MCP pins and SIEM log verified with SHA-256."
+                : "WARNING — Integrity violation detected! Review the details below.";
 
             return res;
         }
 
         private static string ComputeFileSha256(string path)
         {
-            try { return ComputeFileSha256Core(path); } catch { return "(kunde ej läsas)"; }
+            try { return ComputeFileSha256Core(path); } catch { return "(could not be read)"; }
         }
 
         private static string ComputeFileSha256Core(string path)

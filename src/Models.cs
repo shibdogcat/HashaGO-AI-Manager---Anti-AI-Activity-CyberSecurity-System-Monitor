@@ -5,12 +5,18 @@ namespace HashaGoAiManager
 {
     public static class AppMeta
     {
-        public const string Name = "HashaGO-AI Manager";
-        public const string Version = "3.1.1";
-        public const string RulesVersion = "2026.12.29-r2";
+        public const string Name = "HashaGO AI-Manager";
+        public const string Version = "3.2.0";
+        public const string RulesVersion = "2026.12.29-r3";
         public const string BuildDate = "2026-12-29";
-        public const string Edition = "NetShield · Utvecklad för myndighets- och företagsmiljöer";
-        public const string Telemetry = "0% Telemetri · 100% Lokal drift";
+        public const string Edition = "Free Anti-AI CyberSecurity System Monitor";
+        public const string Tagline = "Free Anti-AI CyberSecurity System Monitor";
+        public const string ProductLine = "HashaGO AI-Manager \u2014 Free to fork and completely open source!";
+        public const string PreviewLabel = "v" + Version + " (developer preview)";
+        public const string PreviewNote = "A ground-zero codebase and UI framework for the community to build on. Fork it and add your own tools and features.";
+        public const string Credit = "Design inspired by my shiba inu Hasha Go <3 thx bbb";
+        public const string Signature = "/shibdog";
+        public const string Telemetry = "0% telemetry · 100% local operation";
     }
 
     public enum EffectiveStatus

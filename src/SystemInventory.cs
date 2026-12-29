@@ -90,7 +90,7 @@ namespace HashaGoAiManager
             int rc = NetUserEnum(null, 20, 2, out buf, -1, out read, out total, ref resume);
             try
             {
-                if (rc != 0) throw new InvalidOperationException("NetUserEnum fel " + rc);
+                if (rc != 0) throw new InvalidOperationException("NetUserEnum error " + rc);
                 int size = Marshal.SizeOf(typeof(UserInfo20));
                 for (int i = 0; i < read; i++)
                 {
@@ -115,7 +115,7 @@ namespace HashaGoAiManager
             int rc = NetLocalGroupGetMembers(null, group, 2, out buf, -1, out read, out total, ref resume);
             try
             {
-                if (rc != 0) throw new InvalidOperationException("NetLocalGroupGetMembers fel " + rc);
+                if (rc != 0) throw new InvalidOperationException("NetLocalGroupGetMembers error " + rc);
                 int size = Marshal.SizeOf(typeof(GroupMember2));
                 for (int i = 0; i < read; i++)
                 {
@@ -171,7 +171,7 @@ namespace HashaGoAiManager
             var events = Diff(Current, now);
             CarryOver(Current, now);
             Current = now;
-            try { SiemUtil.Save(_path, now); } catch (Exception ex) { now.Errors.Add("Kunde inte spara: " + ex.Message); }
+            try { SiemUtil.Save(_path, now); } catch (Exception ex) { now.Errors.Add("Could not save: " + ex.Message); }
             foreach (var e in events.Take(100)) SiemUtil.Log(_audit, "inventory", "INV_" + e.Type, e.Target, "[" + e.Level + "] " + e.Title + " " + e.Details);
             return events;
         }
@@ -238,10 +238,10 @@ namespace HashaGoAiManager
                 foreach (var kv in n)
                 {
                     InvProgram prev;
-                    if (!o.TryGetValue(kv.Key, out prev)) ev.Add(E("PROGRAM_ADDED", 5, "Nytt program installerat", kv.Value.Name, (kv.Value.Vendor + " " + kv.Value.Version).Trim(), "T1072"));
-                    else if (prev.Version != kv.Value.Version) ev.Add(E("PROGRAM_UPDATED", 3, "Programversion ändrad", kv.Value.Name, prev.Version + " -> " + kv.Value.Version, ""));
+                    if (!o.TryGetValue(kv.Key, out prev)) ev.Add(E("PROGRAM_ADDED", 5, "New program installed", kv.Value.Name, (kv.Value.Vendor + " " + kv.Value.Version).Trim(), "T1072"));
+                    else if (prev.Version != kv.Value.Version) ev.Add(E("PROGRAM_UPDATED", 3, "Program version changed", kv.Value.Name, prev.Version + " -> " + kv.Value.Version, ""));
                 }
-                foreach (var kv in o) if (!n.ContainsKey(kv.Key)) ev.Add(E("PROGRAM_REMOVED", 3, "Program borttaget", kv.Value.Name, kv.Value.Version, ""));
+                foreach (var kv in o) if (!n.ContainsKey(kv.Key)) ev.Add(E("PROGRAM_REMOVED", 3, "Program removed", kv.Value.Name, kv.Value.Version, ""));
             }
             if (Ok(a, b, "ports"))
             {
@@ -250,7 +250,7 @@ namespace HashaGoAiManager
                     if (!o.ContainsKey(kv.Key))
                     {
                         bool local = kv.Value.Address == "127.0.0.1" || kv.Value.Address == "::1";
-                        ev.Add(E("PORT_OPENED", local ? 4 : 7, "Ny lyssnande port", kv.Value.Protocol + " " + kv.Value.Port, kv.Value.ProcessName + " (PID " + kv.Value.Pid + ") på " + kv.Value.Address, "T1571"));
+                        ev.Add(E("PORT_OPENED", local ? 4 : 7, "New listening port", kv.Value.Protocol + " " + kv.Value.Port, kv.Value.ProcessName + " (PID " + kv.Value.Pid + ") on " + kv.Value.Address, "T1571"));
                     }
             }
             if (Ok(a, b, "users"))
@@ -260,12 +260,12 @@ namespace HashaGoAiManager
                 foreach (var kv in n)
                 {
                     InvUser prev; o.TryGetValue(kv.Key, out prev);
-                    if (prev == null && !kv.Value.IsAdmin) ev.Add(E("USER_ADDED", 8, "Nytt lokalt konto", kv.Value.Name, kv.Value.Sid, "T1136.001"));
-                    if (kv.Value.IsAdmin && (prev == null || !prev.IsAdmin)) ev.Add(E("ADMIN_ADDED", 12, "Ny lokal administratör", kv.Value.Name, kv.Value.Sid, "T1098.007"));
-                    if (prev != null && prev.Disabled && !kv.Value.Disabled) ev.Add(E("USER_ENABLED", 8, "Konto aktiverat", kv.Value.Name, kv.Value.Sid, "T1098"));
-                    if (prev != null && prev.IsAdmin && !kv.Value.IsAdmin) ev.Add(E("ADMIN_REMOVED", 5, "Administratörsbehörighet borttagen", kv.Value.Name, kv.Value.Sid, ""));
+                    if (prev == null && !kv.Value.IsAdmin) ev.Add(E("USER_ADDED", 8, "New local account", kv.Value.Name, kv.Value.Sid, "T1136.001"));
+                    if (kv.Value.IsAdmin && (prev == null || !prev.IsAdmin)) ev.Add(E("ADMIN_ADDED", 12, "New local administrator", kv.Value.Name, kv.Value.Sid, "T1098.007"));
+                    if (prev != null && prev.Disabled && !kv.Value.Disabled) ev.Add(E("USER_ENABLED", 8, "Account activated", kv.Value.Name, kv.Value.Sid, "T1098"));
+                    if (prev != null && prev.IsAdmin && !kv.Value.IsAdmin) ev.Add(E("ADMIN_REMOVED", 5, "Administrator privilege removed", kv.Value.Name, kv.Value.Sid, ""));
                 }
-                foreach (var kv in o) if (!n.ContainsKey(kv.Key)) ev.Add(E("USER_REMOVED", 5, "Konto borttaget", kv.Value.Name, kv.Value.Sid, ""));
+                foreach (var kv in o) if (!n.ContainsKey(kv.Key)) ev.Add(E("USER_REMOVED", 5, "Account removed", kv.Value.Name, kv.Value.Sid, ""));
             }
             if (Ok(a, b, "services"))
             {
@@ -275,14 +275,14 @@ namespace HashaGoAiManager
                 foreach (var kv in n)
                 {
                     InvService prev;
-                    if (!o.TryGetValue(kv.Key, out prev)) ev.Add(E("SERVICE_STARTED", 5, "Ny körande tjänst", kv.Value.Name, kv.Value.Path, "T1543.003"));
-                    else if (prev.Path != kv.Value.Path) ev.Add(E("SERVICE_CHANGED", 10, "Tjänstens sökväg ändrad", kv.Value.Name, prev.Path + " -> " + kv.Value.Path, "T1543.003"));
+                    if (!o.TryGetValue(kv.Key, out prev)) ev.Add(E("SERVICE_STARTED", 5, "New running service", kv.Value.Name, kv.Value.Path, "T1543.003"));
+                    else if (prev.Path != kv.Value.Path) ev.Add(E("SERVICE_CHANGED", 10, "Service path changed", kv.Value.Name, prev.Path + " -> " + kv.Value.Path, "T1543.003"));
                 }
             }
             if (Ok(a, b, "hotfixes") && a.Hotfixes != null && b.Hotfixes != null)
-                foreach (var h in a.Hotfixes.Except(b.Hotfixes)) ev.Add(E("HOTFIX_REMOVED", 5, "Uppdatering borttagen", h, "", "T1689"));
+                foreach (var h in a.Hotfixes.Except(b.Hotfixes)) ev.Add(E("HOTFIX_REMOVED", 5, "Update removed", h, "", "T1689"));
             if (!string.IsNullOrEmpty(a.OsVersion) && !string.IsNullOrEmpty(b.OsVersion) && a.OsVersion != b.OsVersion)
-                ev.Add(E("OS_CHANGED", 3, "Windows-version ändrad", b.OsName, a.OsVersion + " -> " + b.OsVersion, ""));
+                ev.Add(E("OS_CHANGED", 3, "Windows version changed", b.OsName, a.OsVersion + " -> " + b.OsVersion, ""));
             return ev;
         }
 
@@ -362,9 +362,9 @@ namespace HashaGoAiManager
         private void CollectPrograms(List<InvProgram> list)
         {
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            ReadUninstall(@"HKLM\" + Uninstall, RegistryView.Registry64, "Dator (64-bit)", list, seen);
-            if (Environment.Is64BitOperatingSystem) ReadUninstall(@"HKLM\" + Uninstall, RegistryView.Registry32, "Dator (32-bit)", list, seen);
-            ReadUninstall(@"HKCU\" + Uninstall, RegistryView.Registry64, "Användare", list, seen);
+            ReadUninstall(@"HKLM\" + Uninstall, RegistryView.Registry64, "Computer (64-bit)", list, seen);
+            if (Environment.Is64BitOperatingSystem) ReadUninstall(@"HKLM\" + Uninstall, RegistryView.Registry32, "Computer (32-bit)", list, seen);
+            ReadUninstall(@"HKCU\" + Uninstall, RegistryView.Registry64, "User", list, seen);
             try
             {
                 string me;
@@ -372,7 +372,7 @@ namespace HashaGoAiManager
                 using (var hku = SiemUtil.OpenKey("HKU"))
                     foreach (var sid in hku.GetSubKeyNames())
                         if (sid.StartsWith("S-1-5-21-") && !sid.EndsWith("_Classes") && sid != me)
-                            try { ReadUninstall("HKU\\" + sid + "\\" + Uninstall, RegistryView.Registry64, "Annan användare", list, seen); } catch { }
+                            try { ReadUninstall("HKU\\" + sid + "\\" + Uninstall, RegistryView.Registry64, "Other user", list, seen); } catch { }
             }
             catch { }
             try { CollectAiPackages(list); } catch { }
@@ -482,7 +482,7 @@ namespace HashaGoAiManager
                 try
                 {
                     uint rc = GetExtendedTcpTable(buf, ref size, false, af, 3, 0);
-                    if (rc != 0) throw new InvalidOperationException("GetExtendedTcpTable fel " + rc);
+                    if (rc != 0) throw new InvalidOperationException("GetExtendedTcpTable error " + rc);
                     int count = Marshal.ReadInt32(buf);
                     for (int i = 0; i < count; i++)
                     {

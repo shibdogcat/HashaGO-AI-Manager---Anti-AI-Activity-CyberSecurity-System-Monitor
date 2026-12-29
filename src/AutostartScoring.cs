@@ -123,8 +123,8 @@ namespace HashaGoAiManager
         /// <summary>Kommandot som faktiskt körs (genvägar i autostartmappen slås upp).</summary>
         public static string EffectiveCommand(string source, string cmd)
         {
-            if ((source ?? "").StartsWith("Autostart") && ExtOf(cmd) == ".lnk") return ResolveShortcut(cmd) ?? cmd;
-            if ((source ?? "").StartsWith("Autostart")) return "\"" + cmd + "\"";
+            if ((source ?? "").StartsWith("Startup") && ExtOf(cmd) == ".lnk") return ResolveShortcut(cmd) ?? cmd;
+            if ((source ?? "").StartsWith("Startup")) return "\"" + cmd + "\"";
             return cmd ?? "";
         }
 
@@ -147,7 +147,7 @@ namespace HashaGoAiManager
             string args;
             string target = ExtractTarget(eff, out args);
             string all = (name ?? "") + " " + eff;
-            bool startup = (source ?? "").StartsWith("Autostart");
+            bool startup = (source ?? "").StartsWith("Startup");
             // Själva autostartmappen ligger i användarprofilen; bedöm genvägens mål.
             string loc = startup && target == cmd ? "" : target;
             string tunnel = TunnelIndicator(target, eff);
@@ -167,25 +167,25 @@ namespace HashaGoAiManager
             int risk;
             if (isNew)
             {
-                risk = 45; why.Add("Ny sedan baslinjen");
-                if (temp) { risk += 20; why.Add("Körs från tillfällig eller delad mapp"); }
-                else if (user) { risk += 10; why.Add("Körs från användarskrivbar mapp"); }
-                if (host) { risk += 15; why.Add("Startas via skriptvärd (" + FileNameOf(target) + ")"); }
-                else if (script) { risk += 15; why.Add("Skriptfil (" + ExtOf(target) + ")"); }
-                if (unsigned) { risk += 15; why.Add("Osignerad binär"); }
-                else if (bin && !exists && sig == null && target.IndexOf('\\') >= 0) { risk += 5; why.Add("Målfilen saknas"); }
-                if (isAi) { risk += 20; why.Add("AI- eller modellindikator"); }
-                if (tunnel != null) { risk += 35; why.Add("Tunnelindikator: " + tunnel); }
-                if (strong) { risk += 30; why.Add("Misstänkt kommando"); }
+                risk = 45; why.Add("New since the baseline");
+                if (temp) { risk += 20; why.Add("Runs from temporary or shared folder"); }
+                else if (user) { risk += 10; why.Add("Runs from user writable folder"); }
+                if (host) { risk += 15; why.Add("Launched via script host (" + FileNameOf(target) + ")"); }
+                else if (script) { risk += 15; why.Add("Script file (" + ExtOf(target) + ")"); }
+                if (unsigned) { risk += 15; why.Add("Unsigned binary"); }
+                else if (bin && !exists && sig == null && target.IndexOf('\\') >= 0) { risk += 5; why.Add("The target file is missing"); }
+                if (isAi) { risk += 20; why.Add("AI or model indicator"); }
+                if (tunnel != null) { risk += 35; why.Add("Tunnel indicator: " + tunnel); }
+                if (strong) { risk += 30; why.Add("Suspicious command"); }
             }
             else
             {
                 risk = 15;
-                if (isAi) { risk += 30; why.Add("AI- eller modellindikator"); }
-                if (legacySuspicious) { risk += 50; why.Add("Misstänkt kommando"); }
-                else if (strong) { risk += 30; why.Add("Misstänkt kommando"); }
-                if (tunnel != null) { risk += 40; why.Add("Tunnelindikator: " + tunnel); }
-                if (temp && (host || script || unsigned)) { risk += 30; why.Add("Skript eller osignerad fil i tillfällig mapp"); }
+                if (isAi) { risk += 30; why.Add("AI or model indicator"); }
+                if (legacySuspicious) { risk += 50; why.Add("Suspicious command"); }
+                else if (strong) { risk += 30; why.Add("Suspicious command"); }
+                if (tunnel != null) { risk += 40; why.Add("Tunnel indicator: " + tunnel); }
+                if (temp && (host || script || unsigned)) { risk += 30; why.Add("Script or unsigned file in temporary folder"); }
             }
             reason = string.Join(" · ", why.ToArray());
             return Math.Min(100, risk);

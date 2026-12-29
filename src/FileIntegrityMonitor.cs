@@ -15,7 +15,7 @@ namespace HashaGoAiManager
     public class FimPath
     {
         public string Path = "";
-        public string Category = "Egen mapp";
+        public string Category = "Custom folder";
         public bool Recursive = true;
         public int Level = 7;
         public string Mitre = "T1565.001";
@@ -119,7 +119,7 @@ namespace HashaGoAiManager
             _baseline = SiemUtil.Load<FimBaseline>(baselinePath, out err);
             if (err != null)
             {
-                LastErrors.Add("Baslinjen kunde inte läsas: " + err);
+                LastErrors.Add("The baseline could not be read: " + err);
                 SiemUtil.Log(_audit, "fim", "FIM_BASELINE_ERROR", baselinePath, err);
             }
             if (_baseline != null)
@@ -140,7 +140,7 @@ namespace HashaGoAiManager
                 foreach (var p in config.IgnorePatterns)
                 {
                     try { if (!string.IsNullOrEmpty(p)) rx.Add(SiemUtil.SafeRegex(p)); }
-                    catch (ArgumentException ex) { LastErrors.Add("Ogiltigt ignoreringsmönster '" + p + "': " + ex.Message); }
+                    catch (ArgumentException ex) { LastErrors.Add("Invalid ignore pattern '" + p + "': " + ex.Message); }
                 }
                 _ignore = rx;
                 Config = config;
@@ -157,7 +157,7 @@ namespace HashaGoAiManager
                 using (var prev = new FileIntegrityMonitor(_baselinePath, previous, null))
                 {
                     _adopt = prev.IsIgnored;
-                    try { return Scan("ignorering"); }
+                    try { return Scan("ignore"); }
                     finally { _adopt = null; }
                 }
             }
@@ -179,12 +179,12 @@ namespace HashaGoAiManager
             var c = new FimConfig();
             string sys = Environment.GetFolderPath(Environment.SpecialFolder.System);
             string etc = Path.Combine(sys, "drivers", "etc");
-            c.Paths.Add(P(Path.Combine(etc, "hosts"), "hosts-fil", 10, "T1565.001", false));
+            c.Paths.Add(P(Path.Combine(etc, "hosts"), "hosts file", 10, "T1565.001", false));
             c.Paths.Add(P(etc, "System32\\drivers\\etc", 8, "T1565.001", false));
             foreach (var f in new[] { Environment.SpecialFolder.Startup, Environment.SpecialFolder.CommonStartup })
             {
                 string d = Environment.GetFolderPath(f);
-                if (!string.IsNullOrEmpty(d)) c.Paths.Add(P(d, "Autostartmapp", 10, "T1547.001", true));
+                if (!string.IsNullOrEmpty(d)) c.Paths.Add(P(d, "Startup folder", 10, "T1547.001", true));
             }
             string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
             string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
@@ -192,23 +192,23 @@ namespace HashaGoAiManager
             if (!string.IsNullOrEmpty(docs)) { psDirs.Add(Path.Combine(docs, "WindowsPowerShell")); psDirs.Add(Path.Combine(docs, "PowerShell")); }
             foreach (var d in psDirs)
             {
-                var p = P(d, "PowerShell-profil", 10, "T1546.013", false);
+                var p = P(d, "PowerShell profile", 10, "T1546.013", false);
                 p.IncludePattern = @"profile\.ps1$";
                 c.Paths.Add(p);
             }
             if (!string.IsNullOrEmpty(dataDir))
             {
                 foreach (var n in new[] { "overrides.json", "settings.v2.json", "settings.toml", "signatures.toml", "mcp-pins.json", "rules.local.json", "vuln-feed.json" })
-                    c.Paths.Add(P(Path.Combine(dataDir, n), "HashaGO-policyfil", 7, "T1685", false));
+                    c.Paths.Add(P(Path.Combine(dataDir, n), "HashaGO policy file", 7, "T1685", false));
             }
             if (!string.IsNullOrEmpty(installDir))
             {
-                var p = P(installDir, "HashaGO-installation", 12, "T1685", false);
+                var p = P(installDir, "HashaGO installation", 12, "T1685", false);
                 p.IncludePattern = @"\.(exe|dll|config|toml|ps1|sha256)$";
                 c.Paths.Add(p);
             }
             if (userFolders != null)
-                foreach (var u in userFolders) if (!string.IsNullOrWhiteSpace(u)) c.Paths.Add(P(u.Trim(), "Egen mapp", 7, "T1565.001", true));
+                foreach (var u in userFolders) if (!string.IsNullOrWhiteSpace(u)) c.Paths.Add(P(u.Trim(), "Custom folder", 7, "T1565.001", true));
             c.IgnoreExtensions.AddRange(new[] { ".tmp", ".log", ".jsonl", ".bak" });
             c.IgnorePatterns.Add(@"[\\/]desktop\.ini$");
             c.IgnorePatterns.Add(@"[\\/]~\$[^\\/]*$");
@@ -320,14 +320,14 @@ namespace HashaGoAiManager
             lock (_lock)
             {
                 _baseline = null;
-                Scan("baslinje");
-                SiemUtil.Log(_audit, "fim", "FIM_BASELINE_RESET", _baselinePath, "Ny baslinje med " + BaselineCount + " filer");
+                Scan("baseline");
+                SiemUtil.Log(_audit, "fim", "FIM_BASELINE_RESET", _baselinePath, "New baseline with " + BaselineCount + " files");
                 return BaselineCount;
             }
         }
 
         /// <summary>Jämför nuläget med baslinjen. Första körningen skapar bara baslinjen.</summary>
-        public List<FimEvent> Scan() { return Scan("schema"); }
+        public List<FimEvent> Scan() { return Scan("scheduled"); }
 
         public List<FimEvent> Scan(string source)
         {
@@ -360,7 +360,7 @@ namespace HashaGoAiManager
                     if (!string.IsNullOrEmpty(fp.IncludePattern))
                     {
                         try { inc = SiemUtil.SafeRegex(fp.IncludePattern); }
-                        catch (ArgumentException ex) { errors.Add("Ogiltigt filtermönster: " + ex.Message); failed.Add(root); continue; }
+                        catch (ArgumentException ex) { errors.Add("Invalid filter pattern: " + ex.Message); failed.Add(root); continue; }
                     }
                     var files = new List<string>();
                     if (Directory.Exists(root)) Walk(root, fp.Recursive, files, failed, errors, 0);
@@ -387,7 +387,7 @@ namespace HashaGoAiManager
                         }
                     }
                 }
-                if (truncated) errors.Add("Max antal filer (" + Config.MaxFiles + ") uppnått.");
+                if (truncated) errors.Add("Max number of files (" + Config.MaxFiles + ") reached.");
 
                 foreach (var kv in old)
                 {
@@ -422,19 +422,19 @@ namespace HashaGoAiManager
                 if (first || rootsChanged || absorbed || adopted || events.Count > 0)
                 {
                     try { SiemUtil.Save(_baselinePath, _baseline); }
-                    catch (Exception ex) { errors.Add("Kunde inte spara baslinjen: " + ex.Message); }
+                    catch (Exception ex) { errors.Add("Failed to save baseline: " + ex.Message); }
                 }
-                if (first) SiemUtil.Log(_audit, "fim", "FIM_BASELINE", _baselinePath, "Baslinje skapad med " + now.Count + " filer");
+                if (first) SiemUtil.Log(_audit, "fim", "FIM_BASELINE", _baselinePath, "Baseline created with " + now.Count + " files");
                 LastErrors = errors;
                 LastScanUtc = ts;
 
                 int logged = 0;
                 foreach (var ev in events)
                 {
-                    if (logged++ >= 100) { SiemUtil.Log(_audit, "fim", "FIM_FLOOD", "", (events.Count - 100) + " ytterligare ändringar utelämnade i loggen"); break; }
+                    if (logged++ >= 100) { SiemUtil.Log(_audit, "fim", "FIM_FLOOD", "", (events.Count - 100) + " further changes omitted in the log"); break; }
                     SiemUtil.Log(_audit, "fim", "FIM_" + ev.Change.ToString().ToUpperInvariant(), ev.Path,
                         "[" + ev.Level + "] " + ev.ChangeText + " (" + ev.Category + ") " + string.Join(", ", ev.ChangedFields.ToArray()) +
-                        " | före=" + ev.BeforeSha256 + " efter=" + ev.AfterSha256 + " [" + ev.Mitre + "]");
+                        " | before=" + ev.BeforeSha256 + " after=" + ev.AfterSha256 + " [" + ev.Mitre + "]");
                 }
             }
             lock (_events)
@@ -460,35 +460,35 @@ namespace HashaGoAiManager
                     {
                         foreach (var e in ok) events.Remove(e);
                         any = true;
-                        SiemUtil.Log(_audit, "fim", "FIM_UPGRADE", UpgradeInstallDir, "Uppgradering till v" + AppMeta.Version + " godtagen (" + string.Join(", ", ok.Select(e => Path.GetFileName(e.Path)).ToArray()) +
-                            ") | före=" + m.OldExeSha256 + " efter=" + m.NewExeSha256);
+                        SiemUtil.Log(_audit, "fim", "FIM_UPGRADE", UpgradeInstallDir, "Upgrade to v" + AppMeta.Version + " accepted (" + string.Join(", ", ok.Select(e => Path.GetFileName(e.Path)).ToArray()) +
+                            ") | before=" + m.OldExeSha256 + " after=" + m.NewExeSha256);
                     }
-                    else if (events.Count > 0) SiemUtil.Log(_audit, "fim", "FIM_UPGRADE_REJECTED", UpgradeMarkerPath, "Uppgraderingsmarkören stämde inte med ändringarna; de rapporteras som vanligt.");
+                    else if (events.Count > 0) SiemUtil.Log(_audit, "fim", "FIM_UPGRADE_REJECTED", UpgradeMarkerPath, "The upgrade marker did not match the changes; they are reported as usual.");
                     try { File.Delete(UpgradeMarkerPath); } catch { }
                 }
                 foreach (var e in events.ToList())
                 {
-                    if (e.Change != FimChangeType.Deleted && (e.Category == "HashaGO-installation" || e.Category == "HashaGO-policyfil") && OwnWrites.IsOwn(e.Path, e.AfterSha256))
+                    if (e.Change != FimChangeType.Deleted && (e.Category == "HashaGO installation" || e.Category == "HashaGO policy file") && OwnWrites.IsOwn(e.Path, e.AfterSha256))
                     {
                         events.Remove(e); any = true;
-                        SiemUtil.Log(_audit, "fim", "FIM_OWN_WRITE", e.Path, "Ändrad av HashaGO självt | före=" + e.BeforeSha256 + " efter=" + e.AfterSha256);
+                        SiemUtil.Log(_audit, "fim", "FIM_OWN_WRITE", e.Path, "Modified by HashaGO itself | before=" + e.BeforeSha256 + " after=" + e.AfterSha256);
                     }
-                    else if (e.Category == "hosts-fil" && e.Change == FimChangeType.Modified && e.BeforeSha256.Length > 0 && e.BeforeSha256 == e.AfterSha256 && !e.ChangedFields.Contains("attribut"))
+                    else if (e.Category == "hosts file" && e.Change == FimChangeType.Modified && e.BeforeSha256.Length > 0 && e.BeforeSha256 == e.AfterSha256 && !e.ChangedFields.Contains("attributes"))
                         e.Level = Math.Min(e.Level, 5); // bara ägare/tid ändrad, t.ex. efter egen låsning
                 }
             }
-            catch (Exception ex) { SiemUtil.Log(_audit, "fim", "FIM_ERROR", "egna ändringar", ex.Message); }
+            catch (Exception ex) { SiemUtil.Log(_audit, "fim", "FIM_ERROR", "own changes", ex.Message); }
             return any;
         }
 
         private List<string> Diff(FimEntry a, FimEntry b)
         {
             var d = new List<string>();
-            if (a.Sha256 != b.Sha256) d.Add("innehåll");
-            if (a.Size != b.Size) d.Add("storlek");
-            if (a.Attributes != b.Attributes) d.Add("attribut");
-            if (!string.IsNullOrEmpty(a.Owner) && !string.IsNullOrEmpty(b.Owner) && a.Owner != b.Owner) d.Add("ägare");
-            if (a.MtimeUtc != b.MtimeUtc && (d.Count > 0 || b.HashSkipped || Config.ReportMtimeOnlyChanges)) d.Add("ändringstid");
+            if (a.Sha256 != b.Sha256) d.Add("content");
+            if (a.Size != b.Size) d.Add("size");
+            if (a.Attributes != b.Attributes) d.Add("attributes");
+            if (!string.IsNullOrEmpty(a.Owner) && !string.IsNullOrEmpty(b.Owner) && a.Owner != b.Owner) d.Add("owner");
+            if (a.MtimeUtc != b.MtimeUtc && (d.Count > 0 || b.HashSkipped || Config.ReportMtimeOnlyChanges)) d.Add("modified time");
             return d;
         }
 
@@ -497,7 +497,7 @@ namespace HashaGoAiManager
             var ev = new FimEvent
             {
                 Id = SiemUtil.NewId(), TimeUtc = SiemUtil.Iso(DateTime.UtcNow), Change = t,
-                ChangeText = t == FimChangeType.Added ? "Tillagd" : t == FimChangeType.Deleted ? "Borttagen" : "Ändrad",
+                ChangeText = t == FimChangeType.Added ? "Added" : t == FimChangeType.Deleted ? "Deleted" : "Modified",
                 Path = (b ?? a).Path, Category = fp.Category ?? "", Level = fp.Level, Mitre = fp.Mitre ?? "", Source = source ?? ""
             };
             if (a != null) { ev.BeforeSha256 = a.Sha256; ev.BeforeSize = a.Size; ev.BeforeMtimeUtc = a.MtimeUtc; ev.BeforeAttributes = a.Attributes; ev.BeforeOwner = a.Owner; }
@@ -517,10 +517,10 @@ namespace HashaGoAiManager
             if (Config.ScanIntervalSeconds > 0)
             {
                 int ms = (int)Math.Min(int.MaxValue, Math.Max(10, Config.ScanIntervalSeconds) * 1000L);
-                _schedule = new Timer(_ => Background("schema"), null, ms, ms);
+                _schedule = new Timer(_ => Background("scheduled"), null, ms, ms);
             }
             if (!Config.Realtime) return;
-            _debounce = new Timer(_ => { _firstDirty = DateTime.MinValue; Background("realtid"); }, null, Timeout.Infinite, Timeout.Infinite);
+            _debounce = new Timer(_ => { _firstDirty = DateTime.MinValue; Background("realtime"); }, null, Timeout.Infinite, Timeout.Infinite);
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var fp in Config.Paths)
             {
@@ -546,7 +546,7 @@ namespace HashaGoAiManager
                     w.EnableRaisingEvents = true;
                     _watchers.Add(w);
                 }
-                catch (Exception ex) { LastErrors.Add("Realtidsbevakning: " + ex.Message); }
+                catch (Exception ex) { LastErrors.Add("Real-time monitoring: " + ex.Message); }
             }
         }
 

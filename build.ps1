@@ -27,8 +27,8 @@ $ico = Join-Path $pkgDir 'hashago-ai-manager.ico'
 $csFiles = @(Get-ChildItem -Path (Join-Path $root 'src') -Filter '*.cs' | Sort-Object Name | ForEach-Object { $_.FullName })
 Write-Host "Kompilerar / compiling $($csFiles.Count) C# files (v$version)..."
 $cscArgs = @(
-  '/nologo', '/target:winexe', '/platform:x64', '/optimize+', '/utf8output', '/codepage:65001',
-  ('/out:' + $outExe), ('/win32icon:' + $ico),
+  '/nologo', '/target:winexe', '/platform:x64', '/optimize+', '/debug-', '/utf8output', '/codepage:65001',
+  ('/out:' + $outExe), ('/win32icon:' + $ico), ('/resource:' + (Join-Path $root 'src\hasha.png') + ',hasha.png'),
   '/r:System.dll', '/r:System.Core.dll', '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll',
   '/r:System.Management.dll', '/r:System.Web.Extensions.dll', '/r:System.Xml.dll',
   '/r:System.IO.Compression.dll', '/r:System.IO.Compression.FileSystem.dll'

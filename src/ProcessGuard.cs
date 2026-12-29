@@ -116,7 +116,7 @@ namespace HashaGoAiManager
                             var c2 = new X509Certificate2(cert);
                             publisher = c2.GetNameInfo(X509NameType.SimpleName, false) ?? c2.Subject;
                         }
-                        catch { publisher = "Verifierad signatur"; }
+                        catch { publisher = "Verified signature"; }
                         return true;
                     }
                 }
@@ -214,7 +214,7 @@ namespace HashaGoAiManager
                     }
                     else
                     {
-                        all.Add(new ProcessFinding { Id = "proc:" + exeName.ToLowerInvariant(), Pid = pid, ParentPid = parentPid, ParentName = parentName, Name = exeName, ExePath = exePath, CommandLine = cmdLine, IsSelfProtected = selfProt, Category = "", RiskLevel = "låg", Verdict = "okänd", Reason = "" });
+                        all.Add(new ProcessFinding { Id = "proc:" + exeName.ToLowerInvariant(), Pid = pid, ParentPid = parentPid, ParentName = parentName, Name = exeName, ExePath = exePath, CommandLine = cmdLine, IsSelfProtected = selfProt, Category = "", RiskLevel = "low", Verdict = "unknown", Reason = "" });
                     }
                 }
                 catch (InvalidOperationException) { } // processen hann avslutas
@@ -270,29 +270,29 @@ namespace HashaGoAiManager
 
             int score = 0;
             var reasons = new List<string>();
-            if (spoofed) { score += 45; reasons.Add("Systemnamn körs från fel plats (misstänkt förklädnad)"); }
-            if (tunnel != null) { score += 60; reasons.Add("Tunnel upptäckt: " + tunnel); }
-            else if (isRemote) { score += 30; reasons.Add("Fjärråtkomst: " + sig.Name); }
-            if (isScript) { score += 25; reasons.Add("AI-skript (mönster: " + (aiPat ?? sig.Name) + ")"); }
-            if (!isSigned && !string.IsNullOrEmpty(exePath)) { score += 25; reasons.Add("Osignerad binär"); }
-            else if (isSigned && !_sigs.IsPublisherTrusted(publisher)) { score += 10; reasons.Add("Okänd utgivare: " + publisher); }
+            if (spoofed) { score += 45; reasons.Add("System name running from the wrong location (suspected masquerading)"); }
+            if (tunnel != null) { score += 60; reasons.Add("Tunnel discovered: " + tunnel); }
+            else if (isRemote) { score += 30; reasons.Add("Remote access: " + sig.Name); }
+            if (isScript) { score += 25; reasons.Add("AI script (pattern: " + (aiPat ?? sig.Name) + ")"); }
+            if (!isSigned && !string.IsNullOrEmpty(exePath)) { score += 25; reasons.Add("Unsigned binary"); }
+            else if (isSigned && !_sigs.IsPublisherTrusted(publisher)) { score += 10; reasons.Add("Unknown publisher: " + publisher); }
             string lowParent = SuspendSafety.NormalizeName(parentName);
             if (lowParent == "cmd" || lowParent == "powershell" || lowParent == "pwsh" || lowParent == "wscript" || lowParent == "mshta")
-            { score += 20; reasons.Add("Startad via skal (" + parentName + ")"); }
-            if (sig != null && (sig.Risk == "hög" || sig.Risk == "kritisk")) score += 15;
-            else if (sig != null && sig.Risk == "medel") score += 8;
+            { score += 20; reasons.Add("Started via shell (" + parentName + ")"); }
+            if (sig != null && (sig.Risk == "high" || sig.Risk == "critical")) score += 15;
+            else if (sig != null && sig.Risk == "medium") score += 8;
 
             score = Math.Min(100, score);
-            string riskLevel = score >= 60 ? "kritisk" : (score >= 40 ? "hög" : (score >= 20 ? "medel" : "låg"));
-            string verdict = (isSigned && _sigs.IsPublisherTrusted(publisher) && score < 25) ? "trovärdig" : (score >= 40 ? "osäker" : "okänd");
+            string riskLevel = score >= 60 ? "critical" : (score >= 40 ? "high" : (score >= 20 ? "medium" : "low"));
+            string verdict = (isSigned && _sigs.IsPublisherTrusted(publisher) && score < 25) ? "trusted" : (score >= 40 ? "unsafe" : "unknown");
             var decision = _policy.Evaluate(id, isAi, selfProt, verdict);
             return new ProcessFinding
             {
                 Id = id, Pid = pid, ParentPid = parentPid, ParentName = parentName, Name = exeName, ExePath = exePath,
                 CommandLine = cmdLine, Category = cat, IsAi = isAi, IsConfirmedAi = confirmedAi, IsRemoteAccess = isRemote,
                 IsTunnel = tunnel != null, IsSelfProtected = selfProt, IsSigned = isSigned,
-                Publisher = isSigned ? publisher : "Osignerad", Sha256 = sha256, RiskScore = score, RiskLevel = riskLevel,
-                Verdict = verdict, Reason = reasons.Count > 0 ? string.Join(" · ", reasons) : (sig != null ? sig.Name : "Övervakad AI-process"),
+                Publisher = isSigned ? publisher : "Unsigned", Sha256 = sha256, RiskScore = score, RiskLevel = riskLevel,
+                Verdict = verdict, Reason = reasons.Count > 0 ? string.Join(" · ", reasons) : (sig != null ? sig.Name : "Monitored AI process"),
                 Decision = decision
             };
         }

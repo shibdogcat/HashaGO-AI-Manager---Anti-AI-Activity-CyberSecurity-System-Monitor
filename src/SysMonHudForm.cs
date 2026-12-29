@@ -215,12 +215,12 @@ namespace HashaGoAiManager
                 Size sz = TextRenderer.MeasureText(g, "0000000000", _monoFont, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding);
                 _charW = Math.Max(7, (int)Math.Round(sz.Width / 10.0));
                 _lineH = Math.Max(16, sz.Height + (int)Math.Round(2 * dpiScale));
-                Size hsz = TextRenderer.MeasureText(g, "HASHAGO SYSMON · AI LÅST", _headerFont, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding);
+                Size hsz = TextRenderer.MeasureText(g, "HASHAGO SYSMON · AI LOCKED", _headerFont, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding);
                 _headerH = Math.Max(18, hsz.Height + (int)Math.Round(6 * dpiScale));
 
                 // Measure real widest lines at native desktop DPI so nothing clips at 100%/125%/150% DPI
                 Size sNet = TextRenderer.MeasureText(g, "Net   ↓ 99,9 MB/s  ↑ 99,9 MB/s", _monoFont, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding);
-                Size sBlk = TextRenderer.MeasureText(g, "BLOCKERAD", _monoFont, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding);
+                Size sBlk = TextRenderer.MeasureText(g, "BLOCKED", _monoFont, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding);
                 int lampDia = Math.Max(8, (int)Math.Round(_lineH * 0.54));
                 int lampRowW = _charW * 18 + lampDia + _charW + sBlk.Width;
                 maxRowW = Math.Max(Math.Max(sNet.Width, lampRowW), Math.Max(hsz.Width, _charW * 31));
@@ -235,16 +235,16 @@ namespace HashaGoAiManager
         private void BuildContextMenu()
         {
             _menu = new ContextMenuStrip();
-            _menu.Items.Add("Öppna HashaGO-AI Manager", null, (s, e) => { if (_onOpenMain != null) _onOpenMain(); });
+            _menu.Items.Add("Open HashaGO AI-Manager", null, (s, e) => { if (_onOpenMain != null) _onOpenMain(); });
 
-            _miLockdown = new ToolStripMenuItem("Blockera all AI (Total låsning)", null, (s, e) =>
+            _miLockdown = new ToolStripMenuItem("Block All AI (Total Lockdown)", null, (s, e) =>
             {
                 if (_onToggleLockdown != null) _onToggleLockdown(!_aiState.TotalLockdownActive);
             });
             _menu.Items.Add(_miLockdown);
             _menu.Items.Add(new ToolStripSeparator());
 
-            _miLockPos = new ToolStripMenuItem("Lås position", null, (s, e) =>
+            _miLockPos = new ToolStripMenuItem("Lock position", null, (s, e) =>
             {
                 _locked = !_locked;
                 _miLockPos.Checked = _locked;
@@ -253,7 +253,7 @@ namespace HashaGoAiManager
             _miLockPos.Checked = _locked;
             _menu.Items.Add(_miLockPos);
 
-            _menu.Items.Add("Flytta till hörnet", null, (s, e) =>
+            _menu.Items.Add("Move to the corner", null, (s, e) =>
             {
                 _savedX = int.MinValue;
                 _savedY = int.MinValue;
@@ -262,7 +262,7 @@ namespace HashaGoAiManager
             });
 
             _menu.Items.Add(new ToolStripSeparator());
-            _menu.Items.Add("Dölj Systemmonitor (HUD)", null, (s, e) =>
+            _menu.Items.Add("Hide System Monitor (HUD)", null, (s, e) =>
             {
                 if (_onHideHud != null) _onHideHud();
                 else Hide();
@@ -281,8 +281,8 @@ namespace HashaGoAiManager
             if (_miLockdown != null)
             {
                 _miLockdown.Text = _aiState.TotalLockdownActive
-                    ? "Avsluta Total AI-låsning (Återställ)"
-                    : "Blockera all AI (Total låsning)";
+                    ? "End Total AI lockdown (Restore)"
+                    : "Block All AI (Total Lockdown)";
             }
             Invalidate();
         }
@@ -389,10 +389,10 @@ namespace HashaGoAiManager
             bool dgpuSleep = vOk && vu < 32.0 * 1048576 && gpuPct <= 0;
 
             _metricLines[0] = "CPU   " + (cpu < 0 ? "--" : Math.Round(cpu).ToString(CultureInfo.InvariantCulture) + "%");
-            _metricLines[1] = dgpuSleep ? "GPU   vila" : (gpuPct < 0 ? "GPU   --" : "GPU   " + gpuPct.ToString(CultureInfo.InvariantCulture) + "%");
+            _metricLines[1] = dgpuSleep ? "GPU   idle" : (gpuPct < 0 ? "GPU   --" : "GPU   " + gpuPct.ToString(CultureInfo.InvariantCulture) + "%");
             _metricLines[2] = tot == 0 ? "RAM   --" : "RAM   " + FmtGb(used) + "/" + FmtGb(tot) + " GB  " + Math.Round(100.0 * used / tot).ToString(CultureInfo.InvariantCulture) + "%";
             _metricLines[3] = vOk
-                ? "VRAM  " + FmtGb(vu) + "/" + FmtGb(vt) + " GB  " + (vu < 32.0 * 1048576 ? "vila" : Math.Round(100.0 * vu / vt).ToString(CultureInfo.InvariantCulture) + "%")
+                ? "VRAM  " + FmtGb(vu) + "/" + FmtGb(vt) + " GB  " + (vu < 32.0 * 1048576 ? "idle" : Math.Round(100.0 * vu / vt).ToString(CultureInfo.InvariantCulture) + "%")
                 : "VRAM  --";
 
             try { _hwLamps.UpdatePrivacy(); } catch { }
@@ -428,7 +428,7 @@ namespace HashaGoAiManager
                 g.DrawRectangle(pen, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
 
             // Compact header row
-            string hdrText = lockdown ? "HASHAGO SYSMON · AI LÅST" : "HASHAGO SYSMON · v" + AppMeta.Version;
+            string hdrText = lockdown ? "HASHAGO SYSMON · AI LOCKED" : "HASHAGO SYSMON · v" + AppMeta.Version;
             TextRenderer.DrawText(g, hdrText, _headerFont, new Point(_padX, _padY), accent, TextFormatFlags.NoPadding);
 
             int sepY = _padY + _headerH;
@@ -446,8 +446,8 @@ namespace HashaGoAiManager
             // Rows 5..6: Internal AI & External AI (directly bound to HashaGO-AI Manager live state!)
             AiLedState intState = _aiState != null ? _aiState.InternalAi : AiLedState.Idle;
             AiLedState extState = _aiState != null ? _aiState.ExternalAi : AiLedState.Idle;
-            string intLabel = _aiState != null ? _aiState.InternalLabel : "AV";
-            string extLabel = _aiState != null ? _aiState.ExternalLabel : "AV";
+            string intLabel = _aiState != null ? _aiState.InternalLabel : "OFF";
+            string extLabel = _aiState != null ? _aiState.ExternalLabel : "OFF";
 
             DrawLampRow(g, baseY, 5, "Internal AI", (int)intState, intLabel, intState == AiLedState.Blocked ? ColLampRed : (intState == AiLedState.Active ? ColLampGreen : ColTextDim));
             DrawLampRow(g, baseY, 6, "External AI", (int)extState, extLabel, extState == AiLedState.Blocked ? ColLampRed : (extState == AiLedState.Active ? ColLampGreen : ColTextDim));

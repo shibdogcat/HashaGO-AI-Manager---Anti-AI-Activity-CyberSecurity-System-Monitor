@@ -80,15 +80,15 @@ namespace HashaGoAiManager
                     alerts.Add(new BehaviorAlert
                     {
                         RuleId = "SIGMA-AI-001",
-                        RuleName = "AI-process startade systemskal / LOLBin",
-                        Source = "Realtidsprocessträd",
+                        RuleName = "AI process started system shell / LOLBin",
+                        Source = "Real-time process tree",
                         Pid = pf.Pid,
                         ProcessName = pf.Name,
                         ParentName = pf.ParentName,
                         CommandLine = Trunc(pf.CommandLine, 220),
-                        Details = "Föräldraprocessen '" + pf.ParentName + "' startade '" + pf.Name + "' — klassiskt mönster för agent-kapning eller skadligt MCP-verktyg.",
+                        Details = "The parent process '" + pf.ParentName + "' started '" + pf.Name + "' — classic pattern for agent hijacking or malicious MCP tool.",
                         RiskScore = 85,
-                        RiskLevel = "kritisk",
+                        RiskLevel = "critical",
                         MitreAtlas = "AML.T0050",
                         OwaspTag = "ASI02 / LLM03"
                     });
@@ -104,15 +104,15 @@ namespace HashaGoAiManager
                         alerts.Add(new BehaviorAlert
                         {
                             RuleId = "SIGMA-AI-002",
-                            RuleName = "Kodat kommando / nedladdningsvagga i AI-träd",
-                            Source = "Kommandoradsanalys",
+                            RuleName = "Encoded command / download cradle in AI tree",
+                            Source = "Command line analysis",
                             Pid = pf.Pid,
                             ProcessName = pf.Name,
                             ParentName = pf.ParentName,
                             CommandLine = Trunc(pf.CommandLine, 220),
-                            Details = "Matchade mönster '" + matchedPat.Trim() + "' i kommandorad för " + pf.Name + ".",
+                            Details = "Matched pattern '" + matchedPat.Trim() + "' in command line for " + pf.Name + ".",
                             RiskScore = 92,
-                            RiskLevel = "kritisk",
+                            RiskLevel = "critical",
                             MitreAtlas = "AML.T0123",
                             OwaspTag = "ASI02 / LLM01"
                         });
@@ -147,15 +147,15 @@ namespace HashaGoAiManager
                         alerts.Add(new BehaviorAlert
                         {
                             RuleId = "SIGMA-AI-004",
-                            RuleName = "AI-process refererar till känsliga inloggningsfiler",
-                            Source = "Kommandoradsanalys",
+                            RuleName = "AI process references sensitive credential files",
+                            Source = "Command line analysis",
                             Pid = pf.Pid,
                             ProcessName = pf.Name,
                             ParentName = pf.ParentName,
                             CommandLine = Trunc(pf.CommandLine, 220),
-                            Details = "AI-processen refererar till '" + secretHit + "' — potentiell dataexfiltrering.",
+                            Details = "The AI process refers to '" + secretHit + "' — potential data exfiltration.",
                             RiskScore = 88,
-                            RiskLevel = "kritisk",
+                            RiskLevel = "critical",
                             MitreAtlas = "AML.T0055",
                             OwaspTag = "LLM02"
                         });
@@ -175,11 +175,11 @@ namespace HashaGoAiManager
             return new BehaviorAlert
             {
                 RuleId = proxy != null ? "SIGMA-TUN-002" : "SIGMA-TUN-001",
-                RuleName = proxy != null ? "Omvänd vidarebefordran eller proxy" : "Tunnelverktyg körs",
-                Source = "Process- och kommandoradsanalys",
+                RuleName = proxy != null ? "Reverse forwarding or proxy" : "Tunnel tool is running",
+                Source = "Process and command line analysis",
                 Pid = pf.Pid, ProcessName = pf.Name, ParentName = pf.ParentName ?? "", CommandLine = Trunc(pf.CommandLine, 220),
-                Details = (proxy ?? tool) + " kan öppna en väg in till eller ut från datorn förbi brandväggen.",
-                RiskScore = proxy != null ? 85 : 88, RiskLevel = "kritisk",
+                Details = (proxy ?? tool) + " can open a path into or out of the computer past the firewall.",
+                RiskScore = proxy != null ? 85 : 88, RiskLevel = "critical",
                 MitreAtlas = proxy != null ? "T1090,T1572" : "T1572,T1090", OwaspTag = "ASI07"
             };
         }
@@ -213,15 +213,15 @@ namespace HashaGoAiManager
             return new BehaviorAlert
             {
                 RuleId = "SIGMA-AI-003",
-                RuleName = "Omdöpt systembinär (Masquerading)",
+                RuleName = "Renamed System Binary (Masquerading)",
                 Source = "PE-metadata (OriginalFilename)",
                 Pid = pid,
                 ProcessName = actualFileName,
                 ParentName = parentName ?? "",
                 CommandLine = exePath ?? "",
-                Details = "Filen heter '" + actualFileName + "' men PE-metadata visar att den egentligen är '" + matchedOrig + "'!",
+                Details = "The file is named '" + actualFileName + "' but the PE metadata shows that it actually is '" + matchedOrig + "'!",
                 RiskScore = 95,
-                RiskLevel = "kritisk",
+                RiskLevel = "critical",
                 MitreAtlas = "AML.T0074",
                 OwaspTag = "ASI03"
             };
@@ -262,22 +262,22 @@ namespace HashaGoAiManager
                                     if (th == null) continue;
                                     th.Source = parts[0];
                                     th.ProcessName = th.ProcessName + " (EventID " + rec.Id + ")";
-                                    th.CommandLine = "Tid: " + (rec.TimeCreated.HasValue ? rec.TimeCreated.Value.ToString("HH:mm:ss") : "");
+                                    th.CommandLine = "Time: " + (rec.TimeCreated.HasValue ? rec.TimeCreated.Value.ToString("HH:mm:ss") : "");
                                     alerts.Add(th);
                                     break;
                                 }
                                 alerts.Add(new BehaviorAlert
                                 {
                                     RuleId = "SIGMA-EVTLOG-01",
-                                    RuleName = "Händelselogg (" + parts[0] + "): AI startade skal/kodat kommando",
+                                    RuleName = "Event log (" + parts[0] + "): AI started a shell/encoded command",
                                     Source = parts[0],
                                     Pid = 0,
                                     ProcessName = hit.ProcessName + " (EventID " + rec.Id + ")",
                                     ParentName = hit.ParentName,
-                                    CommandLine = "Tid: " + (rec.TimeCreated.HasValue ? rec.TimeCreated.Value.ToString("HH:mm:ss") : ""),
-                                    Details = "Kortlivad process fångad i Windows-händelselogg — " + hit.Details,
+                                    CommandLine = "Time: " + (rec.TimeCreated.HasValue ? rec.TimeCreated.Value.ToString("HH:mm:ss") : ""),
+                                    Details = "Short-lived process caught in Windows event log — " + hit.Details,
                                     RiskScore = 88,
-                                    RiskLevel = "kritisk",
+                                    RiskLevel = "critical",
                                     MitreAtlas = "AML.T0050",
                                     OwaspTag = "ASI02"
                                 });

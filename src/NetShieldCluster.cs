@@ -93,8 +93,8 @@ namespace HashaGoAiManager
             {
                 int c = r.Read();
                 if (c < 0 || c == '\n') return sb.ToString().TrimEnd('\r');
-                if (sb.Length >= maxChars) throw new InvalidDataException("Klustermeddelandet är för långt");
-                if (sw.ElapsedMilliseconds > timeoutMs) throw new TimeoutException("Klustermeddelandet tog för lång tid");
+                if (sb.Length >= maxChars) throw new InvalidDataException("The cluster message is too long");
+                if (sw.ElapsedMilliseconds > timeoutMs) throw new TimeoutException("The cluster message took too long");
                 sb.Append((char)c);
             }
         }
@@ -151,23 +151,23 @@ using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
         public bool VerifyEnvelope(string secret, ClusterEnvelope env, out string rejectReason)
         {
             rejectReason = "";
-            if (env == null) { rejectReason = "Tomt meddelande"; return false; }
-            if (!ClusterCrypto.IsAcceptableSecret(secret)) { rejectReason = "Klusternyckel saknas eller är för svag"; return false; }
+            if (env == null) { rejectReason = "Empty message"; return false; }
+            if (!ClusterCrypto.IsAcceptableSecret(secret)) { rejectReason = "Cluster key is missing or too weak"; return false; }
             if (string.IsNullOrWhiteSpace(env.Command) || string.IsNullOrWhiteSpace(env.NodeId) || string.IsNullOrWhiteSpace(env.Nonce))
             {
-                rejectReason = "Saknar obligatoriska fält";
+                rejectReason = "Missing mandatory fields";
                 return false;
             }
             long now = ClusterCrypto.UnixNow();
             if (env.TimestampUtc < now - ClusterCrypto.MaxClockSkewSeconds || env.TimestampUtc > now + ClusterCrypto.MaxClockSkewSeconds)
             {
-                rejectReason = "Tidsstämpel utanför ±60s (replay-skydd)";
+                rejectReason = "Time stamp outside ±60s (replay protection)";
                 return false;
             }
             string expected = ClusterCrypto.SignEnvelope(secret, env);
             if (!ClusterCrypto.ConstantTimeEquals(expected, env.Signature ?? ""))
             {
-                rejectReason = "Ogiltig HMAC-SHA256-signatur";
+                rejectReason = "Invalid HMAC-SHA256 signature";
                 return false;
             }
 
@@ -181,7 +181,7 @@ using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
                 }
                 if (_seen.ContainsKey(env.Nonce))
                 {
-                    rejectReason = "Återanvänd nonce (replay-attack blockerad)";
+                    rejectReason = "Reused nonce (replay attack blocked)";
                     return false;
                 }
                 _seen[env.Nonce] = now;
@@ -226,14 +226,14 @@ using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
         {
             if (IsRunning) return;
             if (!ClusterCrypto.IsAcceptableSecret(_secret))
-                throw new InvalidOperationException("Delad klusternyckel krävs (minst " + ClusterCrypto.MinSecretLength + " tecken).");
+                throw new InvalidOperationException("Shared cluster key required (min " + ClusterCrypto.MinSecretLength + " characters).");
             _cts = new CancellationTokenSource();
             _listener = new TcpListener(_bindAddr, _port);
             _listener.Start();
             ListeningPort = ((IPEndPoint)_listener.LocalEndpoint).Port;
             IsRunning = true;
             if (_audit != null)
-                _audit.Append("cluster", "CONTROLLER_START", "TCP:" + ListeningPort, "NetShield Controller startad med HMAC-SHA256 + replay-skydd.");
+                _audit.Append("cluster", "CONTROLLER_START", "TCP:" + ListeningPort, "NetShield Controller started with HMAC-SHA256 + replay protection.");
 
             Task.Run(() => AcceptLoop(_cts.Token));
         }
@@ -247,7 +247,7 @@ using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
             }
             if (_audit != null)
                 _audit.Append("cluster", enable ? "LOCKDOWN_ALL" : "UNLOCK_ALL", "ALL_NODES",
-                    enable ? "Nätverks-Kill-Switch AKTIVERAD för alla anslutna noder." : "Nätverks-Kill-Switch AVSLUTAD för alla anslutna noder.");
+                    enable ? "Network Kill Switch ENABLED for all connected nodes." : "Network Kill Switch RELEASED for all connected nodes.");
         }
 
         public void SetNodeLockdown(string nodeId, bool enable)
@@ -261,7 +261,7 @@ using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
             }
             if (_audit != null)
                 _audit.Append("cluster", enable ? "QUARANTINE_NODE" : "UNLOCK_NODE", nodeId,
-                    enable ? "Nod-karantän (AI-låsning) beordrad." : "Nod-låsning hävd.");
+                    enable ? "Node quarantine (AI lockdown) ordered." : "Node lockdown lifted.");
         }
 
         public List<ClusterNodeStatus> GetNodesSnapshot()
@@ -323,7 +323,7 @@ using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
                         ClusterEnvelope req = _json.Deserialize<ClusterEnvelope>(line);
                         string rejectReason;
                         bool valid = _replayGuard.VerifyEnvelope(_secret, req, out rejectReason);
-                        if (valid && req.Command != "HEARTBEAT") { valid = false; rejectReason = "Oväntat kommando"; }
+                        if (valid && req.Command != "HEARTBEAT") { valid = false; rejectReason = "Unexpected command"; }
                         if (!valid)
                         {
                             bool logNow;
@@ -334,7 +334,7 @@ using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
                                 if (logNow) _lastRejectLog = DateTime.UtcNow;
                             }
                             if (_audit != null && logNow)
-                                _audit.Append("cluster", "CLUSTER_REJECT", remoteIp, "Avvisade klustermeddelande: " + rejectReason);
+                                _audit.Append("cluster", "CLUSTER_REJECT", remoteIp, "Rejected cluster message: " + rejectReason);
                             var errResp = new ClusterEnvelope
                             {
                                 Command = "REJECT",
@@ -446,18 +446,18 @@ using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
             _statusProvider = statusProvider;
             _onOrderReceived = onOrderReceived;
             _audit = audit;
-            LastStatus = "Ej ansluten";
+            LastStatus = "Not connected";
         }
 
         public void Start()
         {
             if (IsRunning) return;
             if (!ClusterCrypto.IsAcceptableSecret(_secret))
-                throw new InvalidOperationException("Giltig klusternyckel krävs för Agent-läge (minst " + ClusterCrypto.MinSecretLength + " tecken).");
+                throw new InvalidOperationException("Valid cluster key required for Agent mode (min " + ClusterCrypto.MinSecretLength + " characters).");
             _cts = new CancellationTokenSource();
             IsRunning = true;
             if (_audit != null)
-                _audit.Append("cluster", "AGENT_START", _controllerHost + ":" + _controllerPort, "NetShield Agent startad (NodeId=" + _nodeId + ").");
+                _audit.Append("cluster", "AGENT_START", _controllerHost + ":" + _controllerPort, "NetShield Agent started (NodeId=" + _nodeId + ").");
             Task.Run(() => PollLoop(_cts.Token));
         }
 
@@ -507,7 +507,7 @@ using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
                     if (!ar.AsyncWaitHandle.WaitOne(1500, false))
                     {
                         ConnectedToController = false;
-                        LastStatus = "Timeout mot Controller " + _controllerHost + ":" + _controllerPort;
+                        LastStatus = "Timeout against Controller " + _controllerHost + ":" + _controllerPort;
                         return false;
                     }
                     client.EndConnect(ar);
@@ -521,17 +521,17 @@ using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
                         if (string.IsNullOrWhiteSpace(line))
                         {
                             ConnectedToController = false;
-                            LastStatus = "Inget svar från Controller";
+                            LastStatus = "No response from Controller";
                             return false;
                         }
                         var resp = _json.Deserialize<ClusterEnvelope>(line);
                         string reason;
                         bool valid = _replayGuard.VerifyEnvelope(_secret, resp, out reason);
-                        if (valid && !ClusterCrypto.IsBoundReply(hb, resp)) { valid = false; reason = "Svaret hör inte till denna nod eller begäran"; }
+                        if (valid && !ClusterCrypto.IsBoundReply(hb, resp)) { valid = false; reason = "The response does not belong to this node or request"; }
                         if (!valid)
                         {
                             ConnectedToController = false;
-                            LastStatus = "Avvisat svar från Controller: " + reason;
+                            LastStatus = "Rejected response from Controller: " + reason;
                             if (_audit != null && (DateTime.UtcNow - _lastRejectLog).TotalSeconds >= 60)
                             {
                                 _lastRejectLog = DateTime.UtcNow;
@@ -542,7 +542,7 @@ using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
 
                         ConnectedToController = true;
                         LastHeartbeatUtc = DateTime.UtcNow;
-                        LastStatus = "Ansluten till Controller (" + resp.Hostname + ")";
+                        LastStatus = "Connected to Controller (" + resp.Hostname + ")";
 
                         if (resp.DesiredAction == "LOCK" || resp.DesiredAction == "UNLOCK")
                         {
@@ -552,7 +552,7 @@ using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
                                 _lastAppliedOrder = wantLock;
                                 if (_audit != null)
                                     _audit.Append("cluster", wantLock ? "REMOTE_LOCKDOWN_RX" : "REMOTE_UNLOCK_RX", resp.Hostname ?? _controllerHost,
-                                        "Verifierad signerad order från Controller: " + resp.DesiredAction);
+                                        "Verified signed order from Controller: " + resp.DesiredAction);
                                 if (_onOrderReceived != null)
                                     _onOrderReceived(wantLock, resp.Hostname ?? _controllerHost);
                             }
@@ -564,7 +564,7 @@ using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
             catch (Exception ex)
             {
                 ConnectedToController = false;
-                LastStatus = "Anslutningsfel: " + ex.Message;
+                LastStatus = "Connection error: " + ex.Message;
                 return false;
             }
         }
@@ -606,7 +606,7 @@ using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
                         if (saved.Length > 0 && saved.Length <= 128) settings.ClusterNodeId = saved;
                     }
                 }
-                catch (Exception ex) { NodeIdStoreError = "cluster-node-id.txt kunde inte läsas: " + ex.Message; }
+                catch (Exception ex) { NodeIdStoreError = "cluster-node-id.txt could not be read: " + ex.Message; }
             }
             if (string.IsNullOrWhiteSpace(settings.ClusterNodeId))
                 settings.ClusterNodeId = Environment.MachineName + "-" + Guid.NewGuid().ToString("N").Substring(0, 8);
@@ -619,7 +619,7 @@ using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
                     if (cur != settings.ClusterNodeId)
                         SafeFile.WriteAtomic(path, new UTF8Encoding(false).GetBytes(settings.ClusterNodeId), null);
                 }
-                catch (Exception ex) { NodeIdStoreError = "Nod-ID kunde inte sparas: " + ex.Message; }
+                catch (Exception ex) { NodeIdStoreError = "The node ID could not be saved: " + ex.Message; }
             }
             return settings.ClusterNodeId;
         }

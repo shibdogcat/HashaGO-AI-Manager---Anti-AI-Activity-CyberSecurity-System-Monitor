@@ -25,8 +25,8 @@ namespace HashaGoAiManager
         {
             InternalAi = AiLedState.Idle;
             ExternalAi = AiLedState.Idle;
-            InternalLabel = "AV";
-            ExternalLabel = "AV";
+            InternalLabel = "OFF";
+            ExternalLabel = "OFF";
             TotalLockdownActive = false;
         }
     }
@@ -55,9 +55,9 @@ namespace HashaGoAiManager
 
         public static string LabelFor(AiLedState state)
         {
-            if (state == AiLedState.Blocked) return "BLOCKERAD";
-            if (state == AiLedState.Active) return "AKTIV";
-            return "AV";
+            if (state == AiLedState.Blocked) return "BLOCKED";
+            if (state == AiLedState.Active) return "ACTIVE";
+            return "OFF";
         }
 
         private static string NormalizeName(string name)
@@ -102,7 +102,7 @@ namespace HashaGoAiManager
             if (p.IsAi)
             {
                 string cat = (p.Category ?? "").ToLowerInvariant();
-                if (cat.Contains("lokal") || cat.Contains("local") || cat.Contains("llm") || cat.Contains("runtime") || cat.Contains("modell"))
+                if (cat.Contains("lokal") || cat.Contains("local") || cat.Contains("llm") || cat.Contains("runtime") || cat.Contains("model"))
                     return true;
             }
             return false;
@@ -119,7 +119,7 @@ namespace HashaGoAiManager
             {
                 string cat = (p.Category ?? "").ToLowerInvariant();
                 if (cat.Contains("moln") || cat.Contains("cloud") || cat.Contains("extern") ||
-                    cat.Contains("klient") || cat.Contains("assistent") || cat.Contains("copilot") ||
+                    cat.Contains("klient") || cat.Contains("assistent") || cat.Contains("client") || cat.Contains("assistant") || cat.Contains("copilot") ||
                     cat.Contains("agent") || cat.Contains("ai"))
                     return true;
             }

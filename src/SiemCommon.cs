@@ -49,7 +49,7 @@ namespace HashaGoAiManager
             try
             {
                 if (string.IsNullOrEmpty(path) || !File.Exists(path)) return null;
-                if (new FileInfo(path).Length > 64L * 1024 * 1024) { error = "Filen är för stor: " + path; return null; }
+                if (new FileInfo(path).Length > 64L * 1024 * 1024) { error = "The file is too large: " + path; return null; }
                 return FromJson<T>(File.ReadAllText(path, Encoding.UTF8));
             }
             catch (Exception ex) { error = Path.GetFileName(path) + ": " + ex.Message; return null; }
@@ -100,10 +100,10 @@ namespace HashaGoAiManager
         /// <summary>Översätter nivå 0–15 till svensk allvarlighetsgrad.</summary>
         public static string Severity(int level)
         {
-            if (level >= 12) return "kritisk";
-            if (level >= 10) return "hög";
-            if (level >= 7) return "medel";
-            if (level >= 4) return "låg";
+            if (level >= 12) return "critical";
+            if (level >= 10) return "high";
+            if (level >= 7) return "medium";
+            if (level >= 4) return "low";
             return "info";
         }
 
@@ -139,7 +139,7 @@ namespace HashaGoAiManager
                 case "HKLM": h = RegistryHive.LocalMachine; break;
                 case "HKCU": h = RegistryHive.CurrentUser; break;
                 case "HKU": h = RegistryHive.Users; break;
-                default: throw new ArgumentException("Okänd registerrot: " + hive);
+                default: throw new ArgumentException("Unknown registry root: " + hive);
             }
             using (var b = RegistryKey.OpenBaseKey(h, view)) return b.OpenSubKey(sub, false);
         }

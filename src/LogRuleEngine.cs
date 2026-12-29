@@ -228,21 +228,21 @@ namespace HashaGoAiManager
 
         public bool AddRule(LogRule r)
         {
-            if (r == null || string.IsNullOrWhiteSpace(r.id)) { Errors.Add("Regel saknar id"); return false; }
-            if (r.level < 0 || r.level > 15) { Errors.Add(r.id + ": nivån måste vara 0–15"); return false; }
+            if (r == null || string.IsNullOrWhiteSpace(r.id)) { Errors.Add("Rule has no id"); return false; }
+            if (r.level < 0 || r.level > 15) { Errors.Add(r.id + ": level must be 0–15"); return false; }
             if (r.eventIds == null) r.eventIds = new List<int>();
             if (r.conditions == null) r.conditions = new List<LogCondition>();
             if (r.mitre == null) r.mitre = new List<string>();
             if (r.groups == null) r.groups = new List<string>();
             bool corr = !string.IsNullOrEmpty(r.ifMatchedRule);
-            if (corr && (r.frequency < 2 || r.timeframeSeconds <= 0)) { Errors.Add(r.id + ": korrelation kräver frequency >= 2 och timeframeSeconds > 0"); return false; }
-            if (!corr && (string.IsNullOrEmpty(r.channel) || (r.eventIds.Count == 0 && r.conditions.Count == 0))) { Errors.Add(r.id + ": kanal och minst ett villkor krävs"); return false; }
+            if (corr && (r.frequency < 2 || r.timeframeSeconds <= 0)) { Errors.Add(r.id + ": correlation requires frequency >= 2 and timeframeSeconds > 0"); return false; }
+            if (!corr && (string.IsNullOrEmpty(r.channel) || (r.eventIds.Count == 0 && r.conditions.Count == 0))) { Errors.Add(r.id + ": channel and at least one condition is required"); return false; }
             var compiled = new List<KeyValuePair<LogCondition, Regex>>();
             foreach (var c in r.conditions)
             {
-                if (c == null || string.IsNullOrEmpty(c.pattern)) { Errors.Add(r.id + ": tomt villkor"); return false; }
+                if (c == null || string.IsNullOrEmpty(c.pattern)) { Errors.Add(r.id + ": empty condition"); return false; }
                 try { compiled.Add(new KeyValuePair<LogCondition, Regex>(c, SiemUtil.SafeRegex(c.pattern))); }
-                catch (ArgumentException ex) { Errors.Add(r.id + ": ogiltigt mönster (" + ex.Message + ")"); return false; }
+                catch (ArgumentException ex) { Errors.Add(r.id + ": invalid pattern (" + ex.Message + ")"); return false; }
             }
             lock (_lock)
             {
@@ -298,14 +298,14 @@ namespace HashaGoAiManager
                     if (next > 0 && next != mark) { _marks.Channels[ch] = next; changed = true; }
                     ChannelStatus[ch] = "OK";
                 }
-                catch (UnauthorizedAccessException) { ChannelStatus[ch] = "Kräver administratör"; }
-                catch (Exception ex) { ChannelStatus[ch] = ex.GetType().Name == "EventLogNotFoundException" ? "Finns inte" : "Fel: " + ex.Message; }
+                catch (UnauthorizedAccessException) { ChannelStatus[ch] = "Requires administrator"; }
+                catch (Exception ex) { ChannelStatus[ch] = ex.GetType().Name == "EventLogNotFoundException" ? "Does not exist" : "Error: " + ex.Message; }
             }
-            if (changed) { try { SiemUtil.Save(_bookmarkPath, _marks); } catch (Exception ex) { Errors.Add("Bokmärken: " + ex.Message); } }
+            if (changed) { try { SiemUtil.Save(_bookmarkPath, _marks); } catch (Exception ex) { Errors.Add("Bookmarks: " + ex.Message); } }
             var alerts = Evaluate(all);
             foreach (var a in alerts.Take(100))
                 SiemUtil.Log(_audit, "siem", "RULE_" + a.RuleId, a.SourceIp.Length > 0 ? a.SourceIp : (a.User.Length > 0 ? a.User : a.Channel),
-                    "[Nivå " + a.Level + "] " + a.Description + " | " + a.Details + " [" + string.Join(",", a.Mitre.ToArray()) + "]");
+                    "[Level " + a.Level + "] " + a.Description + " | " + a.Details + " [" + string.Join(",", a.Mitre.ToArray()) + "]");
             return alerts;
         }
 
@@ -412,8 +412,8 @@ namespace HashaGoAiManager
                 if (m.Success) a.FilePath = m.Groups[1].Value.Trim();
             }
             var parts = new List<string>();
-            if (count > 1) parts.Add(count + " träffar");
-            if (a.User.Length > 0) parts.Add("användare=" + a.User);
+            if (count > 1) parts.Add(count + " hits");
+            if (a.User.Length > 0) parts.Add("user=" + a.User);
             if (a.SourceIp.Length > 0) parts.Add("ip=" + a.SourceIp);
             foreach (var f in new[] { "ServiceName", "ImagePath", "TaskName", "Threat Name", "Path", "QueryName", "DestinationHostname", "CommandLine", "ScriptBlockText" })
             {
@@ -460,61 +460,61 @@ namespace HashaGoAiManager
             const string ownFw = @"NetFirewallRule -DisplayName 'HashaGO-AI-Lockdown-";
             var l = new List<LogRule>
             {
-                R("HG-1000", 2, S, "4625", "Misslyckad inloggning", "T1110", "autentisering"),
-                C("HG-1001", 10, "HG-1000", 5, 120, "IpAddress", "Misstänkt lösenordsgissning: 5 misslyckade inloggningar inom 2 minuter", "T1110", "autentisering,brute_force"),
-                C("HG-1002", 12, "HG-1000", 20, 300, "", "Omfattande lösenordsattack: 20 misslyckade inloggningar inom 5 minuter", "T1110.003", "autentisering,brute_force"),
-                R("HG-1003", 8, S, "4740", "Användarkonto utelåst", "T1110", "autentisering"),
-                R("HG-1004", 3, S, "4624", "Inloggning via fjärrskrivbord", "T1021.001", "autentisering,fjärr", "LogonType", "^10$"),
-                R("HG-1010", 12, S, "1102", "Säkerhetsloggen har rensats", "T1685.005", "loggmanipulation"),
-                R("HG-1011", 12, Y, "104", "En händelselogg har rensats", "T1685.005", "loggmanipulation"),
-                R("HG-1012", 6, S, "4719", "Granskningsprincipen har ändrats", "T1685.001", "loggmanipulation", "!SubjectUserName", @"\$$"),
-                R("HG-1020", 8, S, "4720", "Nytt användarkonto skapat", "T1136.001", "konton"),
-                R("HG-1021", 12, S, "4732,4728,4756", "Konto tillagt i administratörsgrupp", "T1098.007", "konton,behörighet", "TargetSid", @"^S-1-5-32-544$|-512$|-519$"),
-                R("HG-1022", 5, S, "4732", "Konto tillagt i lokal grupp", "T1098.007", "konton", "!TargetSid", @"^S-1-5-32-544$"),
-                R("HG-1023", 6, S, "4722", "Användarkonto aktiverat", "T1098", "konton"),
-                R("HG-1030", 5, Y, "7045", "Ny tjänst installerad", "T1543.003", "persistens"),
-                R("HG-1031", 12, Y, "7045", "Ny tjänst startar från misstänkt plats eller via skal", "T1543.003,T1569.002", "persistens", "ImagePath", @"\\(?:Temp|Users\\Public|AppData)\\|(?:powershell|cmd)(?:\.exe)?[""]?\s|%COMSPEC%"),
-                R("HG-1035", 12, Y, "7045", "Tunnelverktyg installerat som tjänst", "T1572,T1090,T1543.003", "persistens,tunnel", "ImagePath", tunBin + "|" + tunCmd),
-                R("HG-1032", 7, S, "4697", "Ny tjänst installerad (säkerhetsloggen)", "T1543.003", "persistens"),
-                R("HG-1033", 5, S, "4698", "Ny schemalagd aktivitet skapad", "T1053.005", "persistens"),
-                R("HG-1034", 10, S, "4698", "Schemalagd aktivitet kör misstänkt kommando", "T1053.005,T1059.001", "persistens", "TaskContent", @"(?:powershell|mshta|wscript|cscript)[^<]*</Command>|-enc\w*\s|\\Users\\Public\\|\\Temp\\"),
+                R("HG-1000", 2, S, "4625", "Failed logon", "T1110", "autentisering"),
+                C("HG-1001", 10, "HG-1000", 5, 120, "IpAddress", "Suspected password guessing: 5 failed logons within 2 minutes", "T1110", "autentisering,brute_force"),
+                C("HG-1002", 12, "HG-1000", 20, 300, "", "Extensive password attack: 20 failed logins within 5 minutes", "T1110.003", "autentisering,brute_force"),
+                R("HG-1003", 8, S, "4740", "User account locked out", "T1110", "autentisering"),
+                R("HG-1004", 3, S, "4624", "Login via remote desktop", "T1021.001", "autentisering,fjärr", "LogonType", "^10$"),
+                R("HG-1010", 12, S, "1102", "The security log has been cleared", "T1685.005", "loggmanipulation"),
+                R("HG-1011", 12, Y, "104", "An event log has been cleared", "T1685.005", "loggmanipulation"),
+                R("HG-1012", 6, S, "4719", "The audit policy was changed", "T1685.001", "loggmanipulation", "!SubjectUserName", @"\$$"),
+                R("HG-1020", 8, S, "4720", "New user account created", "T1136.001", "konton"),
+                R("HG-1021", 12, S, "4732,4728,4756", "Account added to admin group", "T1098.007", "konton,behörighet", "TargetSid", @"^S-1-5-32-544$|-512$|-519$"),
+                R("HG-1022", 5, S, "4732", "Account added in local group", "T1098.007", "konton", "!TargetSid", @"^S-1-5-32-544$"),
+                R("HG-1023", 6, S, "4722", "User account activated", "T1098", "konton"),
+                R("HG-1030", 5, Y, "7045", "New service installed", "T1543.003", "persistens"),
+                R("HG-1031", 12, Y, "7045", "New service starts from suspicious location or via shell", "T1543.003,T1569.002", "persistens", "ImagePath", @"\\(?:Temp|Users\\Public|AppData)\\|(?:powershell|cmd)(?:\.exe)?[""]?\s|%COMSPEC%"),
+                R("HG-1035", 12, Y, "7045", "Tunnel tool installed as a service", "T1572,T1090,T1543.003", "persistens,tunnel", "ImagePath", tunBin + "|" + tunCmd),
+                R("HG-1032", 7, S, "4697", "New service installed (security log)", "T1543.003", "persistens"),
+                R("HG-1033", 5, S, "4698", "New scheduled task created", "T1053.005", "persistens"),
+                R("HG-1034", 10, S, "4698", "Scheduled task runs a suspicious command", "T1053.005,T1059.001", "persistens", "TaskContent", @"(?:powershell|mshta|wscript|cscript)[^<]*</Command>|-enc\w*\s|\\Users\\Public\\|\\Temp\\"),
 
-                R("HG-2000", 12, D, "1006,1116", "Defender har upptäckt skadlig kod", "T1204.002", "skadlig_kod"),
-                R("HG-2001", 10, D, "1007,1117", "Defender har åtgärdat skadlig kod", "T1204.002", "skadlig_kod"),
-                R("HG-2002", 14, D, "1008,1118,1119", "Defender kunde inte åtgärda skadlig kod", "T1204.002", "skadlig_kod"),
-                R("HG-2003", 12, D, "5001", "Defenders realtidsskydd har stängts av", "T1685", "skydd_avstängt"),
-                R("HG-2004", 12, D, "5010,5012", "Defenders genomsökning har stängts av", "T1685", "skydd_avstängt"),
-                R("HG-2005", 10, D, "5007", "Undantag tillagt i Defender", "T1685", "skydd_avstängt", "New Value", @"\\Exclusions\\"),
-                R("HG-2006", 10, D, "5013", "Manipulationsskyddet blockerade en ändring i Defender", "T1685", "skydd_avstängt"),
+                R("HG-2000", 12, D, "1006,1116", "Defender has detected malware", "T1204.002", "skadlig_kod"),
+                R("HG-2001", 10, D, "1007,1117", "Defender remediated malware", "T1204.002", "skadlig_kod"),
+                R("HG-2002", 14, D, "1008,1118,1119", "Defender could not remediate malware", "T1204.002", "skadlig_kod"),
+                R("HG-2003", 12, D, "5001", "Defender's real-time protection has been turned off", "T1685", "skydd_avstängt"),
+                R("HG-2004", 12, D, "5010,5012", "Defender scanning has been turned off", "T1685", "skydd_avstängt"),
+                R("HG-2005", 10, D, "5007", "Exclusion added in Defender", "T1685", "skydd_avstängt", "New Value", @"\\Exclusions\\"),
+                R("HG-2006", 10, D, "5013", "Tamper protection blocked a change in Defender", "T1685", "skydd_avstängt"),
 
-                R("HG-3000", 8, P, "4104", "PowerShell hämtar och kör kod från nätet", "T1059.001,T1105", "powershell", "ScriptBlockText", @"DownloadString|DownloadFile|DownloadData|Net\.WebClient|Start-BitsTransfer", "ScriptBlockText", @"\bIEX\b|Invoke-Expression|Invoke-Item|Start-Process|\.Invoke\("),
-                R("HG-3001", 8, P, "4104", "PowerShell avkodar och kör dold kod", "T1059.001,T1027.010", "powershell", "ScriptBlockText", @"FromBase64String", "ScriptBlockText", @"\bIEX\b|Invoke-Expression|\[Reflection\.Assembly\]::Load"),
-                R("HG-3002", 8, P, "4104", "PowerShell startar ett kodat kommando", "T1059.001,T1027.010", "powershell", "ScriptBlockText", @"(?:powershell|pwsh)[^\r\n]{0,80}\s-e(?:c|nc\w*)\s+[A-Za-z0-9+/=]{20,}"),
-                R("HG-3003", 13, P, "4104", "Kända angreppsverktyg i PowerShell-skript", "T1059.001,T1003.001", "powershell", "ScriptBlockText", @"Invoke-Mimikatz|Invoke-Shellcode|Invoke-ReflectivePEInjection|sekurlsa::|Invoke-Kerberoast|AmsiUtils"),
-                R("HG-3004", 12, P, "4104", "PowerShell försöker stänga av eller kringgå Defender", "T1685", "powershell,skydd_avstängt", "ScriptBlockText", @"(?:Set|Add)-MpPreference[^\r\n]*(?:-Disable\w+\s+\$?(?:true|1)|-Exclusion(?:Path|Process|Extension))"),
-                R("HG-3005", 7, P, "4104", "PowerShell hämtar innehåll från nätet", "T1105", "powershell", "ScriptBlockText", @"\.DownloadString\(", "!ScriptBlockText", ownFw),
+                R("HG-3000", 8, P, "4104", "PowerShell downloads and runs code from the web", "T1059.001,T1105", "powershell", "ScriptBlockText", @"DownloadString|DownloadFile|DownloadData|Net\.WebClient|Start-BitsTransfer", "ScriptBlockText", @"\bIEX\b|Invoke-Expression|Invoke-Item|Start-Process|\.Invoke\("),
+                R("HG-3001", 8, P, "4104", "PowerShell decodes and executes hidden code", "T1059.001,T1027.010", "powershell", "ScriptBlockText", @"FromBase64String", "ScriptBlockText", @"\bIEX\b|Invoke-Expression|\[Reflection\.Assembly\]::Load"),
+                R("HG-3002", 8, P, "4104", "PowerShell launches an encoded command", "T1059.001,T1027.010", "powershell", "ScriptBlockText", @"(?:powershell|pwsh)[^\r\n]{0,80}\s-e(?:c|nc\w*)\s+[A-Za-z0-9+/=]{20,}"),
+                R("HG-3003", 13, P, "4104", "Known attack tools in PowerShell scripts", "T1059.001,T1003.001", "powershell", "ScriptBlockText", @"Invoke-Mimikatz|Invoke-Shellcode|Invoke-ReflectivePEInjection|sekurlsa::|Invoke-Kerberoast|AmsiUtils"),
+                R("HG-3004", 12, P, "4104", "PowerShell tries to turn off or bypass Defender", "T1685", "powershell,skydd_avstängt", "ScriptBlockText", @"(?:Set|Add)-MpPreference[^\r\n]*(?:-Disable\w+\s+\$?(?:true|1)|-Exclusion(?:Path|Process|Extension))"),
+                R("HG-3005", 7, P, "4104", "PowerShell retrieves content from the web", "T1105", "powershell", "ScriptBlockText", @"\.DownloadString\(", "!ScriptBlockText", ownFw),
 
-                R("HG-3006", 10, P, "4104", "PowerShell startar ett tunnelverktyg", "T1572,T1090", "powershell,tunnel", "ScriptBlockText", tunCmd),
-                R("HG-4000", 8, M, "1", "Kodat PowerShell-kommando startat", "T1059.001,T1027.010", "process", "Image", @"(?:powershell|pwsh)\.exe$", "CommandLine", enc),
-                R("HG-4001", 8, S, "4688", "Kodat PowerShell-kommando startat", "T1059.001,T1027.010", "process", "NewProcessName", @"(?:powershell|pwsh)\.exe$", "CommandLine", enc),
-                R("HG-4002", 14, M, "1", "Försök att radera skuggkopior eller säkerhetskopior", "T1490", "process,utpressning", "CommandLine", @"vssadmin(?:\.exe)?[""]?\s+delete\s+shadows|wmic(?:\.exe)?[""]?\s+shadowcopy\s+delete|wbadmin(?:\.exe)?[""]?\s+delete\s+(?:catalog|systemstatebackup)"),
-                R("HG-4003", 14, S, "4688", "Försök att radera skuggkopior eller säkerhetskopior", "T1490", "process,utpressning", "CommandLine", @"vssadmin(?:\.exe)?[""]?\s+delete\s+shadows|wmic(?:\.exe)?[""]?\s+shadowcopy\s+delete|wbadmin(?:\.exe)?[""]?\s+delete\s+(?:catalog|systemstatebackup)"),
-                R("HG-4004", 10, M, "1", "Office-program startade ett kommandoskal", "T1204.002,T1059", "process", "ParentImage", @"(?:winword|excel|powerpnt|outlook)\.exe$", "Image", shell),
-                R("HG-4005", 10, M, "1", "AI-motor startade ett kommandoskal", "T1059,AML.T0050", "process,ai", "ParentImage", @"(?:ollama|llama-server|koboldcpp|llamafile)[^\\]*\.exe$", "Image", @"(?:powershell|pwsh|wscript|cscript|mshta)\.exe$"),
-                R("HG-4006", 10, M, "1", "Tunnelverktyg startat", "T1572,T1090", "process,tunnel", "CommandLine", tunCmd + "|" + tunBin),
-                R("HG-4008", 10, S, "4688", "Tunnelverktyg startat", "T1572,T1090", "process,tunnel", "CommandLine", tunCmd + "|" + tunBin),
-                R("HG-4009", 10, M, "1", "Omvänd SSH-tunnel eller portvidarebefordran", "T1090,T1572", "process,tunnel", "CommandLine", revCmd),
-                R("HG-4013", 10, S, "4688", "Omvänd SSH-tunnel eller portvidarebefordran", "T1090,T1572", "process,tunnel", "CommandLine", revCmd),
-                R("HG-4014", 10, M, "1", "Omdöpt tunnelverktyg startat", "T1572,T1090,T1036", "process,tunnel", "OriginalFileName", @"^(?:ngrok|cloudflared|frpc|frps|chisel|rathole)(?:\.exe)?$", "!Image", tunBin + "$"),
-                R("HG-4007", 12, M, "1", "Händelselogg rensas från kommandoraden", "T1685.005", "process,loggmanipulation", "CommandLine", @"wevtutil(?:\.exe)?[""]?\s+(?:cl|clear-log)\s"),
-                R("HG-4010", 3, M, "3", "Anslutning till AI-tjänst", "T1102", "nätverk,ai", "DestinationHostname", ai),
-                R("HG-4011", 10, M, "3", "Skriptvärd eller systemverktyg ansluter till AI-tjänst", "T1102,T1567,AML.T0096", "nätverk,ai", "DestinationHostname", ai, "Image", shell),
-                R("HG-4012", 8, M, "3", "Inkommande anslutning till lokal AI-server från annan dator", "AML.T0040", "nätverk,ai", "Initiated", "^false$", "DestinationPort", "^(?:11434|8188|7860|4891)$", "!SourceIp", @"^(?:127\.|::1$|0:0:0:0:0:0:0:1$)"),
-                R("HG-4020", 3, M, "22", "DNS-uppslag mot AI-tjänst", "T1102", "dns,ai", "QueryName", ai),
-                R("HG-4021", 9, M, "22", "Skriptvärd eller systemverktyg slår upp AI-tjänst", "T1102,AML.T0096", "dns,ai", "QueryName", ai, "Image", shell),
-                R("HG-4022", 10, M, "22", "DNS-uppslag mot tunneltjänst", "T1572,T1090", "dns,tunnel", "QueryName", @"(?:^|\.)(?:trycloudflare\.com|ngrok(?:-free)?\.(?:app|io|dev)|serveo\.net|localhost\.run|pinggy\.(?:io|link)|loca\.lt|pagekite\.me|zrok\.io)\.?$"),
-                R("HG-4030", 12, M, "10", "Misstänkt åtkomst till LSASS-minnet", "T1003.001", "inloggningsuppgifter", "TargetImage", @"\\lsass\.exe$", "GrantedAccess", "^0x(?:1010|1410|1438|143a|1fffff)$", "!SourceImage", @"\\(?:MsMpEng|svchost|csrss|wininit|wmiprvse|lsm|services)\.exe$"),
-                R("HG-4040", 8, M, "11", "Körbar fil skapad i autostartmappen", "T1547.001", "persistens,fil", "TargetFilename", @"\\Start Menu\\Programs\\Startup\\.+\.(?:exe|bat|cmd|ps1|vbs|js|lnk|hta|scr)$")
+                R("HG-3006", 10, P, "4104", "PowerShell starts a tunnel tool", "T1572,T1090", "powershell,tunnel", "ScriptBlockText", tunCmd),
+                R("HG-4000", 8, M, "1", "Encoded PowerShell command started", "T1059.001,T1027.010", "process", "Image", @"(?:powershell|pwsh)\.exe$", "CommandLine", enc),
+                R("HG-4001", 8, S, "4688", "Encoded PowerShell command started", "T1059.001,T1027.010", "process", "NewProcessName", @"(?:powershell|pwsh)\.exe$", "CommandLine", enc),
+                R("HG-4002", 14, M, "1", "Attempt to delete shadow copies or backups", "T1490", "process,utpressning", "CommandLine", @"vssadmin(?:\.exe)?[""]?\s+delete\s+shadows|wmic(?:\.exe)?[""]?\s+shadowcopy\s+delete|wbadmin(?:\.exe)?[""]?\s+delete\s+(?:catalog|systemstatebackup)"),
+                R("HG-4003", 14, S, "4688", "Attempt to delete shadow copies or backups", "T1490", "process,utpressning", "CommandLine", @"vssadmin(?:\.exe)?[""]?\s+delete\s+shadows|wmic(?:\.exe)?[""]?\s+shadowcopy\s+delete|wbadmin(?:\.exe)?[""]?\s+delete\s+(?:catalog|systemstatebackup)"),
+                R("HG-4004", 10, M, "1", "Office programs launched a command shell", "T1204.002,T1059", "process", "ParentImage", @"(?:winword|excel|powerpnt|outlook)\.exe$", "Image", shell),
+                R("HG-4005", 10, M, "1", "AI engine started a command shell", "T1059,AML.T0050", "process,ai", "ParentImage", @"(?:ollama|llama-server|koboldcpp|llamafile)[^\\]*\.exe$", "Image", @"(?:powershell|pwsh|wscript|cscript|mshta)\.exe$"),
+                R("HG-4006", 10, M, "1", "Tunnel tool started", "T1572,T1090", "process,tunnel", "CommandLine", tunCmd + "|" + tunBin),
+                R("HG-4008", 10, S, "4688", "Tunnel tool started", "T1572,T1090", "process,tunnel", "CommandLine", tunCmd + "|" + tunBin),
+                R("HG-4009", 10, M, "1", "Reverse SSH tunneling or port forwarding", "T1090,T1572", "process,tunnel", "CommandLine", revCmd),
+                R("HG-4013", 10, S, "4688", "Reverse SSH tunneling or port forwarding", "T1090,T1572", "process,tunnel", "CommandLine", revCmd),
+                R("HG-4014", 10, M, "1", "Renamed tunnel tool started", "T1572,T1090,T1036", "process,tunnel", "OriginalFileName", @"^(?:ngrok|cloudflared|frpc|frps|chisel|rathole)(?:\.exe)?$", "!Image", tunBin + "$"),
+                R("HG-4007", 12, M, "1", "Event log is cleared from the command line", "T1685.005", "process,loggmanipulation", "CommandLine", @"wevtutil(?:\.exe)?[""]?\s+(?:cl|clear-log)\s"),
+                R("HG-4010", 3, M, "3", "Connection to AI service", "T1102", "nätverk,ai", "DestinationHostname", ai),
+                R("HG-4011", 10, M, "3", "Script host or system tool connects to AI service", "T1102,T1567,AML.T0096", "nätverk,ai", "DestinationHostname", ai, "Image", shell),
+                R("HG-4012", 8, M, "3", "Incoming connection to local AI server from other computer", "AML.T0040", "nätverk,ai", "Initiated", "^false$", "DestinationPort", "^(?:11434|8188|7860|4891)$", "!SourceIp", @"^(?:127\.|::1$|0:0:0:0:0:0:0:1$)"),
+                R("HG-4020", 3, M, "22", "DNS lookup against AI service", "T1102", "dns,ai", "QueryName", ai),
+                R("HG-4021", 9, M, "22", "Script host or system tool looks up AI service", "T1102,AML.T0096", "dns,ai", "QueryName", ai, "Image", shell),
+                R("HG-4022", 10, M, "22", "DNS lookup against tunnel service", "T1572,T1090", "dns,tunnel", "QueryName", @"(?:^|\.)(?:trycloudflare\.com|ngrok(?:-free)?\.(?:app|io|dev)|serveo\.net|localhost\.run|pinggy\.(?:io|link)|loca\.lt|pagekite\.me|zrok\.io)\.?$"),
+                R("HG-4030", 12, M, "10", "Suspicious access to LSASS memory", "T1003.001", "inloggningsuppgifter", "TargetImage", @"\\lsass\.exe$", "GrantedAccess", "^0x(?:1010|1410|1438|143a|1fffff)$", "!SourceImage", @"\\(?:MsMpEng|svchost|csrss|wininit|wmiprvse|lsm|services)\.exe$"),
+                R("HG-4040", 8, M, "11", "Executable file created in autostart folder", "T1547.001", "persistens,fil", "TargetFilename", @"\\Start Menu\\Programs\\Startup\\.+\.(?:exe|bat|cmd|ps1|vbs|js|lnk|hta|scr)$")
             };
             foreach (var r in l)
             {

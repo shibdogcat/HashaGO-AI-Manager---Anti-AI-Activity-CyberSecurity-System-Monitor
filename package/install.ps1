@@ -8,24 +8,24 @@ $ProgressPreference = "SilentlyContinue"
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "  HashaGO-AI Manager v3.1.1 - Installation / Uppgradering" -ForegroundColor Cyan
+Write-Host "  HashaGO AI-Manager v3.2.0 - Installation / Upgrade" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 # 1. Stop running instances cleanly (including legacy standalone hashagosysmon)
 $legacySysmon = Get-Process -Name "hashagosysmon" -ErrorAction SilentlyContinue
 if ($legacySysmon) {
-    Write-Host "[1/5] Avslutar äldre fristående hashagosysmon (nu inbyggd i v3.1.1)..." -ForegroundColor Yellow
+    Write-Host "[1/5] Stopping the legacy standalone hashagosysmon (now built into v3.2.0)..." -ForegroundColor Yellow
     $legacySysmon | Stop-Process -Force -ErrorAction SilentlyContinue
     Start-Sleep -Milliseconds 400
 }
 $legacyLnk = Join-Path ([Environment]::GetFolderPath("Startup")) "hashagosysmon.lnk"
 if (Test-Path $legacyLnk) {
     Remove-Item -Path $legacyLnk -Force -ErrorAction SilentlyContinue
-    Write-Host "  (Tog bort gammal Autostart-genväg: hashagosysmon.lnk)" -ForegroundColor Gray
+    Write-Host "  (Removed old Startup shortcut: hashagosysmon.lnk)" -ForegroundColor Gray
 }
 $running = Get-Process -Name "hashago-ai-manager" -ErrorAction SilentlyContinue
 if ($running) {
-    Write-Host "[1/5] Avslutar pågående HashaGO-AI Manager..." -ForegroundColor Yellow
+    Write-Host "[1/5] Stopping running HashaGO AI-Manager..." -ForegroundColor Yellow
     foreach ($p in $running) {
         try { $p.CloseMainWindow() | Out-Null } catch {}
     }
@@ -35,14 +35,14 @@ if ($running) {
 }
 
 # 2. Ensure target directory & preserve user config/rules/logs/pins/quarantine
-Write-Host "[2/5] Förbereder installationsmapp: $InstallDir" -ForegroundColor Gray
+Write-Host "[2/5] Preparing installation folder: $InstallDir" -ForegroundColor Gray
 New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $InstallDir "logs") -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $InstallDir "quarantine") -Force | Out-Null
 
-# 3. Copy v3.1.1 application files (with safe rename fallback if an elevated older exe holds a file lock)
-Write-Host "[3/5] Kopierar HashaGO-AI Manager v3.1.1-filer..." -ForegroundColor Gray
-# Spara den gamla programfilens hash för uppgraderingsmarkören
+# 3. Copy v3.2.0 application files (with safe rename fallback if an elevated older exe holds a file lock)
+Write-Host "[3/5] Copying HashaGO AI-Manager v3.2.0 files..." -ForegroundColor Gray
+# Save the hash of the old program file for the upgrade marker
 $oldExeSha = ""
 $prevExe = Join-Path $InstallDir "hashago-ai-manager.exe"
 if (Test-Path $prevExe) {
@@ -53,6 +53,7 @@ $filesToCopy = @(
     "hashago-ai-manager.ico",
     "hashago-ai-manager-logo.jpg",
     "CHANGELOG.md",
+    "README.txt",
     "LASAMIG.txt",
     "uninstall.ps1"
 )
@@ -67,7 +68,7 @@ foreach ($f in $filesToCopy) {
                 $bak = $dst + ".old-" + (Get-Date -Format "yyyyMMdd-HHmmss")
                 Rename-Item -Path $dst -NewName (Split-Path -Leaf $bak) -Force
                 Copy-Item -Path $src -Destination $dst -Force
-                Write-Host "  (Tidigare låst fil flyttades åt sidan till $(Split-Path -Leaf $bak))" -ForegroundColor Yellow
+                Write-Host "  (A previously locked file was moved aside to $(Split-Path -Leaf $bak))" -ForegroundColor Yellow
             } else {
                 throw
             }
@@ -83,7 +84,7 @@ if (Test-Path $exePath) {
 }
 
 # 4. Create / update Desktop and Start Menu shortcuts with crisp Shiba icon
-Write-Host "[4/5] Uppdaterar genvägar på Skrivbordet och i Start-menyn..." -ForegroundColor Gray
+Write-Host "[4/5] Updating shortcuts on the Desktop and in the Start menu..." -ForegroundColor Gray
 $icoPath = Join-Path $InstallDir "hashago-ai-manager.ico"
 $wsh = New-Object -ComObject WScript.Shell
 
@@ -96,12 +97,12 @@ foreach ($lnk in $shortcutPaths) {
     $sc = $wsh.CreateShortcut($lnk)
     $sc.TargetPath = $exePath
     $sc.WorkingDirectory = $InstallDir
-    $sc.Description = "HashaGO-AI Manager v3.1.1 - Anti-Skadlig-AI-Skydd"
+    $sc.Description = "HashaGO AI-Manager v3.2.0 - Free Anti-AI CyberSecurity System Monitor"
     if (Test-Path $icoPath) { $sc.IconLocation = "$icoPath,0" }
     $sc.Save()
 }
 
-# Uppgraderingsmarkör så att filintegriteten kan godta just den här uppgraderingen
+# Upgrade marker so that file integrity monitoring can accept this specific upgrade
 $siemDir = Join-Path $InstallDir "siem"
 if ($oldExeSha -and $sha -and ($oldExeSha -ne $sha) -and (Test-Path $siemDir)) {
     try {
@@ -111,7 +112,7 @@ if ($oldExeSha -and $sha -and ($oldExeSha -ne $sha) -and (Test-Path $siemDir)) {
             if (Test-Path $wf) { $written[[IO.Path]::GetFullPath($wf)] = (Get-FileHash -Path $wf -Algorithm SHA256).Hash.ToLowerInvariant() }
         }
         $marker = [ordered]@{
-            Version      = "3.1.1"
+            Version      = "3.2.0"
             CreatedUtc   = [DateTime]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", [Globalization.CultureInfo]::InvariantCulture)
             OldExeSha256 = $oldExeSha
             NewExeSha256 = $sha
@@ -119,15 +120,15 @@ if ($oldExeSha -and $sha -and ($oldExeSha -ne $sha) -and (Test-Path $siemDir)) {
         }
         [IO.File]::WriteAllText((Join-Path $siemDir "upgrade-marker.json"), ($marker | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding($false)))
     } catch {
-        Write-Host "  (Kunde inte skriva uppgraderingsmarkören: $($_.Exception.Message))" -ForegroundColor Yellow
+        Write-Host "  (Could not write the upgrade marker: $($_.Exception.Message))" -ForegroundColor Yellow
     }
 }
 
-# 5. Launch v3.1.1
+# 5. Launch v3.2.0
 if (-not $NoLaunch) {
-    Write-Host "[5/5] Startar HashaGO-AI Manager v3.1.1..." -ForegroundColor Green
+    Write-Host "[5/5] Starting HashaGO AI-Manager v3.2.0..." -ForegroundColor Green
     Start-Process -FilePath $exePath -WorkingDirectory $InstallDir
 } else {
-    Write-Host "[5/5] Installation klar (autostart avstängd med -NoLaunch)." -ForegroundColor Green
+    Write-Host "[5/5] Installation complete (launch skipped with -NoLaunch)." -ForegroundColor Green
 }
-Write-Host "Klart! HashaGO-AI Manager v3.1.1 är installerat i: $InstallDir" -ForegroundColor Green
+Write-Host "Done! HashaGO AI-Manager v3.2.0 is installed in: $InstallDir" -ForegroundColor Green

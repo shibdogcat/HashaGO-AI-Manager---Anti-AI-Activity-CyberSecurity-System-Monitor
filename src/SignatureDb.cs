@@ -111,32 +111,32 @@ namespace HashaGoAiManager
                 "Moonshot", "xAI", "GitHub", "Mozilla Corporation"
             });
 
-            AddProc("ollama", "Ollama lokal LLM-motor", "local_llm", true, false, "medel",
+            AddProc("ollama", "Ollama local LLM engine", "local_llm", true, false, "medium",
                 new[] { "ollama.exe", "ollama_llama_server.exe", "ollama" }, new[] { "ollama serve", "ollama run" });
-            AddProc("lm-studio", "LM Studio", "local_llm", true, false, "medel",
+            AddProc("lm-studio", "LM Studio", "local_llm", true, false, "medium",
                 new[] { "lm studio.exe", "lms.exe", "lmstudio.exe" }, new[] { "lm-studio" });
-            AddProc("llama-cpp", "llama.cpp / lokal inferensserver", "local_llm", true, false, "medel",
+            AddProc("llama-cpp", "llama.cpp / local inference server", "local_llm", true, false, "medium",
                 new[] { "llama-server.exe", "lu-llama-server.exe", "llama-cli.exe", "llama-run.exe", "koboldcpp.exe", "koboldcpp_nocuda.exe" },
                 new[] { ".gguf", "llama_cpp", "llama-cpp", "llama-server", "koboldcpp" });
-            AddProc("vllm-comfy", "Python AI / ComfyUI / WebUI / Agent", "ai_runtime", true, false, "hög",
+            AddProc("vllm-comfy", "Python AI / ComfyUI / WebUI / Agent", "ai_runtime", true, false, "high",
                 new[] { "comfyui.exe", "vllm.exe" },
                 new[] { "vllm", "comfyui", "oobabooga", "text-generation-webui", "stable-diffusion", "fooocus", "langchain", "autogen", "crewai", "mcp-server", "modelcontextprotocol", "transformers", "torch", "pytorch", "litellm", "aider", "open-webui", "mcp_server", "mcp server" });
-            AddProc("claude-code", "Claude / Anthropic AI-agent", "ai_agent", true, false, "medel",
+            AddProc("claude-code", "Claude / Anthropic AI agent", "ai_agent", true, false, "medium",
                 new[] { "claude.exe", "claude-desktop.exe" }, new[] { "@anthropic-ai", "claude-code", "anthropic" });
-            AddProc("kimi", "Kimi / Moonshot AI-klient", "ai_client", true, false, "medel",
+            AddProc("kimi", "Kimi / Moonshot AI client", "ai_client", true, false, "medium",
                 new[] { "kimi.exe" }, new[] { "moonshot", "kimi-cli", "api.kimi" });
-            AddProc("chatgpt-desktop", "ChatGPT / OpenAI-klient", "ai_client", true, false, "medel",
+            AddProc("chatgpt-desktop", "ChatGPT / OpenAI client", "ai_client", true, false, "medium",
                 new[] { "chatgpt.exe", "codex.exe" }, new[] { "openai" });
-            AddProc("cursor-ide", "Cursor / Windsurf AI-IDE", "ai_ide", true, false, "medel",
+            AddProc("cursor-ide", "Cursor / Windsurf AI-IDE", "ai_ide", true, false, "medium",
                 new[] { "cursor.exe", "windsurf.exe" }, new[] { "cursor-agent", "windsurf" });
-            AddProc("copilot", "Microsoft Copilot / Windows AI", "windows_ai", true, false, "medel",
+            AddProc("copilot", "Microsoft Copilot / Windows AI", "windows_ai", true, false, "medium",
                 new[] { "copilot.exe", "aixhost.exe", "workloadsessionshost.exe", "defenderaiplatformhost.exe" }, new[] { "copilot" });
-            AddProc("jan-gpt4all", "Jan / GPT4All / AnythingLLM", "local_llm", true, false, "medel",
+            AddProc("jan-gpt4all", "Jan / GPT4All / AnythingLLM", "local_llm", true, false, "medium",
                 new[] { "jan.exe", "gpt4all.exe", "anythingllm.exe", "msty.exe", "cherry studio.exe" }, new[] { "gpt4all", "anythingllm" });
             // v3.0.1: Grok Bot (xAI desktop assistant) is an external AI client — detected, never self-protected.
-            AddProc("grok-bot", "Grok Bot (xAI-assistent)", "ai_client", true, false, "medel",
+            AddProc("grok-bot", "Grok Bot (xAI assistant)", "ai_client", true, false, "medium",
                 new[] { "grok bot.exe", "grokbot.exe", "grok.exe" }, new[] { "grok-bot", "api.x.ai" });
-            AddProc("remote-access", "Fjärråtkomst / Tunnel / Fjärrskal", "remote_access", false, true, "hög",
+            AddProc("remote-access", "Remote Access / Tunnel / Remote Shell", "remote_access", false, true, "high",
                 new[] { "anydesk.exe", "teamviewer.exe", "teamviewer_service.exe", "rustdesk.exe", "sshd.exe", "mstsc.exe", "ngrok.exe", "cloudflared.exe", "tailscaled.exe", "frpc.exe", "bore.exe", "vncserver.exe", "tvnserver.exe" },
                 new[] { "enter-pssession", "new-pssession", "invoke-command -computername" });
         }
@@ -176,7 +176,7 @@ namespace HashaGoAiManager
                     CommitPort(portVal, portConf);
                     cur = null; portVal = null; portConf = null;
                     section = line.Trim('[', ']').Trim().ToLowerInvariant();
-                    if (section == "process") cur = new ProcessSignature { Category = "custom", Risk = "medel", IsExternal = true };
+                    if (section == "process") cur = new ProcessSignature { Category = "custom", Risk = "medium", IsExternal = true };
                     continue;
                 }
                 int eq = line.IndexOf('=');
@@ -259,10 +259,10 @@ namespace HashaGoAiManager
         {
             switch ((r ?? "").Trim().ToLowerInvariant())
             {
-                case "hog": case "hög": case "high": return "hög";
-                case "lag": case "låg": case "low": return "låg";
-                case "kritisk": case "critical": return "kritisk";
-                default: return "medel";
+                case "hog": case "h\u00f6g": case "high": return "high";
+                case "lag": case "l\u00e5g": case "low": return "low";
+                case "kritisk": case "critical": return "critical";
+                default: return "medium";
             }
         }
 

@@ -28,7 +28,7 @@ namespace HashaGoAiManager
     public class ComplianceReport
     {
         public string TimeUtc = "", HostName = "";
-        public string Disclaimer = "Kopplingarna till regelverk är vägledande och utgör inget intyg om efterlevnad eller certifiering.";
+        public string Disclaimer = "The framework mappings are indicative and do not constitute proof of compliance or certification.";
         public int TotalFindings, HighFindings, ScaScorePercent;
         public List<ComplianceFinding> Findings = new List<ComplianceFinding>();
         public List<SourceRow> Sources = new List<SourceRow>();
@@ -60,13 +60,13 @@ namespace HashaGoAiManager
 
         private static readonly Dictionary<string, string> ControlTitles = new Dictionary<string, string>
         {
-            {"Art. 21.2 a","Riskanalys och säkerhetspolicy"},{"Art. 21.2 b","Incidenthantering"},{"Art. 21.2 c","Driftskontinuitet"},{"Art. 21.2 d","Säkerhet i leveranskedjan"},
-            {"Art. 21.2 e","Säkerhet vid förvärv, utveckling och underhåll"},{"Art. 21.2 f","Utvärdering av åtgärdernas effektivitet"},{"Art. 21.2 g","Grundläggande cyberhygien"},
-            {"Art. 21.2 h","Kryptografi och kryptering"},{"Art. 21.2 i","Personalsäkerhet, åtkomstkontroll och tillgångshantering"},{"Art. 21.2 j","Flerfaktorsautentisering"},
-            {"Art. 32.1 a","Pseudonymisering och kryptering"},{"Art. 32.1 b","Konfidentialitet, integritet, tillgänglighet och motståndskraft"},{"Art. 32.1 c","Återställning"},{"Art. 32.1 d","Regelbunden testning och utvärdering"},
-            {"A.5.17","Autentiseringsinformation"},{"A.5.18","Åtkomsträttigheter"},{"A.5.21","Säkerhet i IKT-leveranskedjan"},{"A.8.1","Användarnas klientutrustning"},{"A.8.2","Privilegierade åtkomsträttigheter"},
-            {"A.8.5","Säker autentisering"},{"A.8.7","Skydd mot skadlig kod"},{"A.8.8","Hantering av tekniska sårbarheter"},{"A.8.9","Konfigurationshantering"},{"A.8.12","Förebyggande av dataläckage"},
-            {"A.8.15","Loggning"},{"A.8.16","Övervakningsaktiviteter"},{"A.8.19","Installation av programvara"},{"A.8.20","Nätverkssäkerhet"},{"A.8.24","Användning av kryptografi"}
+            {"Art. 21.2 a","Risk analysis and security policy"},{"Art. 21.2 b","Incident management"},{"Art. 21.2 c","Business Continuity"},{"Art. 21.2 d","Security in the supply chain"},
+            {"Art. 21.2 e","Security during acquisition, development and maintenance"},{"Art. 21.2 f","Assessing the effectiveness of measures"},{"Art. 21.2 g","Basic cyber hygiene"},
+            {"Art. 21.2 h","Cryptography and encryption"},{"Art. 21.2 i","Personnel security, access control and asset management"},{"Art. 21.2 j","Multi-factor authentication"},
+            {"Art. 32.1 a","Pseudonymization and encryption"},{"Art. 32.1 b","Confidentiality, integrity, availability and resilience"},{"Art. 32.1 c","Recovery"},{"Art. 32.1 d","Regular testing and evaluation"},
+            {"A.5.17","Authentication information"},{"A.5.18","Access rights"},{"A.5.21","Security in the ICT supply chain"},{"A.8.1","User endpoint devices"},{"A.8.2","Privileged access rights"},
+            {"A.8.5","Secure authentication"},{"A.8.7","Protection against malware"},{"A.8.8","Management of technical vulnerabilities"},{"A.8.9","Configuration management"},{"A.8.12","Data leakage prevention"},
+            {"A.8.15","Logging"},{"A.8.16","Monitoring activities"},{"A.8.19","Installation of software"},{"A.8.20","Network security"},{"A.8.24","Use of cryptography"}
         };
 
         static ComplianceDashboard()
@@ -96,7 +96,7 @@ namespace HashaGoAiManager
             return null;
         }
 
-        public static string TechniqueName(string id) { var t = Lookup(id); return t == null ? "Okänd teknik" : t[0]; }
+        public static string TechniqueName(string id) { var t = Lookup(id); return t == null ? "Unknown technique" : t[0]; }
         public static List<string> TacticsOf(string id) { var t = Lookup(id); return t == null ? new List<string>() : SiemUtil.Split(t[1]); }
         public static string TacticName(string id) { string n; return TacticNames.TryGetValue(id, out n) ? n : id; }
         private static string Fw(string id) { return id.StartsWith("AML.") ? "MITRE ATLAS" : "MITRE ATT&CK"; }
@@ -106,14 +106,14 @@ namespace HashaGoAiManager
         {
             switch (src)
             {
-                case "Process": case "Beteende": return ComplianceMapping.Of("10.1,13.2", "SI-3,SI-4", "A.8.7,A.8.16", "Art. 21.2 b", "Art. 32.1 b");
-                case "Nätverk": return ComplianceMapping.Of("13.3,13.6", "SC-7,SI-4", "A.8.20,A.8.16", "Art. 21.2 b", "Art. 32.1 b");
-                case "Modell": return ComplianceMapping.Of("2.3,16.4", "SR-3,SI-3", "A.5.21,A.8.7", "Art. 21.2 d", "Art. 32.1 b");
-                case "MCP": case "Tillägg": case "Skugg-AI": return ComplianceMapping.Of("2.3,2.5", "CM-7,CM-11", "A.8.19,A.8.12", "Art. 21.2 d,Art. 21.2 i", "Art. 32.1 b");
-                case "Persistens": return ComplianceMapping.Of("13.2", "SI-4", "A.8.16", "Art. 21.2 b", "Art. 32.1 b");
-                case "Filintegritet": return ComplianceMapping.Of("3.14,13.1", "SI-7", "A.8.16", "Art. 21.2 b", "Art. 32.1 b");
-                case "Sårbarhet": return ComplianceMapping.Of("7.1,7.4", "RA-5,SI-2", "A.8.8", "Art. 21.2 e", "Art. 32.1 d");
-                case "Inventering": return ComplianceMapping.Of("1.1,2.1", "CM-8", "A.8.9", "Art. 21.2 i", "Art. 32.1 b");
+                case "Process": case "Behavior": return ComplianceMapping.Of("10.1,13.2", "SI-3,SI-4", "A.8.7,A.8.16", "Art. 21.2 b", "Art. 32.1 b");
+                case "Network": return ComplianceMapping.Of("13.3,13.6", "SC-7,SI-4", "A.8.20,A.8.16", "Art. 21.2 b", "Art. 32.1 b");
+                case "Model": return ComplianceMapping.Of("2.3,16.4", "SR-3,SI-3", "A.5.21,A.8.7", "Art. 21.2 d", "Art. 32.1 b");
+                case "MCP": case "Extension": case "Shadow AI": return ComplianceMapping.Of("2.3,2.5", "CM-7,CM-11", "A.8.19,A.8.12", "Art. 21.2 d,Art. 21.2 i", "Art. 32.1 b");
+                case "Persistence": return ComplianceMapping.Of("13.2", "SI-4", "A.8.16", "Art. 21.2 b", "Art. 32.1 b");
+                case "File integrity": return ComplianceMapping.Of("3.14,13.1", "SI-7", "A.8.16", "Art. 21.2 b", "Art. 32.1 b");
+                case "Vulnerability": return ComplianceMapping.Of("7.1,7.4", "RA-5,SI-2", "A.8.8", "Art. 21.2 e", "Art. 32.1 d");
+                case "Inventory": return ComplianceMapping.Of("1.1,2.1", "CM-8", "A.8.9", "Art. 21.2 i", "Art. 32.1 b");
                 default: return ComplianceMapping.Of("8.11,13.1", "AU-6,SI-4", "A.8.15,A.8.16", "Art. 21.2 b", "Art. 32.1 b");
             }
         }
@@ -124,8 +124,8 @@ namespace HashaGoAiManager
         private static string PersistMitre(string src)
         {
             src = (src ?? "").ToLowerInvariant();
-            if (src.Contains("schemalagd")) return "T1053.005";
-            if (src.Contains("tjänst")) return "T1543.003";
+            if (src.Contains("scheduled")) return "T1053.005";
+            if (src.Contains("service")) return "T1543.003";
             if (src.Contains("wmi")) return "T1546.003";
             if (src.Contains("powershell")) return "T1546.013";
             return "T1547.001";
@@ -149,25 +149,25 @@ namespace HashaGoAiManager
                     if (p.IsSelfProtected || Allowed(p.Decision)) continue;
                     if (!(p.IsTunnel || p.IsRemoteAccess || ThreatLogger.IsHigh(p.RiskLevel) || p.Category == "spoofing")) continue;
                     string m = p.Category == "spoofing" ? "T1036.005" : p.IsTunnel ? "T1572,AML.T0072" : p.IsRemoteAccess ? "T1219" : p.Category == "ai_script" ? "T1059,AML.T0050" : "T1059";
-                    add("Process", Math.Max(5, SiemUtil.LevelFromScore(p.RiskScore)), "Riskprocess: " + p.Name, "PID " + p.Pid, p.Reason, m, t, null);
+                    add("Process", Math.Max(5, SiemUtil.LevelFromScore(p.RiskScore)), "Risky process: " + p.Name, "PID " + p.Pid, p.Reason, m, t, null);
                 }
                 foreach (var n in L(s.Network))
                     if ((n.IsTunnel || n.IsLanExposed || ThreatLogger.IsHigh(n.RiskLevel)) && !Allowed(n.Decision))
-                        add("Nätverk", Math.Max(5, SiemUtil.LevelFromScore(n.RiskScore)), n.IsTunnel ? "Nätverkstunnel" : n.IsLanExposed ? "Exponerad tjänst" : "Riskanslutning", n.ProcessName + " :" + n.LocalPort, n.EndpointLabel, (n.IsTunnel ? "T1572," : n.IsLanExposed ? "T1133," : "T1071,") + n.MitreAtlas, t, null);
-                foreach (var b in L(s.BehaviorAlerts)) add("Beteende", Math.Max(7, SiemUtil.LevelFromScore(b.RiskScore)), b.RuleName, b.ProcessName, b.Details, b.MitreAtlas, t, null);
-                foreach (var m in L(s.Models)) if (m.RiskScore >= 35 && !m.IsQuarantined) add("Modell", SiemUtil.LevelFromScore(m.RiskScore), "Riskabel modellfil", m.FilePath ?? m.FileName, m.Details, "T1195.001," + (m.MitreAtlas ?? "AML.T0010"), t, null);
-                foreach (var m in L(s.McpConfigs)) if (m.IsRugPull || m.RiskScore >= 35) add("MCP", Math.Max(m.IsRugPull ? 10 : 0, SiemUtil.LevelFromScore(m.RiskScore)), m.IsRugPull ? "MCP-konfiguration ändrad" : "Riskabel MCP-server", m.ServerName, m.Details, m.MitreAtlas ?? "AML.T0110", t, null);
-                foreach (var p in L(s.Persistence)) if (p.IsNewSinceBaseline || p.IsAiRelated || p.RiskScore >= 45) add("Persistens", Math.Max(5, SiemUtil.LevelFromScore(p.RiskScore)), "Persistens: " + p.Source, p.Name, p.Command, PersistMitre(p.Source) + "," + p.MitreAtlas, t, null);
-                foreach (var x in L(s.Extensions)) if (x.RiskScore >= 55) add("Tillägg", SiemUtil.LevelFromScore(x.RiskScore), "Riskabelt webbläsartillägg", x.Browser + ": " + x.Name, x.HighRiskPermissions, "T1176," + x.MitreAtlas, t, null);
-                foreach (var x in L(s.ShadowAi)) if (x.RiskScore >= 45) add("Skugg-AI", SiemUtil.LevelFromScore(x.RiskScore), x.Title, x.Location, x.Details, x.MitreAtlas, t, null);
+                        add("Network", Math.Max(5, SiemUtil.LevelFromScore(n.RiskScore)), n.IsTunnel ? "Network tunnel" : n.IsLanExposed ? "Exposed service" : "Risky connection", n.ProcessName + " :" + n.LocalPort, n.EndpointLabel, (n.IsTunnel ? "T1572," : n.IsLanExposed ? "T1133," : "T1071,") + n.MitreAtlas, t, null);
+                foreach (var b in L(s.BehaviorAlerts)) add("Behavior", Math.Max(7, SiemUtil.LevelFromScore(b.RiskScore)), b.RuleName, b.ProcessName, b.Details, b.MitreAtlas, t, null);
+                foreach (var m in L(s.Models)) if (m.RiskScore >= 35 && !m.IsQuarantined) add("Model", SiemUtil.LevelFromScore(m.RiskScore), "Risky model file", m.FilePath ?? m.FileName, m.Details, "T1195.001," + (m.MitreAtlas ?? "AML.T0010"), t, null);
+                foreach (var m in L(s.McpConfigs)) if (m.IsRugPull || m.RiskScore >= 35) add("MCP", Math.Max(m.IsRugPull ? 10 : 0, SiemUtil.LevelFromScore(m.RiskScore)), m.IsRugPull ? "MCP configuration changed" : "Risky MCP server", m.ServerName, m.Details, m.MitreAtlas ?? "AML.T0110", t, null);
+                foreach (var p in L(s.Persistence)) if (p.IsNewSinceBaseline || p.IsAiRelated || p.RiskScore >= 45) add("Persistence", Math.Max(5, SiemUtil.LevelFromScore(p.RiskScore)), "Persistence: " + p.Source, p.Name, p.Command, PersistMitre(p.Source) + "," + p.MitreAtlas, t, null);
+                foreach (var x in L(s.Extensions)) if (x.RiskScore >= 55) add("Extension", SiemUtil.LevelFromScore(x.RiskScore), "Risky browser extension", x.Browser + ": " + x.Name, x.HighRiskPermissions, "T1176," + x.MitreAtlas, t, null);
+                foreach (var x in L(s.ShadowAi)) if (x.RiskScore >= 45) add("Shadow AI", SiemUtil.LevelFromScore(x.RiskScore), x.Title, x.Location, x.Details, x.MitreAtlas, t, null);
             }
-            foreach (var f in L(inp.Fim)) add("Filintegritet", f.Level, "Fil " + (f.ChangeText ?? "").ToLowerInvariant() + " (" + f.Category + ")", f.Path, string.Join(", ", (f.ChangedFields ?? new List<string>()).ToArray()), f.Mitre, f.TimeUtc, null);
-            foreach (var v in L(inp.Vulnerabilities)) add("Sårbarhet", v.Level, v.Cve + (v.Kev ? " (aktivt utnyttjad)" : ""), v.InstalledName + " " + v.InstalledVersion, v.Title + ". " + v.Remediation, v.Mitre, "", null);
-            foreach (var a in L(inp.Alerts)) add("Logglarm", a.Level, a.Description, !string.IsNullOrEmpty(a.SourceIp) ? a.SourceIp : a.User, a.Details, string.Join(",", (a.Mitre ?? new List<string>()).ToArray()), a.TimeUtc, null);
-            foreach (var e in L(inp.Inventory)) add("Inventering", e.Level, e.Title, e.Target, e.Details, e.Mitre, e.TimeUtc, null);
+            foreach (var f in L(inp.Fim)) add("File integrity", f.Level, "File " + (f.ChangeText ?? "").ToLowerInvariant() + " (" + f.Category + ")", f.Path, string.Join(", ", (f.ChangedFields ?? new List<string>()).ToArray()), f.Mitre, f.TimeUtc, null);
+            foreach (var v in L(inp.Vulnerabilities)) add("Vulnerability", v.Level, v.Cve + (v.Kev ? " (actively exploited)" : ""), v.InstalledName + " " + v.InstalledVersion, v.Title + ". " + v.Remediation, v.Mitre, "", null);
+            foreach (var a in L(inp.Alerts)) add("Log alert", a.Level, a.Description, !string.IsNullOrEmpty(a.SourceIp) ? a.SourceIp : a.User, a.Details, string.Join(",", (a.Mitre ?? new List<string>()).ToArray()), a.TimeUtc, null);
+            foreach (var e in L(inp.Inventory)) add("Inventory", e.Level, e.Title, e.Target, e.Details, e.Mitre, e.TimeUtc, null);
             var checks = inp.Sca == null ? new List<ScaCheck>() : L(inp.Sca.Checks).ToList();
             if (inp.Sca != null) rep.ScaScorePercent = inp.Sca.ScorePercent;
-            foreach (var c in checks) if (c.Result == ScaResult.Fail) add("Konfiguration", c.Level, "Underkänd: " + c.Title, c.Id, c.Evidence + ". " + c.Remediation, c.Mitre, inp.Sca.TimeUtc, c.Compliance);
+            foreach (var c in checks) if (c.Result == ScaResult.Fail) add("Configuration", c.Level, "Failed: " + c.Title, c.Id, c.Evidence + ". " + c.Remediation, c.Mitre, inp.Sca.TimeUtc, c.Compliance);
 
             rep.Findings = rep.Findings.OrderByDescending(f => f.Level).ToList();
             rep.TotalFindings = rep.Findings.Count;
@@ -225,7 +225,7 @@ namespace HashaGoAiManager
                 }
             foreach (var r in ctl.Values)
             {
-                r.Status = r.MaxLevel >= 10 ? "Åtgärd krävs" : (r.Findings > 0 || r.ChecksFailed > 0) ? "Bör ses över" : "Inga anmärkningar";
+                r.Status = r.MaxLevel >= 10 ? "Action required" : (r.Findings > 0 || r.ChecksFailed > 0) ? "Should be reviewed" : "No issues";
                 if (r.Findings > 0) fws[r.Framework].ControlsAffected++;
             }
             foreach (var f in fws.Values) { int n = f.ChecksPassed + f.ChecksFailed; f.ScorePercent = n == 0 ? 0 : (int)Math.Round(100.0 * f.ChecksPassed / n); }
@@ -240,11 +240,11 @@ namespace HashaGoAiManager
 
         public static string ToCsv(ComplianceReport r)
         {
-            var sb = new StringBuilder(Row("Avsnitt", "Källa/Ramverk", "Id", "Namn", "Mål", "Antal", "Nivå", "Status/Detaljer", "MITRE", "Tid (UTC)"));
-            foreach (var f in r.Findings) sb.Append(Row("Fynd", f.Source, "", f.Title, f.Target, 1, f.Level, f.Details, string.Join(" ", f.Mitre.ToArray()), f.TimeUtc));
-            foreach (var t in r.Tactics) sb.Append(Row("Taktik", t.Framework, t.TacticId, t.Name, "", t.Count, t.MaxLevel, "", t.TacticId, ""));
-            foreach (var t in r.Techniques) sb.Append(Row("Teknik", t.Framework, t.TechniqueId, t.Name, t.Tactics, t.Count, t.MaxLevel, "", t.TechniqueId, ""));
-            foreach (var c in r.Controls) sb.Append(Row("Kontroll", c.Framework, c.Control, c.Title, "", c.Findings, c.MaxLevel, c.Status + " (godkända " + c.ChecksPassed + ", underkända " + c.ChecksFailed + ")", "", ""));
+            var sb = new StringBuilder(Row("Section", "Source/Framework", "Id", "Name", "Target", "Count", "Level", "Status/Details", "MITRE", "Time (UTC)"));
+            foreach (var f in r.Findings) sb.Append(Row("Findings", f.Source, "", f.Title, f.Target, 1, f.Level, f.Details, string.Join(" ", f.Mitre.ToArray()), f.TimeUtc));
+            foreach (var t in r.Tactics) sb.Append(Row("Tactics", t.Framework, t.TacticId, t.Name, "", t.Count, t.MaxLevel, "", t.TacticId, ""));
+            foreach (var t in r.Techniques) sb.Append(Row("Technique", t.Framework, t.TechniqueId, t.Name, t.Tactics, t.Count, t.MaxLevel, "", t.TechniqueId, ""));
+            foreach (var c in r.Controls) sb.Append(Row("Control", c.Framework, c.Control, c.Title, "", c.Findings, c.MaxLevel, c.Status + " (passed " + c.ChecksPassed + ", failed " + c.ChecksFailed + ")", "", ""));
             return sb.ToString();
         }
 
@@ -254,7 +254,7 @@ namespace HashaGoAiManager
         {
             sb.Append("<h2>").Append(H(title)).Append("</h2>");
             var list = rows.ToList();
-            if (list.Count == 0) { sb.Append("<p>Inga poster.</p>"); return; }
+            if (list.Count == 0) { sb.Append("<p>No entries.</p>"); return; }
             sb.Append("<table><tr>");
             foreach (var h in head) sb.Append("<th>").Append(H(h)).Append("</th>");
             sb.Append("</tr>");
@@ -264,55 +264,55 @@ namespace HashaGoAiManager
 
         public static string ToHtml(ComplianceReport r)
         {
-            var sb = new StringBuilder("<!DOCTYPE html><html lang=\"sv\"><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\"><title>HashaGO säkerhetsrapport</title>");
+            var sb = new StringBuilder("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\"><title>HashaGO Security Report</title>");
             sb.Append("<style>body{font-family:Segoe UI,Arial,sans-serif;margin:2em;color:#222}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top;word-break:break-word}th{background:#eee}.note{color:#666}</style></head><body>");
-            sb.Append("<h1>HashaGO säkerhets- och efterlevnadsrapport</h1><p>Dator: ").Append(H(r.HostName)).Append(" &middot; Skapad (UTC): ").Append(H(r.TimeUtc)).Append("</p>");
-            sb.Append("<p><b>Fynd:</b> ").Append(r.TotalFindings).Append(" &middot; <b>Hög/kritisk:</b> ").Append(r.HighFindings).Append(" &middot; <b>Konfigurationspoäng:</b> ").Append(r.ScaScorePercent).Append(" %</p>");
+            sb.Append("<h1>HashaGO Security and Compliance Report</h1><p>Computer: ").Append(H(r.HostName)).Append(" &middot; Created (UTC): ").Append(H(r.TimeUtc)).Append("</p>");
+            sb.Append("<p><b>Findings:</b> ").Append(r.TotalFindings).Append(" &middot; <b>High/Critical:</b> ").Append(r.HighFindings).Append(" &middot; <b>Configuration score:</b> ").Append(r.ScaScorePercent).Append(" %</p>");
             sb.Append("<p class=\"note\">").Append(H(r.Disclaimer)).Append("</p>");
-            Table(sb, "Fynd per källa", new[] { "Källa", "Antal", "Hög/kritisk", "Högsta nivå" }, r.Sources.Select(x => new object[] { x.Source, x.Count, x.High, x.MaxLevel }));
-            Table(sb, "Regelverk", new[] { "Ramverk", "Fynd", "Hög/kritisk", "Berörda kontroller", "Godkända", "Underkända", "Andel godkända" }, r.Frameworks.Select(x => new object[] { x.Framework, x.Findings, x.HighFindings, x.ControlsAffected, x.ChecksPassed, x.ChecksFailed, x.ScorePercent + " %" }));
-            Table(sb, "MITRE-taktiker", new[] { "Ramverk", "Id", "Taktik", "Antal", "Högsta nivå" }, r.Tactics.Select(x => new object[] { x.Framework, x.TacticId, x.Name, x.Count, x.MaxLevel }));
-            Table(sb, "MITRE-tekniker", new[] { "Ramverk", "Id", "Teknik", "Taktik", "Antal", "Högsta nivå" }, r.Techniques.Select(x => new object[] { x.Framework, x.TechniqueId, x.Name, x.Tactics, x.Count, x.MaxLevel }));
-            Table(sb, "Kontroller", new[] { "Ramverk", "Kontroll", "Beskrivning", "Fynd", "Godkända", "Underkända", "Status" }, r.Controls.Select(x => new object[] { x.Framework, x.Control, x.Title, x.Findings, x.ChecksPassed, x.ChecksFailed, x.Status }));
-            Table(sb, "Fynd", new[] { "Nivå", "Allvarlighet", "Källa", "Fynd", "Mål", "Detaljer", "MITRE" }, r.Findings.Select(x => new object[] { x.Level, x.Severity, x.Source, x.Title, x.Target, x.Details, string.Join(", ", x.Mitre.ToArray()) }));
+            Table(sb, "Findings by source", new[] { "Source", "Count", "High/Critical", "Highest level" }, r.Sources.Select(x => new object[] { x.Source, x.Count, x.High, x.MaxLevel }));
+            Table(sb, "Framework", new[] { "Framework", "Findings", "High/Critical", "Affected controls", "Passed", "Failed", "Pass rate" }, r.Frameworks.Select(x => new object[] { x.Framework, x.Findings, x.HighFindings, x.ControlsAffected, x.ChecksPassed, x.ChecksFailed, x.ScorePercent + " %" }));
+            Table(sb, "MITRE tactics", new[] { "Framework", "Id", "Tactics", "Count", "Highest level" }, r.Tactics.Select(x => new object[] { x.Framework, x.TacticId, x.Name, x.Count, x.MaxLevel }));
+            Table(sb, "MITRE techniques", new[] { "Framework", "Id", "Technique", "Tactics", "Count", "Highest level" }, r.Techniques.Select(x => new object[] { x.Framework, x.TechniqueId, x.Name, x.Tactics, x.Count, x.MaxLevel }));
+            Table(sb, "Controls", new[] { "Framework", "Control", "Description", "Findings", "Passed", "Failed", "Status" }, r.Controls.Select(x => new object[] { x.Framework, x.Control, x.Title, x.Findings, x.ChecksPassed, x.ChecksFailed, x.Status }));
+            Table(sb, "Findings", new[] { "Level", "Severity", "Source", "Findings", "Target", "Details", "MITRE" }, r.Findings.Select(x => new object[] { x.Level, x.Severity, x.Source, x.Title, x.Target, x.Details, string.Join(", ", x.Mitre.ToArray()) }));
             return sb.Append("</body></html>").ToString();
         }
 
         public static void ExportCsv(ComplianceReport r, string path) { File.WriteAllText(path, ToCsv(r), new UTF8Encoding(true)); }
         public static void ExportHtml(ComplianceReport r, string path) { File.WriteAllText(path, ToHtml(r), new UTF8Encoding(false)); }
 
-        private const string TacticTable = @"TA0043|Kartläggning
-TA0042|Resursuppbyggnad
-TA0001|Initial åtkomst
-TA0002|Exekvering
-TA0003|Persistens
-TA0004|Rättighetshöjning
-TA0005|Döljande
-TA0112|Försvagning av skydd
-TA0006|Åtkomst till inloggningsuppgifter
-TA0007|Utforskning
-TA0008|Lateral förflyttning
-TA0009|Insamling
-TA0011|Ledning och styrning
-TA0010|Datautförsel
-TA0040|Påverkan
-AML.TA0000|Åtkomst till AI-modell
-AML.TA0001|Anpassning av AI-angrepp
-AML.TA0002|Kartläggning
-AML.TA0003|Resursuppbyggnad
-AML.TA0004|Initial åtkomst
-AML.TA0005|Exekvering
-AML.TA0006|Persistens
-AML.TA0007|Döljande
-AML.TA0008|Utforskning
-AML.TA0009|Insamling
-AML.TA0010|Datautförsel
-AML.TA0011|Påverkan
-AML.TA0012|Rättighetshöjning
-AML.TA0013|Åtkomst till inloggningsuppgifter
-AML.TA0014|Ledning och styrning
-AML.TA0015|Lateral förflyttning
-AML.TA0016|Försvagning av skydd";
+        private const string TacticTable = @"TA0043|Reconnaissance
+TA0042|Resource Development
+TA0001|Initial Access
+TA0002|Execution
+TA0003|Persistence
+TA0004|Privilege Escalation
+TA0005|Defense Evasion
+TA0112|Defense Impairment
+TA0006|Credential Access
+TA0007|Discovery
+TA0008|Lateral Movement
+TA0009|Collection
+TA0011|Command and Control
+TA0010|Exfiltration
+TA0040|Impact
+AML.TA0000|AI Model Access
+AML.TA0001|AI Attack Staging
+AML.TA0002|Reconnaissance
+AML.TA0003|Resource Development
+AML.TA0004|Initial Access
+AML.TA0005|Execution
+AML.TA0006|Persistence
+AML.TA0007|Defense Evasion
+AML.TA0008|Discovery
+AML.TA0009|Collection
+AML.TA0010|Exfiltration
+AML.TA0011|Impact
+AML.TA0012|Privilege Escalation
+AML.TA0013|Credential Access
+AML.TA0014|Command and Control
+AML.TA0015|Lateral Movement
+AML.TA0016|Defense Impairment";
         private const string TechTable = @"T1003|OS Credential Dumping|TA0006
 T1003.001|LSASS Memory|TA0006
 T1005|Data from Local System|TA0009

@@ -140,7 +140,7 @@ namespace HashaGoAiManager
                     {
                         Valid = true,
                         TotalEntries = 0,
-                        Message = "Loggkedjan är tom (0 poster) — redo för kryptografisk loggning."
+                        Message = "The log chain is empty (0 records) — ready for cryptographic logging."
                     };
                 }
 
@@ -157,7 +157,7 @@ namespace HashaGoAiManager
                     try
                     {
                         e = _json.Deserialize<AuditEntry>(lines[i]);
-                        if (e == null) throw new InvalidDataException("tom post");
+                        if (e == null) throw new InvalidDataException("empty entry");
                     }
                     catch
                     {
@@ -166,7 +166,7 @@ namespace HashaGoAiManager
                             Valid = false,
                             TotalEntries = count,
                             FirstInvalidIndex = count,
-                            Message = "MANIPULERAD / KORRUPT JSON vid post #" + count + "."
+                            Message = "TAMPERED / CORRUPT JSON at entry #" + count + "."
                         };
                     }
 
@@ -177,7 +177,7 @@ namespace HashaGoAiManager
                             Valid = false,
                             TotalEntries = count,
                             FirstInvalidIndex = count,
-                            Message = "BRUTEN HASCHKEDJA vid post #" + count + " (sekvens eller prev_hash stämmer ej)."
+                            Message = "BROKEN HASH CHAIN at entry #" + count + " (sequence or prev_hash does not match)."
                         };
                     }
 
@@ -189,7 +189,7 @@ namespace HashaGoAiManager
                             Valid = false,
                             TotalEntries = count,
                             FirstInvalidIndex = count,
-                            Message = "MANIPULERAD POST #" + count + ": SHA-256-signatur stämmer ej."
+                            Message = "TAMPERED ENTRY #" + count + ": SHA-256 signature does not match."
                         };
                     }
 
@@ -201,7 +201,7 @@ namespace HashaGoAiManager
                 {
                     Valid = true,
                     TotalEntries = count,
-                    Message = "INTAKT — Alla " + count + " poster verifierade med obruten SHA-256-haschkedja."
+                    Message = "INTACT — All " + count + " records verified with unbroken SHA-256 hash chain."
                 };
             }
         }
