@@ -9,6 +9,17 @@
 ![Status: developer preview](https://img.shields.io/badge/status-developer%20preview-orange.svg)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows%2010%2F11-blue.svg)
 
+## Install
+
+<a href="https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/releases/latest/download/HashaGO-AI-Manager-Setup.exe"><img src="docs/bilder/install-button.svg" width="340" alt="Install HashaGO for Windows"></a>
+
+**Windows 10/11 (64-bit):** run `HashaGO-AI-Manager-Setup.exe`. No administrator rights needed. Uninstall from Windows Settings → Apps.<br>
+Unsigned for now: click **More info → Run anyway**, or [verify the hash](#verify-sha-256).
+
+**macOS and Linux:** HashaGO currently runs on Windows 10/11. Mac & Linux ports are a great first contribution! [Open an issue](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/issues) or see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Other options: [portable zip](#install-a-prebuilt-package) · [PowerShell one-liner](#powershell-one-liner-advanced) · [build from source](#build-from-source)
+
 ## Fork it, build on it
 
 HashaGO AI-Manager is a Windows desktop app for looking at what AI software runs on a PC, with a retro Win95 interface, a system monitor and a set of working security modules. The point of publishing it is to give other developers a running starting point. Take the code, add your own tool tab, write better detection rules, or take the whole thing in another direction.
@@ -108,7 +119,19 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -RunTests
 
 `build.ps1` calls `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, runs the self-tests and writes the package to `release\`. Your own build will have different checksums from the published one.
 
+To build the installer too, install [Inno Setup](https://jrsoftware.org/isinfo.php) 6.3 or later and run `.\installer\build-installer.ps1`. The script is [`installer/hashago.iss`](installer/hashago.iss). Pushing a `v*` tag makes [the release workflow](.github/workflows/release.yml) build, test and publish both the zip and the installer.
+
 ## Install a prebuilt package
+
+### PowerShell one-liner (advanced)
+
+```powershell
+irm https://raw.githubusercontent.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/main/install.ps1 | iex
+```
+
+[`install.ps1`](install.ps1) downloads the latest release zip, verifies its SHA-256 against `CHECKSUMS.sha256` and runs the bundled installer. Read the script before you run it.
+
+### Zip
 
 1. Download the zip from [Releases](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/releases) and [verify it](#verify-sha-256).
 2. Extract it and run:
@@ -127,6 +150,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install-hardened-service.p
 
 **Uninstall:** press *Restore* first if a lockdown is active. For a hardened install, run `install-hardened-service.ps1 -RemoveHardening` first.
 
+If you used the installer, remove HashaGO from **Windows Settings → Apps**. It asks whether to keep your settings and logs, and keeps them by default. If you used the zip:
+
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1
 ```
@@ -137,10 +162,12 @@ Add `-KeepData` to keep rules and logs.
 
 | File | SHA-256 |
 |---|---|
+| `HashaGO-AI-Manager-Setup.exe` | `8e3cb2adda7916595ab1e51d4c2e6b205acd6287f92f280d2efcaa76b1311aa0` |
 | `HashaGO-AI-Manager-v3.2.0.zip` | `a377228986c19f920044867ff203f094a939f1bcb2ae28dc9d263cd59a931bbd` |
 | `hashago-ai-manager.exe` | `34cec1386875664f3a85d004ba72702e1721e1022ae740e49ba6a8fb02fef246` |
 
 ```powershell
+(Get-FileHash .\HashaGO-AI-Manager-Setup.exe -Algorithm SHA256).Hash
 (Get-FileHash .\HashaGO-AI-Manager-v3.2.0.zip -Algorithm SHA256).Hash
 
 # Check every file in the extracted folder
@@ -149,6 +176,8 @@ Get-Content .\CHECKSUMS.sha256 | ForEach-Object {
   if ((Get-FileHash $f -Algorithm SHA256).Hash -ne $h) { Write-Warning "Mismatch: $f" }
 }
 ```
+
+The installer and the zip contain the same `hashago-ai-manager.exe`. Hashes for the newest release are always in [CHECKSUMS.sha256](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/releases/latest/download/CHECKSUMS.sha256).
 
 A checksum shows that a file is unchanged. It does not replace a code signature.
 

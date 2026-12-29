@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="76" viewBox="0 0 340 76" role="img" aria-label="Install HashaGO for Windows">
+<title>Install HashaGO for Windows</title>
+<rect x="4" y="4" width="336" height="72" fill="#000"/>
+<rect width="336" height="72" fill="#0a0a0a"/>
+<polygon points="0,0 336,0 332,4 4,4 4,68 0,72" fill="#7fe0a0"/>
+<rect x="4" y="4" width="328" height="64" fill="#176b3a"/>
+<rect x="10" y="10" width="316" height="52" fill="none" stroke="#33FF66" stroke-dasharray="2 2"/>
+<rect x="20" y="16" width="40" height="40" fill="#0C1410" stroke="#33FF66" stroke-width="2"/>
+<polygon points="35,22 45,22 45,34 52,34 40,46 28,34 35,34" fill="#33FF66"/>
+<rect x="28" y="48" width="24" height="4" fill="#33FF66"/>
+<text x="74" y="36" font-family="Tahoma, Verdana, 'Segoe UI', sans-serif" font-size="22" font-weight="bold" fill="#fff">Install HashaGO</text>
+<text x="74" y="54" font-family="Consolas, 'Courier New', monospace" font-size="13" fill="#c9ffd9">for Windows 10/11 (64-bit)</text>
+</svg>
