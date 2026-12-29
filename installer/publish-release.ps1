@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
-function Gh { & gh @args; if ($LASTEXITCODE -ne 0) { throw "gh $($args -join ' ') failed" } }
+function Invoke-Gh { & gh @args; if ($LASTEXITCODE -ne 0) { throw "gh $($args -join ' ') failed" } }
 function Sha($f) { (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLowerInvariant() }
 
 $m = Select-String -Path 'src\AssemblyInfo.cs' -Pattern 'AssemblyVersion\("(\d+\.\d+\.\d+)'
@@ -30,7 +30,7 @@ if ($assets -contains $zipName) {
     # published hash of hashago-ai-manager.exe stays valid for both download options.
     & git diff --quiet $Tag HEAD -- src package LICENSE build.ps1
     if ($LASTEXITCODE -ne 0) { throw "The app source changed since $Tag. Tag a new version instead." }
-    Gh release download $Tag --pattern $zipName --dir $work
+    Invoke-Gh release download $Tag --pattern $zipName --dir $work
     $zip = Join-Path $work $zipName
     $source = Join-Path $work 'payload'
     Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -57,7 +57,7 @@ $lines | ForEach-Object { Write-Host $_ }
 
 if (-not $exists) {
     $notes = "Developer preview of HashaGO AI-Manager $Tag. Download $setupName for the installer, or $zipName for the zip. The files are unsigned; verify them against CHECKSUMS.sha256."
-    Gh release create $Tag --verify-tag --title "HashaGO AI-Manager $Tag - developer preview" --notes $notes
+    Invoke-Gh release create $Tag --verify-tag --title "HashaGO AI-Manager $Tag - developer preview" --notes $notes
 }
 $upload += $setup, $sums
-Gh release upload $Tag @upload --clobber
+Invoke-Gh release upload $Tag @upload --clobber
