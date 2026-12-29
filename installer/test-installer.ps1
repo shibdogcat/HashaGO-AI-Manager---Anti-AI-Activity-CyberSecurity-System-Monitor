@@ -46,7 +46,7 @@ Assert ([Math]::Abs(([DateTime]::UtcNow - $created).TotalMinutes) -lt 5) 'upgrad
 Run $Setup '/MERGETASKS="desktopicon,!startup"'
 Assert ((Test-Path $desk) -and -not (Test-Path $auto)) 'task choices applied'
 Run $Setup
-Assert ((Test-Path $desk) -and -not (Test-Path $auto)) 'existing choices kept on reinstall'
+Assert ((Test-Path $desk) -and -not (Test-Path $auto)) "existing choices kept on reinstall (desktop=$(Test-Path $desk) startup=$(Test-Path $auto))"
 
 $unins = Get-ChildItem (Join-Path $dir 'uninstaller') -Filter 'unins*.exe' | Select-Object -First 1
 Run $unins.FullName

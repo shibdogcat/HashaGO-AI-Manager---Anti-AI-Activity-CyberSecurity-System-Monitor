@@ -67,8 +67,11 @@ WelcomeLabel1=Welcome to [name/ver] Setup
 WelcomeLabel2=This installs [name] for your Windows account. No administrator rights are needed.%n%nExisting settings, rules and logs are kept.%n%nThis is an early developer preview under the MIT license. Try it on a test machine or in a VM.%n%nClick Next to continue.
 
 [Tasks]
-Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked
-Name: "startup"; Description: "&Start HashaGO with Windows"; GroupDescription: "Startup:"
+; Each option has two variants so that an existing installation keeps its current choices.
+Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked; Check: not KeepDesktop
+Name: "desktopicon_keep"; Description: "Create a &desktop shortcut"; GroupDescription: "Shortcuts:"; Check: KeepDesktop
+Name: "startup"; Description: "&Start HashaGO with Windows"; GroupDescription: "Startup:"; Check: not NoStartup
+Name: "startup_off"; Description: "&Start HashaGO with Windows"; GroupDescription: "Startup:"; Flags: unchecked; Check: NoStartup
 
 [Dirs]
 Name: "{app}\logs"; Flags: uninsneveruninstall
@@ -84,7 +87,7 @@ Source: "{#SourceDir}\LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{userprograms}\HashaGO-AI Manager"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; IconFilename: "{app}\{#AppIco}"; Comment: "{#LinkComment}"
-Name: "{userdesktop}\HashaGO-AI Manager"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; IconFilename: "{app}\{#AppIco}"; Comment: "{#LinkComment}"; Tasks: desktopicon
+Name: "{userdesktop}\HashaGO-AI Manager"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; IconFilename: "{app}\{#AppIco}"; Comment: "{#LinkComment}"; Check: WantDesktop
 
 [Run]
 Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Description: "Launch {#AppName} now"; Flags: nowait postinstall skipifsilent
@@ -101,7 +104,7 @@ type
 
 var
   OldExeSha: String;
-  RemoveData: Boolean;
+  RemoveData, ChoicesRead, ExistingDesktop, ExistingNoStartup: Boolean;
 
 procedure GetSystemTime(var T: TSysTime); external 'GetSystemTime@kernel32.dll stdcall';
 function CreateFileW(FileName: String; Access, Share: Cardinal; Security: Longint; Disposition, Flags: Cardinal; Template: Longint): Longint;
@@ -181,18 +184,37 @@ begin
   end;
 end;
 
-procedure InitializeWizard;
-var
-  Tail: String;
+procedure ReadChoices;
 begin
-  Tail := Uppercase(GetCmdTail);
-  if Pos('TASKS=', Tail) > 0 then Exit;
-  { Keep the choices of an existing installation. }
+  if ChoicesRead then Exit;
+  ChoicesRead := True;
   if FileExists(ExpandConstant('{localappdata}\HashaGO-AI Manager\{#AppExe}')) then
   begin
-    if FileExists(LinkIn('{userdesktop}')) then WizardSelectTasks('desktopicon') else WizardSelectTasks('!desktopicon');
-    if FileExists(LinkIn('{userstartup}')) then WizardSelectTasks('startup') else WizardSelectTasks('!startup');
+    ExistingDesktop := FileExists(LinkIn('{userdesktop}'));
+    ExistingNoStartup := not FileExists(LinkIn('{userstartup}'));
   end;
+end;
+
+function KeepDesktop: Boolean;
+begin
+  ReadChoices;
+  Result := ExistingDesktop;
+end;
+
+function NoStartup: Boolean;
+begin
+  ReadChoices;
+  Result := ExistingNoStartup;
+end;
+
+function WantDesktop: Boolean;
+begin
+  if KeepDesktop then Result := WizardIsTaskSelected('desktopicon_keep') else Result := WizardIsTaskSelected('desktopicon');
+end;
+
+function WantStartup: Boolean;
+begin
+  if NoStartup then Result := WizardIsTaskSelected('startup_off') else Result := WizardIsTaskSelected('startup');
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -300,10 +322,10 @@ begin
   Upgraded := (OldExeSha <> '') and (NewSha <> '') and (OldExeSha <> NewSha);
   if NewSha <> '' then WriteBaseline(NewSha);
 
-  if not WizardIsTaskSelected('desktopicon') then DeleteFile(LinkIn('{userdesktop}'));
+  if not WantDesktop then DeleteFile(LinkIn('{userdesktop}'));
 
   Lnk := LinkIn('{userstartup}');
-  if WizardIsTaskSelected('startup') then
+  if WantStartup then
   begin
     { Leave an unchanged startup shortcut alone so file integrity monitoring stays quiet. }
     if Upgraded or not FileExists(Lnk) then
