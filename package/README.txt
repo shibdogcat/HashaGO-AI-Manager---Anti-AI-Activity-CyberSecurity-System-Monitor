@@ -7,7 +7,7 @@ HashaGO is a ground-zero codebase and UI framework for the community to build
 on. Fork it and add your own tools and features. It is a starting point, not a
 finished security product, and it is not security certified. MIT license.
 
-Design inspired by my shiba inu Hasha Go <3 thx bbb
+A tribute to my shiba inu Hashago
 /shibdog
 
 INSTALLATION / UPGRADE:

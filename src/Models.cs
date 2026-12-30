@@ -14,7 +14,7 @@ namespace HashaGoAiManager
         public const string ProductLine = "HashaGO AI-Manager \u2014 Free to fork and completely open source!";
         public const string PreviewLabel = "v" + Version + " (developer preview)";
         public const string PreviewNote = "A ground-zero codebase and UI framework for the community to build on. Fork it and add your own tools and features.";
-        public const string Credit = "Design inspired by my shiba inu Hasha Go <3 thx bbb";
+        public const string Credit = "A tribute to my shiba inu Hashago";
         public const string Signature = "/shibdog";
         public const string Telemetry = "0% telemetry · 100% local operation";
     }

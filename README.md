@@ -32,7 +32,7 @@ It is plain C# and WinForms with no third-party dependencies, and it builds with
 
 <img src="docs/bilder/hasha.jpg" alt="Hasha Go, a shiba inu" width="150" align="left">
 
-*Design inspired by my shiba inu Hasha Go <3 thx bbb*<br>
+*A tribute to my shiba inu Hashago*<br>
 **/shibdog**
 
 <br clear="left">
