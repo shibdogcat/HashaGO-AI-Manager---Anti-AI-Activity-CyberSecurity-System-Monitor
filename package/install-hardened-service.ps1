@@ -1,7 +1,7 @@
 ﻿#Requires -Version 5.1
 #Requires -RunAsAdministrator
 <#
-  HashaGO AI-Manager v3.2.0 - Hardened deployment
+  HashaGO AI-Manager v3.2.1 - Hardened deployment
   Copies the program to %ProgramFiles%\HashaGO-AI Manager, locks down permissions
   and schedules elevated startup from there only. The script can be run repeatedly.
   Permissions use well-known SIDs and work regardless of the Windows language:

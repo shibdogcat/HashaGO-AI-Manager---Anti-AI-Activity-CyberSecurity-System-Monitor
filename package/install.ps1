@@ -8,7 +8,7 @@ $ProgressPreference = "SilentlyContinue"
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "  HashaGO AI-Manager v3.2.0 - Installation / Upgrade" -ForegroundColor Cyan
+Write-Host "  HashaGO AI-Manager v3.2.1 - Installation / Upgrade" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 # 1. Stop running instances cleanly (including legacy standalone hashagosysmon)
@@ -40,8 +40,8 @@ New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $InstallDir "logs") -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $InstallDir "quarantine") -Force | Out-Null
 
-# 3. Copy v3.2.0 application files (with safe rename fallback if an elevated older exe holds a file lock)
-Write-Host "[3/5] Copying HashaGO AI-Manager v3.2.0 files..." -ForegroundColor Gray
+# 3. Copy v3.2.1 application files (with safe rename fallback if an elevated older exe holds a file lock)
+Write-Host "[3/5] Copying HashaGO AI-Manager v3.2.1 files..." -ForegroundColor Gray
 # Save the hash of the old program file for the upgrade marker
 $oldExeSha = ""
 $prevExe = Join-Path $InstallDir "hashago-ai-manager.exe"
@@ -97,7 +97,7 @@ foreach ($lnk in $shortcutPaths) {
     $sc = $wsh.CreateShortcut($lnk)
     $sc.TargetPath = $exePath
     $sc.WorkingDirectory = $InstallDir
-    $sc.Description = "HashaGO AI-Manager v3.2.0 - Free Anti-AI CyberSecurity System Monitor"
+    $sc.Description = "HashaGO AI-Manager v3.2.1 - Free Anti-AI CyberSecurity System Monitor"
     if (Test-Path $icoPath) { $sc.IconLocation = "$icoPath,0" }
     $sc.Save()
 }
@@ -112,7 +112,7 @@ if ($oldExeSha -and $sha -and ($oldExeSha -ne $sha) -and (Test-Path $siemDir)) {
             if (Test-Path $wf) { $written[[IO.Path]::GetFullPath($wf)] = (Get-FileHash -Path $wf -Algorithm SHA256).Hash.ToLowerInvariant() }
         }
         $marker = [ordered]@{
-            Version      = "3.2.0"
+            Version      = "3.2.1"
             CreatedUtc   = [DateTime]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", [Globalization.CultureInfo]::InvariantCulture)
             OldExeSha256 = $oldExeSha
             NewExeSha256 = $sha
@@ -124,11 +124,11 @@ if ($oldExeSha -and $sha -and ($oldExeSha -ne $sha) -and (Test-Path $siemDir)) {
     }
 }
 
-# 5. Launch v3.2.0
+# 5. Launch v3.2.1
 if (-not $NoLaunch) {
-    Write-Host "[5/5] Starting HashaGO AI-Manager v3.2.0..." -ForegroundColor Green
+    Write-Host "[5/5] Starting HashaGO AI-Manager v3.2.1..." -ForegroundColor Green
     Start-Process -FilePath $exePath -WorkingDirectory $InstallDir
 } else {
     Write-Host "[5/5] Installation complete (launch skipped with -NoLaunch)." -ForegroundColor Green
 }
-Write-Host "Done! HashaGO AI-Manager v3.2.0 is installed in: $InstallDir" -ForegroundColor Green
+Write-Host "Done! HashaGO AI-Manager v3.2.1 is installed in: $InstallDir" -ForegroundColor Green

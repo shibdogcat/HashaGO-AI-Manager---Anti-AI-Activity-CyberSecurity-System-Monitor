@@ -3,7 +3,7 @@
 **Free Anti-AI CyberSecurity System Monitor**
 
 > [!WARNING]
-> **v3.2.0 (developer preview).** This is a ground-zero codebase and UI project: a foundation to keep building tools and features on. It is not a finished product and not a full alpha release. Try it on a test machine or in a VM.
+> **v3.2.1 (developer preview).** This is a ground-zero codebase and UI project: a foundation to keep building tools and features on. It is not a finished product and not a full alpha release. Try it on a test machine or in a VM.
 
 [![Release](https://img.shields.io/github/v/release/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor?color=176b3a)](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/total?color=0D4F4F)](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/releases)
@@ -30,7 +30,7 @@ HashaGO AI-Manager is a Windows desktop app for looking at what AI software runs
 
 It is plain C# and WinForms with no third-party dependencies, and it builds with the compiler that ships with Windows.
 
-<img src="docs/bilder/hasha.jpg" alt="Hasha Go, a shiba inu" width="150" align="left">
+<img src="docs/bilder/hasha.png" alt="Hashago, a shiba inu" width="150" align="left">
 
 *A tribute to my shiba inu Hashago*<br>
 **/shibdog**
@@ -87,8 +87,6 @@ Personal details in the screenshots are masked.
 | SIEM & Compliance | Cleaner |
 |---|---|
 | ![SIEM tab](docs/bilder/siem.png) | ![Cleaner tab](docs/bilder/cleaner.png) |
-
-![About tab](docs/bilder/about.png)
 
 ## Architecture
 
@@ -197,7 +195,7 @@ A checksum shows that a file is unchanged. It does not replace a code signature.
 
 ## Testing
 
-All 143 built-in self-tests pass in v3.2.0 (`hashago-ai-manager.exe --self-test`). In v3.1.1 an informal staged test on a single Windows 11 PC caught six scenarios: a fake local AI service, a tunnel tool, a disguised system process, a script in Startup, a malicious pickle file and a neutrally named Run key. These tests were done by the project itself and say little about other environments.
+All 143 built-in self-tests pass in v3.2.1 (`hashago-ai-manager.exe --self-test`). In v3.1.1 an informal staged test on a single Windows 11 PC caught six scenarios: a fake local AI service, a tunnel tool, a disguised system process, a script in Startup, a malicious pickle file and a neutrally named Run key. These tests were done by the project itself and say little about other environments.
 
 ## Known limitations
 

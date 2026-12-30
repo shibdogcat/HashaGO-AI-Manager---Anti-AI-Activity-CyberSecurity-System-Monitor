@@ -1,4 +1,4 @@
-HASHAGO AI-MANAGER v3.2.0 — INSTALLATION PACKAGE (DEVELOPER PREVIEW)
+HASHAGO AI-MANAGER v3.2.1 — INSTALLATION PACKAGE (DEVELOPER PREVIEW)
 Free Anti-AI CyberSecurity System Monitor
 HashaGO AI-Manager — Free to fork and completely open source!
 ================================================================================
@@ -33,6 +33,11 @@ VERIFICATION (CHECKSUMS):
    Check file integrity against CHECKSUMS.sha256 before deploying.
    You can also run 143 built-in security tests directly:
      hashago-ai-manager.exe --self-test
+
+NEW IN v3.2.1:
+- Photo: The About page shows a new, cleanly cut-out photo of Hashago on the panel background.
+- Credit: The credit now reads "A tribute to my shiba inu Hashago /shibdog".
+- Installer: The installer shows the same new photo.
 
 NEW IN v3.2.0:
 - Developer preview: HashaGO is shared as a ground-zero codebase and UI framework for the community to build on. It is free to fork and open source under the MIT license. It is a starting point, not a finished security product.
