@@ -228,12 +228,7 @@ Ideas, not promises:
 
 HashaGO is free and stays free. If you want to support the work, voluntary donations are welcome. They buy time for maintenance and testing. They unlock nothing extra and are not tax deductible.
 
-**Donations coming soon — star the repo to follow along.**
-
-<!-- Donation links are not set up yet. Uncomment when the accounts exist:
-- **[Ko-fi](https://ko-fi.com/KOFI_USERNAME)** for a one-time donation
-- **[Liberapay](https://liberapay.com/LIBERAPAY_USERNAME)** for recurring support
--->
+- **[Support HashaGO on Ko-fi](https://ko-fi.com/hashago)** for a one-time or monthly donation
 
 Bug reports, code and feedback help just as much.
 
