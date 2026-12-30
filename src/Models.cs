@@ -6,9 +6,9 @@ namespace HashaGoAiManager
     public static class AppMeta
     {
         public const string Name = "HashaGO AI-Manager";
-        public const string Version = "3.2.0";
+        public const string Version = "3.2.1";
         public const string RulesVersion = "2026.12.29-r3";
-        public const string BuildDate = "2026-12-29";
+        public const string BuildDate = "2026-12-30";
         public const string Edition = "Free Anti-AI CyberSecurity System Monitor";
         public const string Tagline = "Free Anti-AI CyberSecurity System Monitor";
         public const string ProductLine = "HashaGO AI-Manager \u2014 Free to fork and completely open source!";

@@ -10,6 +10,12 @@ namespace HashaGoAiManager
 @"HASHAGO AI-MANAGER — CHANGELOG
 ====================================================================
 
+VERSION 3.2.1 (2026-12-30) · Rules 2026.12.29-r3 — New photo and updated credit
+--------------------------------------------------------------------
+[1] PHOTO: The About page shows a new, cleanly cut-out photo of Hashago on the panel background.
+[2] CREDIT: The credit now reads ""A tribute to my shiba inu Hashago /shibdog"".
+[3] INSTALLER: The installer shows the same new photo.
+
 VERSION 3.2.0 (2026-12-29) · Rules 2026.12.29-r3 — Developer preview: English UI and built-in Cleaner
 --------------------------------------------------------------------
 [1] DEVELOPER PREVIEW: HashaGO is shared as a ground-zero codebase and UI framework for the community to build on. It is free to fork and open source under the MIT license. It is a starting point, not a finished security product.

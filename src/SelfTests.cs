@@ -1286,7 +1286,7 @@ namespace HashaGoAiManager
                     pa.ScanAllBrowserExtensions();
                     return pa.LastScanErrors != null;
                 });
-                Check(A, "110. Version number 3.2.0", () => AppMeta.Version == "3.2.0");
+                Check(A, "110. Version number 3.2.1", () => AppMeta.Version == "3.2.1");
                 Check(A, "111. The SIEM suite is created and runs fast and slow cycle", () =>
                 {
                     string d = Path.Combine(root, "svit"), w = Path.Combine(root, "bevakad");

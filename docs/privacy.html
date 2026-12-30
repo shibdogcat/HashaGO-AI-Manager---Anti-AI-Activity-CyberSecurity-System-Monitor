@@ -19,7 +19,12 @@ h2{font-size:16px;margin:18px 0 6px} a{color:#0b5d22}
 <h2>This website</h2>
 <p>This is a static page hosted on GitHub Pages. We do not run any scripts that collect data about you. GitHub, as the hosting provider, may process technical data such as IP addresses in its server logs for security and operation. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's Privacy Statement</a>.</p>
 <h2>The program</h2>
-<p>HashaGO AI-Manager runs locally on your own Windows computer. Its logs, settings and scan results stay on your computer. It sends no telemetry and has no "phone home" feature. Optional features you turn on yourself (for example importing the public CISA KEV vulnerability list, or the LAN controller/agent mode inside your own network) only contact the sources you choose.</p>
+<p>HashaGO AI-Manager runs locally on your own Windows computer. By default, its logs, settings and scan results stay on your computer. It sends no telemetry and has no "phone home" feature.</p>
+<ul>
+<li><b>CISA KEV import:</b> This only reads a local file that you select on your computer and saves a local copy. It does not contact CISA or any other server.</li>
+<li><b>Syslog forwarding:</b> This is off by default. If you turn it on, the program sends audit log entries over the network (UDP or TCP) directly to the syslog server and port you configure. The entries include your computer name and the action, target and details of each entry. You can also send a test message to that server.</li>
+<li><b>Network Shield:</b> If you use the LAN scan or the optional LAN controller/agent mode, the program communicates with devices on your own network.</li>
+</ul>
 <h2>Downloads</h2>
 <p>Downloads are served by GitHub Releases. GitHub may count downloads in aggregate. We receive no information about who downloaded the program.</p>
 <h2>Contact</h2>
