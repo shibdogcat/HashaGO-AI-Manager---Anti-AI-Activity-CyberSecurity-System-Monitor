@@ -222,14 +222,6 @@ Ideas, not promises:
 - A shared set of sample files for testing detections.
 - Splitting detection logic from the UI to make other platforms possible.
 
-## Donate
-
-HashaGO is free and stays free. If you want to support the work, voluntary donations are welcome. They buy time for maintenance and testing. They unlock nothing extra and are not tax deductible.
-
-**Donations are paused for now. Star the repo to follow along.**
-
-Bug reports, code and feedback help just as much.
-
 ## Contributing and security
 
 [Contributing — good first issues](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) · [Contributing guide](CONTRIBUTING.md) · [Discussions](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/discussions) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
