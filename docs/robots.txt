@@ -1,0 +1,6 @@
+# Crawlers only read robots.txt at the host root. This copy is informational
+# while the site lives under a project path on github.io.
+User-agent: *
+Allow: /
+
+Sitemap: https://shibdogcat.github.io/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/sitemap.xml

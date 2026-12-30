@@ -5,7 +5,11 @@
 > [!WARNING]
 > **v3.2.0 (developer preview).** This is a ground-zero codebase and UI project: a foundation to keep building tools and features on. It is not a finished product and not a full alpha release. Try it on a test machine or in a VM.
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor?color=176b3a)](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/total?color=0D4F4F)](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/releases)
+[![Build](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/actions/workflows/build.yml/badge.svg)](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/actions/workflows/build.yml)
+[![License: MIT](https://img.shields.io/github/license/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor?color=green)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor?style=flat&color=FF8C24)](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/stargazers)
 ![Status: developer preview](https://img.shields.io/badge/status-developer%20preview-orange.svg)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows%2010%2F11-blue.svg)
 
@@ -16,7 +20,7 @@
 **Windows 10/11 (64-bit):** run `HashaGO-AI-Manager-Setup.exe`. No administrator rights needed. Uninstall from Windows Settings → Apps.<br>
 Unsigned for now: click **More info → Run anyway**, or [verify the hash](#verify-sha-256).
 
-**macOS and Linux:** HashaGO currently runs on Windows 10/11. Mac & Linux ports are a great first contribution! [Open an issue](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/issues) or see [CONTRIBUTING.md](CONTRIBUTING.md).
+**macOS and Linux:** HashaGO currently runs on Windows 10/11. Mac & Linux ports are a great first contribution! Join the [Linux port design discussion](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/issues/11), [open an issue](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/issues) or see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Other options: [portable zip](#install-a-prebuilt-package) · [PowerShell one-liner](#powershell-one-liner-advanced) · [build from source](#build-from-source)
 
@@ -35,7 +39,17 @@ It is plain C# and WinForms with no third-party dependencies, and it builds with
 
 ![Overview tab](docs/bilder/overview.png)
 
+## Why HashaGO?
+
+- **See what AI runs on a PC.** Local LLM servers, AI apps, agents and MCP configs are scattered across processes, ports and config files. HashaGO puts them in one window.
+- **A running start.** Instead of an empty repo, you get a working desktop app with discovery, scanning, rules, logging and a UI to extend.
+- **Easy to read and build.** Plain C# and WinForms, no third-party packages, and it compiles with the compiler included in Windows.
+- **Local and cautious.** No telemetry. Countermeasures only log by default.
+- **Open about its limits.** The [known limitations](#known-limitations) are listed up front, and the MIT license lets you take the code anywhere.
+
 ## Help wanted
+
+**[Contributing — good first issues](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22)** · [All open issues](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/issues) · [Discussions](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/discussions)
 
 Contributors are welcome in all of these areas. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
 
@@ -225,7 +239,7 @@ Bug reports, code and feedback help just as much.
 
 ## Contributing and security
 
-[Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
+[Contributing — good first issues](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) · [Contributing guide](CONTRIBUTING.md) · [Discussions](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/discussions) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
 
 ## Inspiration
 

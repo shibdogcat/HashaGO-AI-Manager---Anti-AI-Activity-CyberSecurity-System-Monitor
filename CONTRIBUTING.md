@@ -6,6 +6,8 @@ Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md). Report s
 
 ## Getting started
 
+Looking for something small? Browse the [good first issues](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22). For questions and ideas, use [Discussions](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/discussions).
+
 1. Search existing issues before opening a new one.
 2. Open an issue and describe the idea before starting a larger change.
 3. Fork the repository and create a branch.
