@@ -157,7 +157,7 @@ The app is installed to `%LOCALAPPDATA%\HashaGO-AI Manager` with shortcuts on th
 **Optional hardened install** (administrator) copies the app to `%ProgramFiles%` and starts it elevated at logon:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install-hardened-service.ps1 -ExpectedSha256 34cec1386875664f3a85d004ba72702e1721e1022ae740e49ba6a8fb02fef246
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install-hardened-service.ps1 -ExpectedSha256 a2741a6e634aaab285c279fe9e8e11b253d530d239d269d3c3f744d10b147cd2
 ```
 
 **Uninstall:** press *Restore* first if a lockdown is active. For a hardened install, run `install-hardened-service.ps1 -RemoveHardening` first.
@@ -174,13 +174,13 @@ Add `-KeepData` to keep rules and logs.
 
 | File | SHA-256 |
 |---|---|
-| `HashaGO-AI-Manager-Setup.exe` | `8e3cb2adda7916595ab1e51d4c2e6b205acd6287f92f280d2efcaa76b1311aa0` |
-| `HashaGO-AI-Manager-v3.2.0.zip` | `a377228986c19f920044867ff203f094a939f1bcb2ae28dc9d263cd59a931bbd` |
-| `hashago-ai-manager.exe` | `34cec1386875664f3a85d004ba72702e1721e1022ae740e49ba6a8fb02fef246` |
+| `HashaGO-AI-Manager-Setup.exe` | `f3400b12738edc8e735217ebf929d1dd3c035a17ad95aa8d61d388ba6fa8b5ed` |
+| `HashaGO-AI-Manager-v3.2.1.zip` | `4a1dd8b4957ddf7189eb17b3a73fdf52475c20cfdc8fb7bf3445027410034206` |
+| `hashago-ai-manager.exe` | `a2741a6e634aaab285c279fe9e8e11b253d530d239d269d3c3f744d10b147cd2` |
 
 ```powershell
 (Get-FileHash .\HashaGO-AI-Manager-Setup.exe -Algorithm SHA256).Hash
-(Get-FileHash .\HashaGO-AI-Manager-v3.2.0.zip -Algorithm SHA256).Hash
+(Get-FileHash .\HashaGO-AI-Manager-v3.2.1.zip -Algorithm SHA256).Hash
 
 # Check every file in the extracted folder
 Get-Content .\CHECKSUMS.sha256 | ForEach-Object {
