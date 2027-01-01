@@ -81,7 +81,7 @@ NEW IN v3.1.0:
 - Self-tests: 113 built-in self-tests (#63–#113 new).
 
 NEW IN v3.0.1:
-- Grok Bot is now detected as external AI: the External AI LED is GREEN (ACTIVE)
+- Grok Bot is now detected as external AI: the Cloud AI LED is GREEN (ACTIVE)
   while Grok Bot runs and RED (BLOCKED) during "Block all AI".
 - Anti-spoofing: self-protection requires a verified path (C:\Windows\ for Windows
   core processes, the program folder for HashaGO). Renamed AI processes in
@@ -92,8 +92,8 @@ NEW IN v3.0.1:
 NEW IN v3.0.0:
 - The system monitor (hashagosysmon) is fully built into HashaGO AI-Manager: one
   program instead of two, with all gauges (CPU, GPU, RAM, VRAM, Net,
-  Camera, Mic, Wi-Fi, Ethernet, Bluetooth, Internal AI, External AI).
-- The AI LEDs (Internal AI & External AI) are directly linked to total AI lockdown
+  Camera, Mic, Wi-Fi, Ethernet, Bluetooth, Local AI, Cloud AI).
+- The AI LEDs (Local AI & Cloud AI) are directly linked to total AI lockdown
   and immediately turn RED (BLOCKED) when "Block all AI" is active.
 - install.ps1 cleans up the legacy standalone hashagosysmon.exe and its old
   Startup shortcut and adds a clean Startup entry for HashaGO AI-Manager.

@@ -6,6 +6,15 @@ Matches the changelog built into the app (`src/ChangelogData.cs`). Older entries
 
 - Nothing yet.
 
+## v3.2.2 (2027-01-01)
+
+- **System Monitor labels:** Renamed **Internal AI** to **Local AI** and **External AI** to **Cloud AI** in the HUD, self-tests and documentation.
+- **Full Cleaner port:** Added user & admin CrashDumps/WER cleanup, opt-in Recycle Bin emptying (size preview + confirmation), editable background app closer (hard-coded protected list + windowed-app confirmation), memory working-set trim & admin standby purge, admin drive optimization (`defrag C: /O`), undoable High/Ultimate performance power plan, before/after RAM & C: space stats, Preview-only dry run mode, timestamped run logs, and a **Restart as administrator** button.
+- **CPU Optimizer:** New sub-tab under Cleaner to sample top CPU processes (~2 s), lower chosen non-essential background apps to Below Normal, and restore all original priorities with one click. No registry tweaks, no services disabled, nothing automatic.
+- **Allowlisted processes & integrity:** Allowlisted processes no longer count toward **High risk** / **Unsafe** or **Needs review** (while staying visible as **Allowed by you** with their original score and reasons), and their routine exposed-port alerts are suppressed. Reverse tunnels, masquerading system processes, and SHA-256 binary changes since allowlisting are never silenced. Added Moonshot AI's EV certificate publisher name to trusted publishers.
+- **Clickable Needs review:** Clicking the **Needs review** badge jumps straight to the items requiring action (or opens a cause chooser when multiple causes exist). The KPI Filter list now auto-selects the first item and provides immediate **Allow**, **Block**, **Pause**, and **Open tab** buttons.
+- **Self-tests:** 153 built-in self-tests (#144–#153 new).
+
 ## v3.2.1 (developer preview) · 2026-12-30 · Rules 2026.12.29-r3 — New photo and updated credit
 - **Photo:** The About page shows a new, cleanly cut-out photo of Hashago on the panel background.
 - **Credit:** The credit now reads "A tribute to my shiba inu Hashago /shibdog".

@@ -108,7 +108,7 @@ namespace HashaGoAiManager
             {
                 "Microsoft Corporation", "Microsoft Windows", "OpenAI", "Anthropic",
                 "Google LLC", "NVIDIA Corporation", "Anysphere", "Ollama",
-                "Moonshot", "xAI", "GitHub", "Mozilla Corporation"
+                "Moonshot", "北京月之暗面科技有限公司", "xAI", "GitHub", "Mozilla Corporation"
             });
 
             AddProc("ollama", "Ollama local LLM engine", "local_llm", true, false, "medium",

@@ -6,9 +6,9 @@ namespace HashaGoAiManager
     public static class AppMeta
     {
         public const string Name = "HashaGO AI-Manager";
-        public const string Version = "3.2.1";
-        public const string RulesVersion = "2026.12.29-r3";
-        public const string BuildDate = "2026-12-30";
+        public const string Version = "3.2.2";
+        public const string RulesVersion = "2027.01.01-r1";
+        public const string BuildDate = "2027-01-01";
         public const string Edition = "Free Anti-AI CyberSecurity System Monitor";
         public const string Tagline = "Free Anti-AI CyberSecurity System Monitor";
         public const string ProductLine = "HashaGO AI-Manager \u2014 Free to fork and completely open source!";
@@ -34,6 +34,7 @@ namespace HashaGoAiManager
         public string Verdict { get; set; }
         public bool Allowlisted { get; set; }
         public bool Blocked { get; set; }
+        public string AllowedSha256 { get; set; }
     }
 
     public class PolicyDecision
@@ -77,6 +78,7 @@ namespace HashaGoAiManager
         public string SyslogHost { get; set; }
         public int SyslogPort { get; set; }
         public string SyslogProtocol { get; set; }
+        public List<string> CleanerBackgroundApps { get; set; }
 
         public AppSettings()
         {
@@ -133,6 +135,7 @@ namespace HashaGoAiManager
         public string Verdict { get; set; }
         public string Reason { get; set; }
         public bool IsSuspended { get; set; }
+        public bool HashChangedSinceAllow { get; set; }
         public PolicyDecision Decision { get; set; }
         public bool IsConfirmedAi { get; set; } // confirmed AI hit (required for termination on lockdown)
         public bool IsTunnel { get; set; }
@@ -319,6 +322,8 @@ namespace HashaGoAiManager
         public string MitreAtlas { get; set; }
         public string OwaspTag { get; set; }
         public int Score { get; set; }
+        public string SourceProcessName { get; set; }
+        public int SourcePid { get; set; }
     }
 
     public class IntegrityItem
