@@ -161,7 +161,6 @@ namespace HashaGoAiManager
                         });
                     }
                 }
-            }
 
                 // SIGMA-MCP-001: Hidden child python reading stdin (MIOU stage-2 pattern)
                 if ((exe == "python.exe" || exe == "pythonw.exe") && (parent == "python.exe" || parent == "pythonw.exe") &&
