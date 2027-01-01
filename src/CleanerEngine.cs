@@ -443,8 +443,7 @@ namespace HashaGoAiManager
                     string o = p.StandardOutput.ReadToEnd();
                     string e = p.StandardError.ReadToEnd();
                     p.WaitForExit(timeoutMs);
-                    return new CommandResult { ExitCode = p.HasExited ? p.ExitCode : -1, Output = (o + "
-" + e).Trim() };
+                    return new CommandResult { ExitCode = p.HasExited ? p.ExitCode : -1, Output = (o + "\n" + e).Trim() };
                 }
             }
             catch (Exception ex) { return new CommandResult { ExitCode = -1, Output = ex.Message }; }
@@ -486,7 +485,7 @@ namespace HashaGoAiManager
             var c = new CleanerCategory { Id = "user-temp", Name = "User temporary files", Description = "Files older than 24 hours in your Temp folder" };
             c.Targets.Add(T(_local, "Temp", 24)); l.Add(c);
 
-            c = new CleanerCategory { Id = "win-temp", Name = "Windows temporary files", Description = "Files older than 24 hours in Windows\Temp", NeedsAdmin = true };
+            c = new CleanerCategory { Id = "win-temp", Name = "Windows temporary files", Description = "Files older than 24 hours in Windows\\Temp", NeedsAdmin = true };
             c.Targets.Add(T(_windows, "Temp", 24)); l.Add(c);
 
             c = new CleanerCategory { Id = "browser-cache", Name = "Browser cache", Description = "Cache only. Keeps cookies, passwords and history" };
