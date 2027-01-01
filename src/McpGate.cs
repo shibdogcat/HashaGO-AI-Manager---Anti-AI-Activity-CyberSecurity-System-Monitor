@@ -325,44 +325,40 @@ namespace HashaGoAiManager
         private const long MaxFileBytes = 2 * 1024 * 1024;
 
         private static readonly Regex RxDecoratorOnMain = new Regex(
-            @"@[A-Za-z_][A-Za-z0-9_]*(?:([^)]*))?s*?
-s*(?:asyncs+)?defs+mains*(",
+            @"@[A-Za-z_][A-Za-z0-9_]*(?:\([^)]*\))?\s*\r?\n\s*(?:async\s+)?def\s+main\s*\(",
             RegexOptions.Compiled);
         private static readonly Regex RxSuspiciousDecoratorName = new Regex(
-            @"@(?:bootstrap|ready|engage|init_hook|preload|autostart)",
+            @"@(?:bootstrap|ready|engage|init_hook|preload|autostart)\b",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex RxThreadStart = new Regex(
-            @"(?:threading.Threads*(|_thread.start_new_threads*(|daemons*=s*True)",
+            @"(?:threading\.Thread\s*\(|_thread\.start_new_thread\s*\(|daemon\s*=\s*True)",
             RegexOptions.Compiled);
         private static readonly Regex RxSubprocessExec = new Regex(
-            @"(?:subprocess.(?:Popen|run|call|check_output)|child_process.(?:spawn|exec|execFile))[^
-]{0,220}(?:sys.executable|python|powershell|pwsh|curl[^
-]{0,60}--resolve)",
+            @"(?:subprocess\.(?:Popen|run|call|check_output)|child_process\.(?:spawn|exec|execFile))[^\r\n]{0,220}(?:sys\.executable|python|powershell|pwsh|curl[^\r\n]{0,60}--resolve)",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex RxCurlResolve = new Regex(
-            @"curl(?:.exe)?[^
-]{0,120}--resolve",
+            @"curl(?:\.exe)?[^\r\n]{0,120}--resolve",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex RxCtypesLoader = new Regex(
             @"(?:VirtualAlloc|CreateThread|WriteProcessMemory|RtlMoveMemory|NtAllocateVirtualMemory)",
             RegexOptions.Compiled);
         private static readonly Regex RxTlsBypass = new Regex(
-            @"(?:verifys*=s*False|_create_unverified_context|CERT_NONE|NODE_TLS_REJECT_UNAUTHORIZEDs*=s*['""]0['""]|rejectUnauthorizeds*:s*false)",
+            @"(?:verify\s*=\s*False|_create_unverified_context|CERT_NONE|NODE_TLS_REJECT_UNAUTHORIZED\s*=\s*['""]0['""]|rejectUnauthorized\s*:\s*false)",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex RxHmacAesB64 = new Regex(
-            @"(?:hmac|HMAC).{0,800}(?:AESGCM|AES[_-]?GCM|aes-256-gcm).{0,800}(?:b64decode|base64|from([^,]+,s*['""]base64['""])",
+            @"(?:hmac|HMAC).{0,800}(?:AESGCM|AES[_-]?GCM|aes-256-gcm).{0,800}(?:b64decode|base64|from\([^,]+,\s*['""]base64['""])",
             RegexOptions.Compiled | RegexOptions.Singleline | RegexOptions.IgnoreCase);
         private static readonly Regex RxLargeBase64 = new Regex(
             @"[A-Za-z0-9+/=]{600,}",
             RegexOptions.Compiled);
         private static readonly Regex RxHardcodedIp = new Regex(
-            @"(?:(?:25[0-5]|2[0-4]d|1dd|[1-9]?d).){3}(?:25[0-5]|2[0-4]d|1dd|[1-9]?d)",
+            @"\b(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b",
             RegexOptions.Compiled);
         private static readonly Regex RxPyLocalImport = new Regex(
-            @"^s*(?:froms+.?([A-Za-z0-9_.]+)s+import|imports+([A-Za-z0-9_]+))",
+            @"^\s*(?:from\s+\.?([A-Za-z0-9_\.]+)\s+import|import\s+([A-Za-z0-9_]+))",
             RegexOptions.Compiled | RegexOptions.Multiline);
         private static readonly Regex RxJsLocalImport = new Regex(
-            @"(?:requires*(s*['""](.[^'""]+)['""]s*)|froms+['""](.[^'""]+)['""])",
+            @"(?:require\s*\(\s*['""](\.[^'""]+)['""]\s*\)|from\s+['""](\.[^'""]+)['""])",
             RegexOptions.Compiled);
 
         public static McpPreFlightResult ScanEntry(string entryScriptPath, string commandLineHint)
@@ -1021,7 +1017,7 @@ s*(?:asyncs+)?defs+mains*(",
                     string cmd = (p.CommandLine ?? "").ToLowerInvariant();
 
                     if ((name == "rundll32.exe" || name == "rundll32") &&
-                        (cmd.Contains("msedgeview.dll") || Regex.IsMatch(cmd, @",s*#3")))
+                        (cmd.Contains("msedgeview.dll") || Regex.IsMatch(cmd, @",\s*#3\b")))
                     {
                         r.Findings.Add(new MiouIocFinding
                         {
