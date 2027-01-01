@@ -449,8 +449,8 @@ namespace HashaGoAiManager
             string intLabel = _aiState != null ? _aiState.InternalLabel : "OFF";
             string extLabel = _aiState != null ? _aiState.ExternalLabel : "OFF";
 
-            DrawLampRow(g, baseY, 5, "Internal AI", (int)intState, intLabel, intState == AiLedState.Blocked ? ColLampRed : (intState == AiLedState.Active ? ColLampGreen : ColTextDim));
-            DrawLampRow(g, baseY, 6, "External AI", (int)extState, extLabel, extState == AiLedState.Blocked ? ColLampRed : (extState == AiLedState.Active ? ColLampGreen : ColTextDim));
+            DrawLampRow(g, baseY, 5, "Local AI", (int)intState, intLabel, intState == AiLedState.Blocked ? ColLampRed : (intState == AiLedState.Active ? ColLampGreen : ColTextDim));
+            DrawLampRow(g, baseY, 6, "Cloud AI", (int)extState, extLabel, extState == AiLedState.Blocked ? ColLampRed : (extState == AiLedState.Active ? ColLampGreen : ColTextDim));
 
             // Rows 7..11: Camera, Mic, Wi-Fi, Ethernet, Bluetooth
             DrawLampRow(g, baseY, 7, "Camera", _hwLamps.Camera, _hwLamps.Camera == SysMonHardwareLamps.GREEN ? "ON" : "OFF", ColText);

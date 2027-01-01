@@ -17,9 +17,31 @@ namespace HashaGoAiManager
         public object Source;
     }
 
+    public class NeedsReviewCause
+    {
+        public string Key;
+        public string Label;
+        public int Count;
+        public string TargetTab;
+        public string FilterKey;
+    }
+
+    public class NeedsReviewSummary
+    {
+        public int UnsafeProcCount;
+        public int HighRiskProcCount;
+        public int UnsafeModelCount;
+        public int AlertCount;
+        public List<NeedsReviewCause> Causes = new List<NeedsReviewCause>();
+        public bool NeedsReview
+        {
+            get { return UnsafeProcCount > 0 || HighRiskProcCount > 0 || UnsafeModelCount > 0 || AlertCount > 0; }
+        }
+    }
+
     /// <summary>
-    /// v2.1.1: Single source of truth for the Overview status boxes (Items, Trusted, Unknown,
-    /// Unsafe, High risk, Remote/Tunnel) so the number on each box matches the list it opens.
+    /// Single source of truth for the Overview status boxes (Items, Trusted, Unknown,
+    /// Unsafe, High risk, Remote/Tunnel) and Needs review summary so the counts match the lists.
     /// </summary>
     public static class DashboardFilters
     {
@@ -53,11 +75,25 @@ namespace HashaGoAiManager
                 case Poster: return "All Monitored Items: AI/Remote Processes + Network Connections.";
                 case Trovardiga: return "Processes classified as trusted (known/signed or AI approved by you).";
                 case Okanda: return "Processes classified as unknown (not verified).";
-                case Osakra: return "Unsafe processes + unsafe AI model files.";
-                case Hogrisk: return "High-risk processes (risk score ≥ 70) + alerts with severity HIGH or CRITICAL.";
+                case Osakra: return "Unsafe processes (excluding allowlisted without integrity issues) + unsafe AI model files.";
+                case Hogrisk: return "High-risk processes (risk score >= 70, excluding allowlisted without integrity issues) + HIGH/CRITICAL alerts.";
                 case Fjarr: return "Remote access processes + tunnel/remote connections in the network.";
                 default: return "";
             }
+        }
+
+        /// <summary>
+        /// True when the process is explicitly allowlisted by the user and has no integrity issue
+        /// (not a reverse tunnel, not a masquerading system process, and binary hash has not changed).
+        /// </summary>
+        public static bool IsAllowlistedWithoutIntegrityIssue(ProcessFinding p)
+        {
+            if (p == null || p.Decision == null) return false;
+            if (p.Decision.Status != EffectiveStatus.Allowlisted) return false;
+            if (p.IsTunnel) return false;
+            if (string.Equals(p.Category, "spoofing", StringComparison.OrdinalIgnoreCase)) return false;
+            if (p.HashChangedSinceAllow) return false;
+            return true;
         }
 
         private static List<ProcessFinding> Procs(ScanReport r)
@@ -82,16 +118,46 @@ namespace HashaGoAiManager
             return a != null && (a.Severity == "CRITICAL" || a.Severity == "HIGH");
         }
 
+        public static bool IsUnsafeProcess(ProcessFinding p)
+        {
+            return p != null && p.Verdict == "unsafe" && !IsAllowlistedWithoutIntegrityIssue(p);
+        }
+
+        public static bool IsHighRiskProcess(ProcessFinding p)
+        {
+            return p != null && (p.RiskScore >= 70 || p.HashChangedSinceAllow) && !IsAllowlistedWithoutIntegrityIssue(p);
+        }
+
+        public static NeedsReviewSummary ComputeNeedsReview(ScanReport r)
+        {
+            var s = new NeedsReviewSummary();
+            if (r == null) return s;
+            s.UnsafeProcCount = Procs(r).Count(IsUnsafeProcess);
+            s.HighRiskProcCount = Procs(r).Count(IsHighRiskProcess);
+            s.UnsafeModelCount = Models(r).Count(m => m.Verdict == "unsafe");
+            s.AlertCount = Alerts(r).Count;
+
+            if (s.UnsafeProcCount > 0)
+                s.Causes.Add(new NeedsReviewCause { Key = "unsafe_procs", Label = "Unsafe processes", Count = s.UnsafeProcCount, TargetTab = "Processes", FilterKey = Osakra });
+            if (s.HighRiskProcCount > 0)
+                s.Causes.Add(new NeedsReviewCause { Key = "high_procs", Label = "High-risk processes", Count = s.HighRiskProcCount, TargetTab = "Processes", FilterKey = Hogrisk });
+            if (s.UnsafeModelCount > 0)
+                s.Causes.Add(new NeedsReviewCause { Key = "unsafe_models", Label = "Unsafe AI model files", Count = s.UnsafeModelCount, TargetTab = "Models & MCP", FilterKey = Osakra });
+            if (s.AlertCount > 0)
+                s.Causes.Add(new NeedsReviewCause { Key = "alerts", Label = "Security alerts", Count = s.AlertCount, TargetTab = "Filter list", FilterKey = Hogrisk });
+            return s;
+        }
+
         /// <summary>The count shown on the status box.</summary>
         public static int Count(ScanReport r, string key)
         {
             switch (key)
             {
                 case Poster: return Procs(r).Count + Net(r).Count;
-                case Trovardiga: return Procs(r).Count(p => p.Verdict == "trusted");
-                case Okanda: return Procs(r).Count(p => p.Verdict == "unknown");
-                case Osakra: return Procs(r).Count(p => p.Verdict == "unsafe") + Models(r).Count(m => m.Verdict == "unsafe");
-                case Hogrisk: return Procs(r).Count(p => p.RiskScore >= 70) + Alerts(r).Count(IsHighAlert);
+                case Trovardiga: return Procs(r).Count(p => p.Verdict == "trusted" || IsAllowlistedWithoutIntegrityIssue(p));
+                case Okanda: return Procs(r).Count(p => p.Verdict == "unknown" && !IsAllowlistedWithoutIntegrityIssue(p));
+                case Osakra: return Procs(r).Count(IsUnsafeProcess) + Models(r).Count(m => m.Verdict == "unsafe");
+                case Hogrisk: return Procs(r).Count(IsHighRiskProcess) + Alerts(r).Count(IsHighAlert);
                 case Fjarr: return Procs(r).Count(p => p.IsRemoteAccess) + Net(r).Count(n => n.IsTunnel);
                 default: return 0;
             }
@@ -104,13 +170,16 @@ namespace HashaGoAiManager
 
         private static DashboardItem FromProcess(ProcessFinding p)
         {
+            bool allowed = IsAllowlistedWithoutIntegrityIssue(p);
+            string verdict = allowed ? "Allowed by you" : (p.HashChangedSinceAllow ? "HASH CHANGED" : (p.Verdict ?? ""));
+            string risk = RiskText(p.RiskLevel, p.RiskScore) + (allowed ? " (allowed)" : "");
             return new DashboardItem
             {
                 Type = "Process",
                 Name = (p.Name ?? "") + " (PID " + p.Pid + ")" + (p.IsSuspended ? " [PAUSED]" : ""),
                 Category = p.Category ?? "",
-                Verdict = p.Verdict ?? "",
-                Risk = RiskText(p.RiskLevel, p.RiskScore),
+                Verdict = verdict,
+                Risk = risk,
                 Details = (p.IsSigned ? ("✓ " + p.Publisher) : "✗ Unsigned") + " · " + (p.Reason ?? "") +
                           (string.IsNullOrEmpty(p.ExePath) ? "" : " · " + p.ExePath),
                 TargetTab = "Processes",
@@ -153,6 +222,10 @@ namespace HashaGoAiManager
         {
             string tags = (!string.IsNullOrEmpty(a.MitreAtlas) ? a.MitreAtlas : "") +
                           (!string.IsNullOrEmpty(a.OwaspTag) ? " / " + a.OwaspTag : "");
+            string tab = "Overview";
+            if (a.Category == "File integrity") tab = "SIEM & Compliance";
+            else if (a.Category == "Exposed AI port" || a.Category == "Reverse Tunnel") tab = "Network";
+            else if (a.Category == "Binary Integrity" || a.Category == "Masquerading" || a.Category == "Remote access") tab = "Processes";
             return new DashboardItem
             {
                 Type = "Alert",
@@ -161,7 +234,7 @@ namespace HashaGoAiManager
                 Verdict = a.Severity ?? "",
                 Risk = (a.Severity ?? "") + " (" + a.Score + ")",
                 Details = (a.Details ?? "") + (tags.Length > 0 ? " · " + tags : ""),
-                TargetTab = a.Category == "File integrity" ? "SIEM & Compliance" : "Overview",
+                TargetTab = tab,
                 Source = a
             };
         }
@@ -177,30 +250,32 @@ namespace HashaGoAiManager
                     foreach (var n in Net(r)) list.Add(FromNetwork(n));
                     break;
                 case Trovardiga:
-                    foreach (var p in Procs(r).Where(p => p.Verdict == "trusted")) list.Add(FromProcess(p));
+                    foreach (var p in Procs(r).Where(x => x.Verdict == "trusted" || IsAllowlistedWithoutIntegrityIssue(x))) list.Add(FromProcess(p));
                     break;
                 case Okanda:
-                    foreach (var p in Procs(r).Where(p => p.Verdict == "unknown")) list.Add(FromProcess(p));
+                    foreach (var p in Procs(r).Where(x => x.Verdict == "unknown" && !IsAllowlistedWithoutIntegrityIssue(x))) list.Add(FromProcess(p));
                     break;
                 case Osakra:
-                    foreach (var p in Procs(r).Where(p => p.Verdict == "unsafe")) list.Add(FromProcess(p));
-                    foreach (var m in Models(r).Where(m => m.Verdict == "unsafe")) list.Add(FromModel(m));
+                    foreach (var p in Procs(r).Where(IsUnsafeProcess)) list.Add(FromProcess(p));
+                    foreach (var m in Models(r).Where(x => x.Verdict == "unsafe")) list.Add(FromModel(m));
                     break;
                 case Hogrisk:
-                    foreach (var p in Procs(r).Where(p => p.RiskScore >= 70)) list.Add(FromProcess(p));
+                    foreach (var p in Procs(r).Where(IsHighRiskProcess)) list.Add(FromProcess(p));
                     foreach (var a in Alerts(r).Where(IsHighAlert)) list.Add(FromAlert(a));
                     break;
                 case Fjarr:
-                    foreach (var p in Procs(r).Where(p => p.IsRemoteAccess)) list.Add(FromProcess(p));
-                    foreach (var n in Net(r).Where(n => n.IsTunnel)) list.Add(FromNetwork(n));
+                    foreach (var p in Procs(r).Where(x => x.IsRemoteAccess)) list.Add(FromProcess(p));
+                    foreach (var n in Net(r).Where(x => x.IsTunnel)) list.Add(FromNetwork(n));
                     break;
             }
             return list;
         }
 
-        public static string BannerText(ScanReport r, string key, int shown)
+        public static string BannerText(ScanReport r, string key, int shownCount)
         {
-            return "Filter active: " + DisplayName(key) + " (" + shown + " items) — " + Description(key);
+            string title = DisplayName(key);
+            string desc = Description(key);
+            return "Filter active: " + title + " (" + shownCount + " items) — " + desc;
         }
     }
 }

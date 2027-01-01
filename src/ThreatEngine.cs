@@ -247,7 +247,9 @@ namespace HashaGoAiManager
                     });
                 }
 
-                if (p.IsAi && (report.ActiveCameraUsers > 0 || report.ActiveMicUsers > 0) && !totalLockdownActive)
+                bool allowedClean = DashboardFilters.IsAllowlistedWithoutIntegrityIssue(p);
+
+                if (p.IsAi && !allowedClean && (report.ActiveCameraUsers > 0 || report.ActiveMicUsers > 0) && !totalLockdownActive)
                 {
                     report.Alerts.Add(new ThreatAlert
                     {
@@ -258,12 +260,14 @@ namespace HashaGoAiManager
                         Details = "Active camera users: " + report.ActiveCameraUsers + ", microphone: " + report.ActiveMicUsers + ".",
                         MitreAtlas = "AML.T0126",
                         OwaspTag = "LLM02",
-                        Score = 62
+                        Score = 62,
+                        SourceProcessName = p.Name,
+                        SourcePid = p.Pid
                     });
                 }
 
-                bool allowed = p.Decision != null && p.Decision.Status == EffectiveStatus.Allowlisted;
-                if (p.IsRemoteAccess && !allowed && (p.IsTunnel || p.RiskScore >= RemoteAlertThreshold))
+                // Integrity problems (tunnels, masquerading, binary hash changed) are NEVER silenced by allowlist.
+                if (p.IsTunnel || (p.IsRemoteAccess && !allowedClean && p.RiskScore >= RemoteAlertThreshold))
                 {
                     report.Alerts.Add(new ThreatAlert
                     {
@@ -274,20 +278,41 @@ namespace HashaGoAiManager
                         Details = p.Reason + " | Path: " + p.ExePath,
                         MitreAtlas = "AML.T0072",
                         OwaspTag = "ASI07",
-                        Score = p.RiskScore
+                        Score = p.RiskScore,
+                        SourceProcessName = p.Name,
+                        SourcePid = p.Pid
                     });
                 }
                 if (p.Category == "spoofing")
                 {
-                    report.Alerts.Add(new ThreatAlert { Timestamp = DateTime.Now, Severity = "HIGH", Category = "Masquerading", Title = "Masquerading system process: " + p.Name + " (PID " + p.Pid + ")", Details = "Path: " + p.ExePath, MitreAtlas = "AML.T0074", OwaspTag = "ASI03", Score = p.RiskScore });
+                    report.Alerts.Add(new ThreatAlert { Timestamp = DateTime.Now, Severity = "HIGH", Category = "Masquerading", Title = "Masquerading system process: " + p.Name + " (PID " + p.Pid + ")", Details = "Path: " + p.ExePath, MitreAtlas = "AML.T0074", OwaspTag = "ASI03", Score = p.RiskScore, SourceProcessName = p.Name, SourcePid = p.Pid });
+                }
+                if (p.HashChangedSinceAllow)
+                {
+                    report.Alerts.Add(new ThreatAlert
+                    {
+                        Timestamp = DateTime.Now,
+                        Severity = "CRITICAL",
+                        Category = "Binary Integrity",
+                        Title = "Allowlisted binary changed (SHA-256 mismatch): " + p.Name + " (PID " + p.Pid + ")",
+                        Details = "The executable SHA-256 differs from when the allowlist rule was saved. Path: " + p.ExePath,
+                        MitreAtlas = "AML.T0010",
+                        OwaspTag = "ASI03",
+                        Score = 90,
+                        SourceProcessName = p.Name,
+                        SourcePid = p.Pid
+                    });
                 }
             }
 
+            var allowlistedPids = new HashSet<int>(report.Processes.Where(DashboardFilters.IsAllowlistedWithoutIntegrityIssue).Select(p => p.Pid));
             foreach (var n in report.Network)
             {
-                if (n.RiskScore > maxScore) maxScore = n.RiskScore;
+                bool netAllowed = allowlistedPids.Contains(n.Pid) || (n.Decision != null && n.Decision.Status == EffectiveStatus.Allowlisted);
+                if (!netAllowed && n.RiskScore > maxScore) maxScore = n.RiskScore;
                 if (n.IsTunnel)
                 {
+                    if (n.RiskScore > maxScore) maxScore = n.RiskScore;
                     report.Alerts.Add(new ThreatAlert
                     {
                         Timestamp = DateTime.Now,
@@ -297,10 +322,12 @@ namespace HashaGoAiManager
                         Details = n.EndpointLabel,
                         MitreAtlas = n.MitreAtlas ?? "AML.T0072",
                         OwaspTag = n.OwaspTag ?? "ASI07",
-                        Score = n.RiskScore
+                        Score = n.RiskScore,
+                        SourceProcessName = n.ProcessName,
+                        SourcePid = n.Pid
                     });
                 }
-                else if (n.IsLanExposed)
+                else if (n.IsLanExposed && !netAllowed)
                 {
                     report.Alerts.Add(new ThreatAlert
                     {
@@ -311,7 +338,9 @@ namespace HashaGoAiManager
                         Details = "The service listens on all NICs instead of 127.0.0.1/::1.",
                         MitreAtlas = n.MitreAtlas ?? "AML.T0132",
                         OwaspTag = n.OwaspTag ?? "ASI05",
-                        Score = n.RiskScore
+                        Score = n.RiskScore,
+                        SourceProcessName = n.ProcessName,
+                        SourcePid = n.Pid
                     });
                 }
             }

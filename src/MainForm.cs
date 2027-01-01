@@ -56,6 +56,8 @@ namespace HashaGoAiManager
         private Label _lblSubtitle;
         private Label _lblPolicyBadge;
         private Label _lblFackBadge;
+        private ToolTip _badgeTip = new ToolTip();
+        private CheckBox _chkProcOnlyRisky;
         private BevelPanel _bannerPanel;
         private Label _lblBanner;
         private Label _lblStatusLeft;
@@ -337,8 +339,11 @@ namespace HashaGoAiManager
                 ForeColor = RetroColors.TextDark,
                 BorderStyle = BorderStyle.FixedSingle,
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
-                Margin = new Padding(6, 0, 0, 0)
+                Margin = new Padding(6, 0, 0, 0),
+                Cursor = Cursors.Hand
             };
+            _lblFackBadge.Click += (s, e) => OnNeedsReviewClicked();
+            _badgeTip.SetToolTip(_lblFackBadge, "Click to review items needing attention");
 
             _lblPolicyBadge = new Label
             {
@@ -684,6 +689,9 @@ namespace HashaGoAiManager
             addBtn("Pause", 74, async (s, e) => await ActOnSelectedProcess("suspend"));
             addBtn("Resume", 92, async (s, e) => await ActOnSelectedProcess("resume"));
             addBtn("Kill PID", 98, async (s, e) => await ActOnSelectedProcess("kill"));
+            _chkProcOnlyRisky = new CheckBox { Text = "High risk / Unsafe only", Location = new Point(bx + 8, 11), AutoSize = true, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
+            _chkProcOnlyRisky.CheckedChanged += (s, e) => PopulateProcessGrid();
+            bar.Controls.Add(_chkProcOnlyRisky);
 
             _gridProcs = CreateRetroGrid();
             _gridProcs.Columns.Add("Pid", "PID");
@@ -723,8 +731,8 @@ namespace HashaGoAiManager
 
             if (action == "allow")
             {
-                _policy.SetAllow(pf.Id);
-                _audit.Append("policy", "ALLOWLIST", pf.Name, "Allowed in overrides.json (ID: " + pf.Id + ")");
+                _policy.SetAllow(pf.Id, "trovardig", pf.Sha256);
+                _audit.Append("policy", "ALLOWLIST", pf.Name, "Allowed in overrides.json (ID: " + pf.Id + ", SHA-256: " + (pf.Sha256 ?? "-") + ")");
             }
             else if (action == "block")
             {
@@ -1792,6 +1800,7 @@ Click 'Export all to Desktop now' to create a time-stamped export folder.".Repla
                 _lblFackBadge.Text = "LOCKED";
                 _lblFackBadge.BackColor = RetroColors.LockdownRed;
                 _lblFackBadge.ForeColor = Color.White;
+                _badgeTip.SetToolTip(_lblFackBadge, "Total AI Lockdown is active. Click for details.");
 
                 _bannerPanel.BackColor = RetroColors.LockdownBanner;
                 _lblBanner.ForeColor = Color.White;
@@ -1811,10 +1820,12 @@ Click 'Export all to Desktop now' to create a time-stamped export folder.".Repla
                 _lblPolicyBadge.Text = "ALLOW ALL";
                 _lblPolicyBadge.BackColor = Color.White;
                 _lblPolicyBadge.ForeColor = RetroColors.TextDark;
-                bool needsLook = osak > 0 || hog > 0 || _lastReport.Alerts.Count > 0;
+                var nrSummary = DashboardFilters.ComputeNeedsReview(_lastReport);
+                bool needsLook = nrSummary.NeedsReview;
                 _lblFackBadge.Text = needsLook ? "Needs review" : "All clear";
                 _lblFackBadge.BackColor = needsLook ? RetroColors.BadgeYellow : RetroColors.BadgeMint;
                 _lblFackBadge.ForeColor = RetroColors.TextDark;
+                _badgeTip.SetToolTip(_lblFackBadge, needsLook ? "Click to open items needing review" : "All clear — nothing needs review");
 
                 _bannerPanel.BackColor = RetroColors.Bg;
                 _lblBanner.ForeColor = RetroColors.TextDark;
@@ -1890,28 +1901,38 @@ Click 'Export all to Desktop now' to create a time-stamped export folder.".Repla
         {
             string q = (_txtSearchProcs != null ? _txtSearchProcs.Text : "").Trim().ToLowerInvariant();
             _gridProcs.Rows.Clear();
+            bool onlyRisky = _chkProcOnlyRisky != null && _chkProcOnlyRisky.Checked;
             foreach (var pf in _lastReport.Processes)
             {
+                if (onlyRisky && !DashboardFilters.IsUnsafeProcess(pf) && !DashboardFilters.IsHighRiskProcess(pf))
+                    continue;
                 if (!string.IsNullOrEmpty(q) &&
                     !pf.Name.ToLowerInvariant().Contains(q) &&
                     !(pf.ExePath ?? "").ToLowerInvariant().Contains(q) &&
                     !(pf.Category ?? "").ToLowerInvariant().Contains(q))
                     continue;
 
+                bool allowedClean = DashboardFilters.IsAllowlistedWithoutIntegrityIssue(pf);
                 string shortHash = string.IsNullOrEmpty(pf.Sha256) ? "-" : pf.Sha256.Substring(0, Math.Min(14, pf.Sha256.Length)) + "...";
+                string riskCell = pf.RiskLevel.ToUpperInvariant() + " (" + pf.RiskScore + ")" + (allowedClean ? " · Allowed" : "");
+                string policyCell = pf.HashChangedSinceAllow ? "HASH CHANGED (was allowed)" : (allowedClean ? "Allowed by you" : (pf.Decision != null ? pf.Decision.SwedishLabel : ""));
                 int idx = _gridProcs.Rows.Add(
                     pf.Pid,
                     pf.Name + (pf.IsSuspended ? " [PAUSED]" : ""),
                     pf.Category,
                     pf.IsSigned ? ("✓ " + pf.Publisher) : "✗ Unsigned",
-                    pf.RiskLevel.ToUpperInvariant() + " (" + pf.RiskScore + ")",
-                    pf.Decision != null ? pf.Decision.SwedishLabel : "",
+                    riskCell,
+                    policyCell,
                     pf.ParentName + " (" + pf.ParentPid + ")",
                     shortHash
                 );
                 _gridProcs.Rows[idx].Tag = pf;
-                if (pf.Decision != null && pf.Decision.IsBlocked)
+                string tip = "Risk " + pf.RiskScore + " (" + pf.RiskLevel + "): " + (pf.Reason ?? "");
+                for (int c = 0; c < _gridProcs.Rows[idx].Cells.Count; c++) _gridProcs.Rows[idx].Cells[c].ToolTipText = tip;
+                if (pf.HashChangedSinceAllow || (pf.Decision != null && pf.Decision.IsBlocked))
                     _gridProcs.Rows[idx].DefaultCellStyle.BackColor = Color.FromArgb(255, 224, 224);
+                else if (allowedClean)
+                    _gridProcs.Rows[idx].DefaultCellStyle.BackColor = Color.FromArgb(232, 248, 236);
             }
         }
 
@@ -2130,34 +2151,37 @@ Click 'Export all to Desktop now' to create a time-stamped export folder.".Repla
         private Control BuildFilterPage()
         {
             var root = new Panel { BackColor = RetroColors.Bg };
-            var bar = new BevelPanel { Dock = DockStyle.Top, Height = 48, Padding = new Padding(8, 6, 8, 6) };
-
-            var btnAll = new RetroButton
-            {
-                Text = "Show all",
-                Size = new Size(110, 30),
-                Location = new Point(8, 9),
-                Font = new Font("Segoe UI", 9f, FontStyle.Bold)
-            };
-            btnAll.Click += (s, e) => { _cardFilterKey = null; SwitchTab("Overview"); };
-            bar.Controls.Add(btnAll);
+            var bar = new BevelPanel { Dock = DockStyle.Top, Height = 78, Padding = new Padding(8, 6, 8, 6) };
 
             var btnBack = new RetroButton
             {
                 Text = "Back to Overview",
-                Size = new Size(160, 30),
-                Location = new Point(124, 9)
+                Size = new Size(140, 28),
+                Location = new Point(8, 8)
             };
             btnBack.Click += (s, e) => { _cardFilterKey = null; SwitchTab("Overview"); };
             bar.Controls.Add(btnBack);
 
+            int fx = 156;
+            Action<string, int, EventHandler> addFBtn = (txt, w, h) =>
+            {
+                var b = new RetroButton { Text = txt, Size = new Size(w, 28), Location = new Point(fx, 8) };
+                b.Click += h;
+                bar.Controls.Add(b);
+                fx += w + 6;
+            };
+            addFBtn("Allow", 82, async (s, e) => await ActOnFilterSelection("allow"));
+            addFBtn("Block", 82, async (s, e) => await ActOnFilterSelection("block"));
+            addFBtn("Pause", 78, async (s, e) => await ActOnFilterSelection("suspend"));
+            addFBtn("Open tab", 94, (s, e) => OpenSelectedFilterTarget());
+
             _lblFilterBanner = new Label
             {
                 Text = "Filter active",
-                Location = new Point(296, 14),
+                Location = new Point(8, 44),
                 AutoSize = true,
                 UseMnemonic = false,
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+                Font = new Font("Segoe UI", 9.2f, FontStyle.Bold),
                 ForeColor = RetroColors.TealActive
             };
             bar.Controls.Add(_lblFilterBanner);
@@ -2218,6 +2242,151 @@ Click 'Export all to Desktop now' to create a time-stamped export folder.".Repla
                 int idx = _gridFilter.Rows.Add("", "There are currently no items in this category.", "", "", "", "");
                 _gridFilter.Rows[idx].DefaultCellStyle.ForeColor = RetroColors.TextMuted;
             }
+            else if (_gridFilter.Rows.Count > 0)
+            {
+                _gridFilter.ClearSelection();
+                _gridFilter.Rows[0].Selected = true;
+            }
+        }
+
+        private void OpenSelectedFilterTarget()
+        {
+            if (_gridFilter == null || _gridFilter.SelectedRows.Count == 0) return;
+            var it = _gridFilter.SelectedRows[0].Tag as DashboardItem;
+            if (it != null && !string.IsNullOrEmpty(it.TargetTab) && it.TargetTab != "Overview" && _pages.ContainsKey(it.TargetTab))
+                SwitchTab(it.TargetTab);
+        }
+
+        private ProcessFinding ResolveProcessFromFilterItem(DashboardItem it)
+        {
+            if (it == null) return null;
+            var pf = it.Source as ProcessFinding;
+            if (pf != null) return pf;
+            var al = it.Source as ThreatAlert;
+            if (al != null && _lastReport != null && _lastReport.Processes != null)
+            {
+                if (al.SourcePid > 0)
+                {
+                    var byPid = _lastReport.Processes.FirstOrDefault(p => p.Pid == al.SourcePid);
+                    if (byPid != null) return byPid;
+                }
+                if (!string.IsNullOrEmpty(al.SourceProcessName))
+                {
+                    var byName = _lastReport.Processes.FirstOrDefault(p => string.Equals(p.Name, al.SourceProcessName, StringComparison.OrdinalIgnoreCase));
+                    if (byName != null) return byName;
+                }
+            }
+            var nf = it.Source as NetworkFinding;
+            if (nf != null && _lastReport != null && _lastReport.Processes != null)
+                return _lastReport.Processes.FirstOrDefault(p => p.Pid == nf.Pid);
+            return null;
+        }
+
+        private async Task ActOnFilterSelection(string action)
+        {
+            if (_gridFilter == null || _gridFilter.SelectedRows.Count == 0) return;
+            var it = _gridFilter.SelectedRows[0].Tag as DashboardItem;
+            var pf = ResolveProcessFromFilterItem(it);
+            if (pf == null)
+            {
+                MessageBox.Show("Select a process or process-linked alert to " + action + ", or click Open tab to inspect this item.", AppMeta.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            if (pf.IsSelfProtected && (action == "block" || action == "suspend"))
+            {
+                MessageBox.Show("The process is system protected and cannot be blocked.", AppMeta.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (action == "allow" || action == "block")
+            {
+                if (!EnsurePolicyWritable(true)) return;
+                if (!RequireAdminAuthIfEnabled((action == "allow" ? "Allow " : "Block ") + pf.Name, AdminGate.EditRule)) return;
+            }
+            if (action == "allow")
+            {
+                _policy.SetAllow(pf.Id, "trovardig", pf.Sha256);
+                _audit.Append("policy", "ALLOWLIST", pf.Name, "Allowed from review list (ID: " + pf.Id + ")");
+            }
+            else if (action == "block")
+            {
+                _policy.SetBlock(pf.Id);
+                if (NativeProcessOps.SuspendProcess(pf.Pid)) _procGuard.SuspendedPids.Add(pf.Pid);
+                _audit.Append("policy", "BLOCK", pf.Name, "Blocked & Paused from review list (PID " + pf.Pid + ")");
+            }
+            else if (action == "suspend")
+            {
+                if (NativeProcessOps.SuspendProcess(pf.Pid)) _procGuard.SuspendedPids.Add(pf.Pid);
+                _audit.Append("process", "SUSPEND", pf.Name, "Paused from review list (PID " + pf.Pid + ")");
+            }
+            await RunScanAsync(true);
+            PopulateFilterGrid();
+        }
+
+        private void OnNeedsReviewClicked()
+        {
+            if (_policy != null && _policy.Settings != null && _policy.Settings.TotalLockdownActive)
+            {
+                MessageBox.Show("Total AI Lockdown is currently active. Click END LOCKDOWN to restore your saved rules.", AppMeta.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            var summary = DashboardFilters.ComputeNeedsReview(_lastReport);
+            if (!summary.NeedsReview)
+            {
+                MessageBox.Show("All clear — nothing needs review right now.", AppMeta.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            if (summary.Causes.Count == 1)
+            {
+                JumpToReviewCause(summary.Causes[0]);
+                return;
+            }
+            using (var dlg = new Form())
+            {
+                dlg.Text = "Needs review — " + AppMeta.Name;
+                dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
+                dlg.StartPosition = FormStartPosition.CenterParent;
+                dlg.MinimizeBox = false; dlg.MaximizeBox = false;
+                dlg.BackColor = RetroColors.Bg;
+                dlg.ClientSize = new Size(440, 74 + summary.Causes.Count * 42);
+                dlg.Controls.Add(new Label { Text = "Choose what you want to review and act on:", Location = new Point(14, 14), AutoSize = true, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold) });
+                int y = 44;
+                NeedsReviewCause chosen = null;
+                foreach (var cause in summary.Causes)
+                {
+                    var cLocal = cause;
+                    dlg.Controls.Add(new Label { Text = cLocal.Label + " (" + cLocal.Count + ")", Location = new Point(16, y + 6), AutoSize = true, Font = new Font("Segoe UI", 9f) });
+                    var b = new RetroButton { Text = "Review", Size = new Size(92, 28), Location = new Point(332, y), BackColor = RetroColors.BadgeYellow };
+                    b.Click += (s, e) => { chosen = cLocal; dlg.DialogResult = DialogResult.OK; dlg.Close(); };
+                    dlg.Controls.Add(b);
+                    y += 42;
+                }
+                if (dlg.ShowDialog(this) == DialogResult.OK && chosen != null)
+                    JumpToReviewCause(chosen);
+            }
+        }
+
+        private void JumpToReviewCause(NeedsReviewCause c)
+        {
+            if (c == null) return;
+            if (c.Key == "unsafe_procs" || c.Key == "high_procs")
+            {
+                if (_txtSearchProcs != null) _txtSearchProcs.Text = "";
+                if (_chkProcOnlyRisky != null) _chkProcOnlyRisky.Checked = true;
+                PopulateProcessGrid();
+                SwitchTab("Processes");
+                if (_gridProcs != null && _gridProcs.Rows.Count > 0)
+                {
+                    _gridProcs.ClearSelection();
+                    _gridProcs.Rows[0].Selected = true;
+                }
+                return;
+            }
+            if (c.Key == "unsafe_models")
+            {
+                SwitchTab("Models & MCP");
+                return;
+            }
+            OpenCardFilter(string.IsNullOrEmpty(c.FilterKey) ? DashboardFilters.Hogrisk : c.FilterKey);
         }
 
         private static DataGridView CreateRetroGrid()

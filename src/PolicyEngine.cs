@@ -137,7 +137,8 @@ namespace HashaGoAiManager
                                     {
                                         Verdict = d.ContainsKey("verdict") && d["verdict"] != null ? d["verdict"].ToString() : null,
                                         Allowlisted = d.ContainsKey("allowlisted") && Convert.ToBoolean(d["allowlisted"]),
-                                        Blocked = d.ContainsKey("blocked") && Convert.ToBoolean(d["blocked"])
+                                        Blocked = d.ContainsKey("blocked") && Convert.ToBoolean(d["blocked"]),
+                                        AllowedSha256 = d.ContainsKey("allowed_sha256") && d["allowed_sha256"] != null ? d["allowed_sha256"].ToString() : null
                                     };
                                 }
                             }
@@ -397,11 +398,19 @@ namespace HashaGoAiManager
             };
         }
 
-        public void SetAllow(string itemId, string verdict = "trovardig")
+        public void SetAllow(string itemId, string verdict = "trovardig", string sha256 = null)
         {
             if (RulesReadOnly) return;
-            Overrides[itemId] = new OverrideEntry { Verdict = verdict, Allowlisted = true, Blocked = false };
+            Overrides[itemId] = new OverrideEntry { Verdict = verdict, Allowlisted = true, Blocked = false, AllowedSha256 = string.IsNullOrEmpty(sha256) ? null : sha256 };
             Save();
+        }
+
+        public string GetAllowedSha256(string itemId)
+        {
+            OverrideEntry ov;
+            if (Overrides != null && Overrides.TryGetValue(itemId ?? "", out ov) && ov != null && ov.Allowlisted)
+                return ov.AllowedSha256;
+            return null;
         }
 
         public void SetBlock(string itemId)
@@ -425,6 +434,7 @@ namespace HashaGoAiManager
                 d["verdict"] = kv.Value.Verdict;
                 d["allowlisted"] = kv.Value.Allowlisted;
                 d["blocked"] = kv.Value.Blocked;
+                if (!string.IsNullOrEmpty(kv.Value.AllowedSha256)) d["allowed_sha256"] = kv.Value.AllowedSha256;
                 outItems[kv.Key] = d;
             }
             var wrapper = new Dictionary<string, object>();

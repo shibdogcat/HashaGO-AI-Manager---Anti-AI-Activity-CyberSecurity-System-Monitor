@@ -327,7 +327,7 @@ namespace HashaGoAiManager
                 Assert(snapLocked.InternalAi == AiLedState.Blocked && snapLocked.ExternalAi == AiLedState.Blocked &&
                        snapLocked.InternalLabel == "BLOCKED" && snapLocked.ExternalLabel == "BLOCKED" &&
                        snapLocked.TotalLockdownActive,
-                    "39. Total AI Lockdown forces BOTH Internal AI and External AI LEDs to RED (BLOCKERAD) even when AI procs exist");
+                    "39. Total AI Lockdown forces BOTH Local AI and Cloud AI LEDs to RED (BLOCKERAD) even when AI procs exist");
 
                 var onlyLocal = new List<ProcessFinding>
                 {
@@ -336,7 +336,7 @@ namespace HashaGoAiManager
                 var snapLocal = AiActivityEvaluator.Compute(false, onlyLocal, null, policy, false);
                 Assert(snapLocal.InternalAi == AiLedState.Active && snapLocal.InternalLabel == "ACTIVE" &&
                        snapLocal.ExternalAi == AiLedState.Idle && snapLocal.ExternalLabel == "OFF",
-                    "40. Normal mode: active local LLM -> Internal AI GREEN (ACTIVE), External AI GRAY (OFF)");
+                    "40. Normal mode: active local LLM -> Local AI GREEN (ACTIVE), Cloud AI GRAY (OFF)");
 
                 var selfAndExt = new List<ProcessFinding>
                 {
@@ -346,7 +346,7 @@ namespace HashaGoAiManager
                 var snapExt = AiActivityEvaluator.Compute(false, selfAndExt, null, policy, false);
                 Assert(snapExt.InternalAi == AiLedState.Idle && snapExt.ExternalAi == AiLedState.Active &&
                        snapExt.ExternalLabel == "ACTIVE",
-                    "41. Normal mode: hashago-ai-manager.exe never triggers Internal AI; active Copilot -> External AI GREEN (ACTIVE)");
+                    "41. Normal mode: hashago-ai-manager.exe never triggers Local AI; active Copilot -> Cloud AI GREEN (ACTIVE)");
 
                 var blockedProcs = new List<ProcessFinding>
                 {
@@ -542,7 +542,7 @@ namespace HashaGoAiManager
                        grokUnlocked.ExternalAi == AiLedState.Active && grokUnlocked.ExternalLabel == "ACTIVE" &&
                        grokLocked.ExternalAi == AiLedState.Blocked && grokLocked.ExternalLabel == "BLOCKED" &&
                        grokLocked.InternalAi == AiLedState.Blocked,
-                    "59. Grok Bot.exe matches grok-bot (IsAi=true, IsSelfProtected=false) -> External AI GREEN (AKTIV) unlocked, RED (BLOCKERAD) under Total AI Lockdown");
+                    "59. Grok Bot.exe matches grok-bot (IsAi=true, IsSelfProtected=false) -> Cloud AI GREEN (AKTIV) unlocked, RED (BLOCKERAD) under Total AI Lockdown");
 
                 bool fakeSvc = sigs301.IsSelfProtected("svchost", @"C:\Users\x\AppData\Local\Temp\svchost.exe");
                 bool fakeExpl = sigs301.IsSelfProtected("explorer.exe", @"C:\Users\x\AppData\Local\Temp\explorer.exe");
@@ -575,6 +575,7 @@ namespace HashaGoAiManager
                 RunV310bTests(tmpDir, Assert);
                 RunV311Tests(tmpDir, Assert);
             RunV320Tests(tmpDir, Assert);
+            RunV322Tests(tmpDir, Assert);
 
                 Console.WriteLine("=== RESULT: " + passed + " passed, " + failed + " failed ===");
                 return failed == 0 ? 0 : 1;
@@ -1286,7 +1287,7 @@ namespace HashaGoAiManager
                     pa.ScanAllBrowserExtensions();
                     return pa.LastScanErrors != null;
                 });
-                Check(A, "110. Version number 3.2.1", () => AppMeta.Version == "3.2.1");
+                Check(A, "110. Version number 3.2.2", () => AppMeta.Version == "3.2.2");
                 Check(A, "111. The SIEM suite is created and runs fast and slow cycle", () =>
                 {
                     string d = Path.Combine(root, "svit"), w = Path.Combine(root, "bevakad");

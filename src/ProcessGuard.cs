@@ -286,8 +286,19 @@ namespace HashaGoAiManager
             string riskLevel = score >= 60 ? "critical" : (score >= 40 ? "high" : (score >= 20 ? "medium" : "low"));
             string verdict = (isSigned && _sigs.IsPublisherTrusted(publisher) && score < 25) ? "trusted" : (score >= 40 ? "unsafe" : "unknown");
             var decision = _policy.Evaluate(id, isAi, selfProt, verdict);
+            bool hashChanged = false;
+            if (decision != null && decision.Status == EffectiveStatus.Allowlisted && !string.IsNullOrEmpty(sha256))
+            {
+                string savedHash = _policy.GetAllowedSha256(id);
+                if (!string.IsNullOrEmpty(savedHash) && !string.Equals(savedHash, sha256, StringComparison.OrdinalIgnoreCase))
+                {
+                    hashChanged = true;
+                    reasons.Add("Binary SHA-256 changed since allowlist rule was saved");
+                }
+            }
             return new ProcessFinding
             {
+                HashChangedSinceAllow = hashChanged,
                 Id = id, Pid = pid, ParentPid = parentPid, ParentName = parentName, Name = exeName, ExePath = exePath,
                 CommandLine = cmdLine, Category = cat, IsAi = isAi, IsConfirmedAi = confirmedAi, IsRemoteAccess = isRemote,
                 IsTunnel = tunnel != null, IsSelfProtected = selfProt, IsSigned = isSigned,
