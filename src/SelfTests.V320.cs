@@ -140,7 +140,7 @@ namespace HashaGoAiManager
             Check(A, "143. English credits, rules version and embedded photo", () =>
             {
                 using (var img = MainForm.LoadDogPhoto())
-                    return img != null && AppMeta.RulesVersion == "2026.12.29-r3" && AppMeta.Signature == "/shibdog"
+                    return img != null && AppMeta.RulesVersion == "2027.01.01-r1" && AppMeta.Signature == "/shibdog"
                         && ChangelogData.GetFullChangelog().Contains("3.2.0") && ChangelogData.GetFullChangelog().IndexOfAny("\u00e5\u00e4\u00f6\u00c5\u00c4\u00d6".ToCharArray()) < 0;
             });
         }

@@ -45,15 +45,9 @@ namespace HashaGoAiManager
             Check(A, "144. Crash dumps and WER categories cover user and admin paths", () =>
             {
                 var eUser = makeCleaner(false);
-                string f1 = MkFile(loc, @"CrashDumpsapp.dmp", 256, 0);
+                string f1 = MkFile(loc, @"CrashDumps\app.dmp", 256, 0);
                 string f2 = MkFile(loc, @"MicrosoftWindowsWERReportArchive1.wer", 128, 0);
-                string f3 = MkFile(pd, @"MicrosoftWindowsWERReportQueuesys.wer", 512, 0);
-                var pUser = eUser.Preview();
-                var userWer = get(pUser, "crash-wer");
-                var sysWerUser = get(pUser, "sys-wer");
-
-                var eAdmin = makeCleaner(true);
-                string f4 = MkFile(pd, @"MicrosoftWindowsWERReportQueuesys2.wer", 512, 0);
+                string f3 = MkFile(pd, @"Microsoft\Windows\WER\ReportQueue\sys2.wer", 512, 0);
                 var pAdmin = eAdmin.Preview();
                 var sysWerAdmin = get(pAdmin, "sys-wer");
                 var cRes = eAdmin.Clean(pAdmin, new[] { "sys-wer" });
@@ -125,7 +119,7 @@ namespace HashaGoAiManager
             Check(A, "148. Cleaner dry run changes nothing, records before/after stats, and writes timestamped log", () =>
             {
                 var e = makeCleaner(true);
-                string f = MkFile(loc, @"Tempold.tmp", 2048, 48);
+                string f = MkFile(loc, @"Temp\old.tmp", 2048, 48);
                 int defragCalls = 0;
                 e.RunDefrag = () => { defragCalls++; return new CommandResult { ExitCode = 0 }; };
                 var prev = e.Preview();

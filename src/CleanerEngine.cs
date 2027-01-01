@@ -489,7 +489,7 @@ namespace HashaGoAiManager
             c.Targets.Add(T(_windows, "Temp", 24)); l.Add(c);
 
             c = new CleanerCategory { Id = "browser-cache", Name = "Browser cache", Description = "Cache only. Keeps cookies, passwords and history" };
-            foreach (var rel in new[] { @"GoogleChromeUser Data", @"MicrosoftEdgeUser Data", @"BraveSoftwareBrave-BrowserUser Data", @"VivaldiUser Data" })
+            foreach (var rel in new[] { @"Google\Chrome\User Data", @"Microsoft\Edge\User Data", @"BraveSoftware\Brave-Browser\User Data", @"Vivaldi\User Data" })
             {
                 string root = Path.Combine(_local, rel);
                 if (!SafeChain(_local, root)) continue;
@@ -501,38 +501,38 @@ namespace HashaGoAiManager
                 }
                 c.Targets.Add(T(_local, Path.Combine(rel, "ShaderCache")));
             }
-            string ff = @"MozillaFirefoxProfiles";
+            string ff = @"Mozilla\Firefox\Profiles";
             if (SafeChain(_local, Path.Combine(_local, ff)))
                 foreach (var pr in SubDirs(Path.Combine(_local, ff))) c.Targets.Add(T(_local, Path.Combine(ff, Path.GetFileName(pr), "cache2")));
             l.Add(c);
 
             c = new CleanerCategory { Id = "thumb-cache", Name = "Thumbnail and icon cache", Description = "Explorer thumbcache and iconcache files" };
-            var t = T(_local, @"MicrosoftWindowsExplorer");
+            var t = T(_local, @"Microsoft\Windows\Explorer");
             t.Prefixes = new[] { "thumbcache_", "iconcache_" }; t.Suffix = ".db"; t.Recursive = false;
             c.Targets.Add(t); l.Add(c);
 
             c = new CleanerCategory { Id = "shader-cache", Name = "Shader cache", Description = "DirectX and NVIDIA shader caches" };
-            c.Targets.Add(T(_local, "D3DSCache")); c.Targets.Add(T(_local, @"NVIDIADXCache")); l.Add(c);
+            c.Targets.Add(T(_local, "D3DSCache")); c.Targets.Add(T(_local, @"NVIDIA\DXCache")); l.Add(c);
 
             c = new CleanerCategory { Id = "crash-wer", Name = "Crash dumps and error reports", Description = "User CrashDumps and Windows Error Reporting archives" };
             c.Targets.Add(T(_local, "CrashDumps"));
-            c.Targets.Add(T(_local, @"MicrosoftWindowsWERReportArchive"));
-            c.Targets.Add(T(_local, @"MicrosoftWindowsWERReportQueue"));
+            c.Targets.Add(T(_local, @"Microsoft\Windows\WER\ReportArchive"));
+            c.Targets.Add(T(_local, @"Microsoft\Windows\WER\ReportQueue"));
             l.Add(c);
 
             c = new CleanerCategory { Id = "sys-wer", Name = "System error reports (WER)", Description = "System-wide WER archives and queues (ProgramData)", NeedsAdmin = true, DefaultOn = false };
             if (!string.IsNullOrEmpty(_programData))
             {
-                c.Targets.Add(T(_programData, @"MicrosoftWindowsWERReportArchive"));
-                c.Targets.Add(T(_programData, @"MicrosoftWindowsWERReportQueue"));
+                c.Targets.Add(T(_programData, @"Microsoft\Windows\WER\ReportArchive"));
+                c.Targets.Add(T(_programData, @"Microsoft\Windows\WER\ReportQueue"));
             }
             l.Add(c);
 
             c = new CleanerCategory { Id = "do-cache", Name = "Delivery Optimization cache", Description = "Cached Windows update delivery files", NeedsAdmin = true, DefaultOn = false };
-            c.Targets.Add(T(_windows, @"ServiceProfilesNetworkServiceAppDataLocalMicrosoftWindowsDeliveryOptimizationCache")); l.Add(c);
+            c.Targets.Add(T(_windows, @"ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache")); l.Add(c);
 
             c = new CleanerCategory { Id = "wu-cache", Name = "Windows Update cache", Description = "Skipped while an update is running. No services are stopped", NeedsAdmin = true, DefaultOn = false, IsWindowsUpdate = true };
-            c.Targets.Add(T(_windows, @"SoftwareDistributionDownload", 24)); l.Add(c);
+            c.Targets.Add(T(_windows, @"SoftwareDistribution\Download", 24)); l.Add(c);
 
             l.Add(new CleanerCategory { Id = "recycle-bin", Name = "Recycle Bin", Description = "Permanently deletes everything in the Recycle Bin", DefaultOn = false, IsRecycleBin = true });
             l.Add(new CleanerCategory { Id = "dns-cache", Name = "DNS cache", Description = "Flush the DNS resolver cache", IsDns = true });
@@ -858,7 +858,7 @@ namespace HashaGoAiManager
                             }
                             if (!ok) { it.Skipped++; continue; }
                             var f = new FileInfo(cf.Path);
-                            if (!f.Exists || !Eligible(t, f, now)) { it.Skipped++; continue; }
+                            if (!f.Exists || !Eligible(t, f, now) || IsLocked(cf.Path)) { it.Skipped++; continue; }
                             long len = f.Length;
                             f.Delete();
                             it.Count++; it.Bytes += len;

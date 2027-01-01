@@ -275,7 +275,7 @@ namespace HashaGoAiManager
         {
             string title = DisplayName(key);
             string desc = Description(key);
-            return "Filter: " + title + " (" + shownCount + " items) — " + desc;
+            return "Filter active: " + title + " (" + shownCount + " items) — " + desc;
         }
     }
 }
