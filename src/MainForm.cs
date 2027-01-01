@@ -124,6 +124,7 @@ namespace HashaGoAiManager
 
             InitNetShield();
             InitSiem();
+            InitMcpGate();
             LoadIconsAndTray();
             BuildLayout();
             InitSysMonHud();
@@ -182,7 +183,7 @@ namespace HashaGoAiManager
                 Visible = true
             };
             _trayIcon.DoubleClick += (s, e) => RestoreFromTray();
-            _trayIcon.BalloonTipClicked += (s, e) => RestoreFromTray();
+            _trayIcon.BalloonTipClicked += (s, e) => { RestoreFromTray(); if ((_trayIcon.BalloonTipTitle ?? "").IndexOf("MCP", StringComparison.OrdinalIgnoreCase) >= 0) OpenMcpGateTab(); };
         }
 
         private void RestoreFromTray()
@@ -211,6 +212,7 @@ namespace HashaGoAiManager
             }
             _exiting = true;
             _pollTimer.Stop();
+            if (_mcpGate != null) { try { _mcpGate.Dispose(); } catch { } }
             SiemShutdown();
             if (_clusterManager != null) { try { _clusterManager.Dispose(); } catch { } }
             if (_sysMonHud != null) { try { _sysMonHud.Close(); _sysMonHud.Dispose(); } catch { } _sysMonHud = null; }
@@ -935,6 +937,8 @@ namespace HashaGoAiManager
             _gridShadow.Columns.Add("Details", "Details (masked)");
             tpShadow.Controls.Add(_gridShadow);
 
+            _modelsMcpTabs = tabs;
+            tabs.TabPages.Add(BuildMcpGateTabPage());
             tabs.TabPages.Add(tpModels);
             tabs.TabPages.Add(tpMcp);
             tabs.TabPages.Add(tpShadow);
@@ -1244,7 +1248,19 @@ Click 'Export all to Desktop now' to create a time-stamped export folder.".Repla
 
             root.Controls.Add(new Label { Text = "Scan interval (seconds):", Location = new Point(16, y + 3), AutoSize = true });
             _numPoll = new NumericUpDown { Location = new Point(215, y), Width = 70, Minimum = 2, Maximum = 60, Value = Math.Max(2, Math.Min(60, _policy.Settings.PollSecs)) };
-            y += 42;
+            y += 36;
+
+            root.Controls.Add(new Label { Text = "MCP Gate protection mode:", Location = new Point(16, y + 3), AutoSize = true, Font = new Font("Segoe UI", 9f, FontStyle.Bold) });
+            _cmbMcpGateMode = new ComboBox { Location = new Point(215, y), Width = 340, DropDownStyle = ComboBoxStyle.DropDownList };
+            _cmbMcpGateMode.Items.Add("Alert only (notify & flag pending — safe default)");
+            _cmbMcpGateMode.Items.Add("Suspend until approved (freeze process on launch)");
+            _cmbMcpGateMode.Items.Add("Block unknown (terminate unapproved MCP servers)");
+            string curGateMode = McpGateModes.Normalize(_policy.Settings.McpGateMode);
+            _cmbMcpGateMode.SelectedIndex = curGateMode == McpGateModes.SuspendUntilApproved ? 1 : (curGateMode == McpGateModes.BlockUnknown ? 2 : 0);
+            y += 32;
+
+            _chkMcpGateEgress = new CheckBox { Text = "Block internet (outbound egress) by default for unapproved / offline-only MCP servers", Location = new Point(16, y), AutoSize = true, Checked = _policy.Settings.McpGateEgressDenyPending };
+            y += 36;
 
             var btnSave = new RetroButton { Text = "Save settings", Location = new Point(16, y), Size = new Size(170, 34), BackColor = RetroColors.BadgeMint, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold) };
             btnSave.Click += (s, e) =>
@@ -1264,7 +1280,11 @@ Click 'Export all to Desktop now' to create a time-stamped export folder.".Repla
                 _policy.Settings.ToastHighRisk = _chkToastHigh.Checked;
                 _policy.Settings.ShowSysMonHud = _chkShowHud.Checked;
                 _policy.Settings.PollSecs = (int)_numPoll.Value;
+                _policy.Settings.McpGateMode = _cmbMcpGateMode.SelectedIndex == 1 ? McpGateModes.SuspendUntilApproved : (_cmbMcpGateMode.SelectedIndex == 2 ? McpGateModes.BlockUnknown : McpGateModes.AlertOnly);
+                _policy.Settings.McpGateEgressDenyPending = _chkMcpGateEgress.Checked;
                 _policy.Save();
+                SyncMcpGateSettings();
+                if (_mcpGate != null) { _mcpGate.RefreshInventory(false); PopulateMcpGateGrid(); }
                 ApplySysMonHudVisibility(_policy.Settings.ShowSysMonHud);
                 _pollTimer.Interval = _policy.Settings.PollSecs * 1000;
                 ApplyStartupRegistry(_policy.Settings.StartWithWindows);
@@ -1282,6 +1302,8 @@ Click 'Export all to Desktop now' to create a time-stamped export folder.".Repla
             root.Controls.Add(_chkToastHigh);
             root.Controls.Add(_chkShowHud);
             root.Controls.Add(_numPoll);
+            root.Controls.Add(_cmbMcpGateMode);
+            root.Controls.Add(_chkMcpGateEgress);
             root.Controls.Add(btnSave);
             return root;
         }
@@ -1588,6 +1610,18 @@ Click 'Export all to Desktop now' to create a time-stamped export folder.".Repla
                             r.SelfIntegrity = prev.SelfIntegrity;
                         }
 
+                        if (_mcpGate != null)
+                        {
+                            SyncMcpGateSettings();
+                            r.McpGateEntries = SafeScan("MCP Gate", () => _mcpGate.RefreshInventory(true), prev.McpGateEntries ?? new List<McpServerEntry>());
+                            if (r.Network != null && r.Network.Count > 0)
+                            {
+                                var conns = r.Network.Where(n => n != null && !string.IsNullOrEmpty(n.RemoteAddress) && n.RemotePort > 0)
+                                    .Select(n => new McpActiveConnection { Pid = n.Pid, RemoteAddress = n.RemoteAddress, RemotePort = n.RemotePort })
+                                    .ToList();
+                                SafeScan("MCP Gate Egress", () => _mcpGate.InspectActiveConnections(conns), new List<McpGateActionResult>());
+                            }
+                        }
                         r.FirewallLockdownActive = _enforcer.IsFirewallLockdownActive();
                         r.HostsLockdownActive = _enforcer.IsHostsLockdownActive();
                         r.DotBlocked = _enforcer.IsDotBlocked();
@@ -1713,6 +1747,12 @@ Click 'Export all to Desktop now' to create a time-stamped export folder.".Repla
             _chkToastHigh.Checked = st.ToastHighRisk;
             _chkShowHud.Checked = st.ShowSysMonHud;
             _numPoll.Value = Math.Max(2, Math.Min(60, st.PollSecs));
+            if (_cmbMcpGateMode != null)
+            {
+                string gm = McpGateModes.Normalize(st.McpGateMode);
+                _cmbMcpGateMode.SelectedIndex = gm == McpGateModes.SuspendUntilApproved ? 1 : (gm == McpGateModes.BlockUnknown ? 2 : 0);
+            }
+            if (_chkMcpGateEgress != null) _chkMcpGateEgress.Checked = st.McpGateEgressDenyPending;
         }
 
         private void InitSysMonHud()
@@ -1879,6 +1919,8 @@ Click 'Export all to Desktop now' to create a time-stamped export folder.".Repla
             PopulateNetworkGrid();
             PopulateModelsGrid();
             PopulateMcpGrid();
+            PopulateMcpGateGrid();
+            MaybeShowMcpFirstRunWizard();
             PopulateShadowGrid();
             PopulateBehaviorGrid();
             PopulateWinAiGrid();
@@ -2379,6 +2421,11 @@ Click 'Export all to Desktop now' to create a time-stamped export folder.".Repla
                     _gridProcs.ClearSelection();
                     _gridProcs.Rows[0].Selected = true;
                 }
+                return;
+            }
+            if (c.Key == "pending_mcp")
+            {
+                OpenMcpGateTab();
                 return;
             }
             if (c.Key == "unsafe_models")

@@ -6,8 +6,8 @@ namespace HashaGoAiManager
     public static class AppMeta
     {
         public const string Name = "HashaGO AI-Manager";
-        public const string Version = "3.2.2";
-        public const string RulesVersion = "2027.01.01-r1";
+        public const string Version = "3.2.3";
+        public const string RulesVersion = "2027.01.01-r2";
         public const string BuildDate = "2027-01-01";
         public const string Edition = "Free Anti-AI CyberSecurity System Monitor";
         public const string Tagline = "Free Anti-AI CyberSecurity System Monitor";
@@ -79,6 +79,10 @@ namespace HashaGoAiManager
         public int SyslogPort { get; set; }
         public string SyslogProtocol { get; set; }
         public List<string> CleanerBackgroundApps { get; set; }
+        // v3.2.3 MCP Gate
+        public string McpGateMode { get; set; }
+        public bool McpGateEgressDenyPending { get; set; }
+        public bool McpGateWizardShown { get; set; }
 
         public AppSettings()
         {
@@ -111,6 +115,9 @@ namespace HashaGoAiManager
             SyslogHost = "";
             SyslogPort = 514;
             SyslogProtocol = "UDP";
+            McpGateMode = "alert_only";
+            McpGateEgressDenyPending = true;
+            McpGateWizardShown = false;
         }
     }
 
@@ -384,6 +391,7 @@ namespace HashaGoAiManager
         public List<ShadowAiFinding> ShadowAi { get; set; }
         public List<ModelScanFinding> Models { get; set; }
         public List<McpAuditFinding> McpConfigs { get; set; }
+        public List<McpServerEntry> McpGateEntries { get; set; }
         public List<BehaviorAlert> BehaviorAlerts { get; set; }
         public List<ExtensionAuditFinding> Extensions { get; set; }
         public List<WindowsAiFinding> WindowsAi { get; set; }
@@ -410,6 +418,7 @@ namespace HashaGoAiManager
             ShadowAi = new List<ShadowAiFinding>();
             Models = new List<ModelScanFinding>();
             McpConfigs = new List<McpAuditFinding>();
+            McpGateEntries = new List<McpServerEntry>();
             BehaviorAlerts = new List<BehaviorAlert>();
             Extensions = new List<ExtensionAuditFinding>();
             WindowsAi = new List<WindowsAiFinding>();
