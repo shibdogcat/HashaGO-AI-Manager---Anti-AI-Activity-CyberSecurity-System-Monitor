@@ -1199,3 +1199,140 @@ namespace HashaGoAiManager
             {
                 Check(A, "102. ThreatLogger remembers seen findings between runs", () =>
                 {
+                    string d = Path.Combine(root, "tl1"); Directory.CreateDirectory(d);
+                    var log = new AuditLog(d);
+                    var t1 = new ThreatLogger(); t1.EnablePersistence(d);
+                    if (t1.LogNew(report(), log).Count != 1) return false;
+                    var e = log.ReadAll();
+                    if (!e.Any(x => x.action == "THREAT_MODEL") || e.Count(x => x.action == "THREAT_START_SUMMARY") != 1) return false;
+                    var t2 = new ThreatLogger(); t2.EnablePersistence(d);
+                    return File.Exists(Path.Combine(d, "threat-seen.json")) && t2.LogNew(report(), log).Count == 0 &&
+                        log.ReadAll().Count(x => x.action == "THREAT_MODEL") == 1;
+                });
+                Check(A, "103. Old entries in threat-seen.json expire and a broken file is tolerated", () =>
+                {
+                    string d = Path.Combine(root, "tl2"); Directory.CreateDirectory(d);
+                    var log = new AuditLog(d);
+                    string f = Path.Combine(d, "threat-seen.json");
+                    string key = ThreatLogger.Collect(report())[0].Key;
+                    string old = DateTime.UtcNow.AddDays(-(ThreatLogger.SeenRetentionDays + 1)).ToString("o", System.Globalization.CultureInfo.InvariantCulture);
+                    SiemUtil.Save(f, new Dictionary<string, string> { { key, old } });
+                    var t1 = new ThreatLogger(); t1.EnablePersistence(d);
+                    if (t1.LogNew(report(), log).Count != 1) return false;
+                    File.WriteAllText(f, broken);
+                    var t2 = new ThreatLogger(); t2.EnablePersistence(d);
+                    return t2.LogNew(report(), log).Count == 1;
+                });
+                Check(A, "104. Corrupted settings.v2.json: Admin PIN is restored from pin.json", () =>
+                {
+                    string d = PinDir(root, "p1", pin);
+                    string f = Path.Combine(d, "settings.v2.json");
+                    File.Delete(f + ".bak");
+                    File.WriteAllText(f, broken);
+                    var pe = new PolicyEngine(d);
+                    return pe.Settings.AdminPinEnabled && pe.SettingsReadOnly && pe.PinRecovered && (pe.LoadWarning ?? "").Contains("PIN") &&
+                        PinManager.VerifyPrimaryPin(pe.Settings, pin) && !PinManager.VerifyPrimaryPin(pe.Settings, "111111");
+                });
+                Check(A, "105. Corrupted settings.v2.json without pin.json: Admin PIN restored from backup", () =>
+                {
+                    string d = PinDir(root, "p2", pin);
+                    File.Delete(Path.Combine(d, "pin.json"));
+                    File.WriteAllText(Path.Combine(d, "settings.v2.json"), broken);
+                    var pe = new PolicyEngine(d);
+                    return pe.Settings.AdminPinEnabled && pe.SettingsReadOnly && PinManager.VerifyPrimaryPin(pe.Settings, pin);
+                });
+                Check(A, "106. Deleted settings.v2.json does not remove Admin PIN", () =>
+                {
+                    string d = PinDir(root, "p3", pin);
+                    File.Delete(Path.Combine(d, "settings.v2.json"));
+                    File.Delete(Path.Combine(d, "settings.v2.json.bak"));
+                    var pe = new PolicyEngine(d);
+                    return pe.Settings.AdminPinEnabled && pe.SettingsReadOnly && PinManager.VerifyPrimaryPin(pe.Settings, pin);
+                });
+                Check(A, "107. Save creates backup and mirrors disabled PIN", () =>
+                {
+                    string d = PinDir(root, "p4", pin);
+                    string pf = Path.Combine(d, "pin.json");
+                    if (!File.Exists(Path.Combine(d, "settings.v2.json.bak")) || !File.Exists(pf)) return false;
+                    var pe = new PolicyEngine(d);
+                    PinManager.ClearPins(pe.Settings);
+                    pe.Save();
+                    var m = SiemUtil.Load<Dictionary<string, object>>(pf);
+                    return m != null && m.ContainsKey("AdminPinEnabled") && !Convert.ToBoolean(m["AdminPinEnabled"]);
+                });
+                Check(A, "108. Agent node ID is the same after restart", () =>
+                {
+                    string d = Path.Combine(root, "node"); Directory.CreateDirectory(d);
+                    var log = new AuditLog(d);
+                    string secret = ClusterCrypto.GenerateSharedSecret();
+                    var ids = new List<string>();
+                    for (int i = 0; i < 2; i++)
+                    {
+                        var st = new AppSettings { ClusterMode = "Agent", ClusterNodeId = "", ClusterSharedSecret = secret, ClusterControllerHost = "127.0.0.1", ClusterPort = 9 };
+                        using (var m = new NetShieldClusterManager(log) { NodeIdStoreDir = d })
+                        {
+                            m.ApplySettings(st, null, null, null);
+                            if (m.NodeIdStoreError != null) throw new Exception(m.NodeIdStoreError);
+                            ids.Add(st.ClusterNodeId);
+                        }
+                    }
+                    string f = Path.Combine(d, "cluster-node-id.txt");
+                    return !string.IsNullOrEmpty(ids[0]) && ids[0] == ids[1] && File.Exists(f) && File.ReadAllText(f).Trim() == ids[0];
+                });
+                Check(A, "109. PersistenceAuditor.LastScanErrors is always a list", () =>
+                {
+                    var pa = new PersistenceAuditor();
+                    if (pa.LastScanErrors == null) return false;
+                    pa.ScanDeepPersistence(new HashSet<string>());
+                    if (pa.LastScanErrors == null) return false;
+                    pa.ScanAllBrowserExtensions();
+                    return pa.LastScanErrors != null;
+                });
+                Check(A, "110. Version number 3.2.2", () => AppMeta.Version == "3.2.2");
+                Check(A, "111. The SIEM suite is created and runs fast and slow cycle", () =>
+                {
+                    string d = Path.Combine(root, "svit"), w = Path.Combine(root, "bevakad");
+                    Directory.CreateDirectory(d); Directory.CreateDirectory(w);
+                    string f = Path.Combine(w, "a.txt");
+                    File.WriteAllText(f, "ett");
+                    var log = new AuditLog(d);
+                    using (var suite = new HashaGoSiemSuite(d, log, new SignatureDb(), new AppSettings()))
+                    {
+                        // Limit to the test folder so that the self-test runs quickly.
+                        var cfg = new FimConfig(); cfg.Paths.Add(new FimPath { Path = w });
+                        suite.Fim.Configure(cfg);
+                        suite.Inventory.Collector = () => new InventorySnapshot { HostName = "TEST" };
+                        suite.ScaProbe = new MemoryScaProbe();
+                        suite.Start();
+                        suite.UpdateScanReport(report());
+                        var a = suite.RunFastCycle();
+                        var b = suite.RunSlowCycle();
+                        File.WriteAllText(f, "två ändrad");
+                        int changed = suite.Fim.Scan().Count + suite.Fim.GetEvents().Count;
+                        var sum = suite.GetSummary();
+                        bool ok = !a.Skipped && !b.Skipped && sum.LastFastCycleUtc.Length > 0 && sum.LastSlowCycleUtc.Length > 0 &&
+                            suite.GetScaReport() != null && sum.FimFiles == 1 && changed > 0 && sum.ResponseDryRun && suite.GetComplianceReport() != null;
+                        suite.Stop();
+                        return ok && !suite.Fim.IsRunning;
+                    }
+                });
+                Check(A, "112. Serious SIEM alerts are logged as threats once and SIEM actions require PIN", () =>
+                {
+                    var log = new AuditLog(Path.Combine(root, "tl3"));
+                    var tl = new ThreatLogger();
+                    var hi = new RuleAlert { Id = "1", RuleId = "HG-1", Level = 12, Description = "Test", Channel = "System", RecordId = 5, TimeUtc = "2026-12-29T10:00:00.000Z" };
+                    var again = new RuleAlert { Id = "2", RuleId = "HG-1", Level = 12, Description = "Test", Channel = "System", RecordId = 5, TimeUtc = "2026-12-29T10:00:00.000Z" };
+                    var lo = new RuleAlert { Id = "3", RuleId = "HG-2", Level = 5 };
+                    var st = new AppSettings { AdminPinEnabled = true };
+                    var acts = new[] { AdminGate.SiemSettings, AdminGate.SiemFimPaths, AdminGate.SiemFimBaseline, AdminGate.SiemResponseLive, AdminGate.SiemRevert, AdminGate.SiemImport };
+                    return tl.LogSiemAlerts(new[] { hi, lo }, log).Count == 1 && tl.LogSiemAlerts(new[] { again }, log).Count == 0 &&
+                        log.ReadAll().Count(x => x.action == "THREAT_SIEM") == 1 &&
+                        acts.All(x => AdminGate.CriticalActions.Contains(x) && !new AdminGate().Authorize(st, x, null, DateTime.UtcNow));
+                });
+                Check(A, "113. The replacement for the obsolete ATLAS technique is known", () =>
+                    ComplianceDashboard.TacticsOf("AML.T0136").Count > 0 && ComplianceDashboard.TacticsOf("AML.T0057").Count == 0);
+            }
+            finally { try { Directory.Delete(root, true); } catch { } }
+        }
+    }
+}
