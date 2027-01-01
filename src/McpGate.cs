@@ -1058,7 +1058,7 @@ s*(?:asyncs+)?defs+mains*(",
                 {
                     if (n == null) continue;
                     string rem = (n.RemoteAddress ?? "").Trim();
-                    string host = ((n.Reason ?? "") + " " + (n.RemoteAddress ?? "")).ToLowerInvariant();
+                    string host = (n.RemoteAddress ?? "").ToLowerInvariant();
                     if (MiouIndicators.IocIps.Contains(rem) || MiouIndicators.IocDomains.Any(d => host.Contains(d)))
                     {
                         r.Findings.Add(new MiouIocFinding
