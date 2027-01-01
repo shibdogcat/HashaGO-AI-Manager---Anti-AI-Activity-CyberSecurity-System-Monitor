@@ -46,8 +46,14 @@ namespace HashaGoAiManager
             {
                 var eUser = makeCleaner(false);
                 string f1 = MkFile(loc, @"CrashDumps\app.dmp", 256, 0);
-                string f2 = MkFile(loc, @"MicrosoftWindowsWERReportArchive1.wer", 128, 0);
-                string f3 = MkFile(pd, @"Microsoft\Windows\WER\ReportQueue\sys2.wer", 512, 0);
+                string f2 = MkFile(loc, @"Microsoft\Windows\WER\ReportArchive\r1.wer", 128, 0);
+                string f3 = MkFile(pd, @"Microsoft\Windows\WER\ReportQueue\sys.wer", 512, 0);
+                var pUser = eUser.Preview();
+                var userWer = get(pUser, "crash-wer");
+                var sysWerUser = get(pUser, "sys-wer");
+
+                var eAdmin = makeCleaner(true);
+                string f4 = MkFile(pd, @"Microsoft\Windows\WER\ReportQueue\sys2.wer", 512, 0);
                 var pAdmin = eAdmin.Preview();
                 var sysWerAdmin = get(pAdmin, "sys-wer");
                 var cRes = eAdmin.Clean(pAdmin, new[] { "sys-wer" });
