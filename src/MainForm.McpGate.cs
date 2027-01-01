@@ -144,7 +144,7 @@ namespace HashaGoAiManager
             };
             bx += 153;
 
-            var btnBlock = new RetroButton { Text = "Block selected", Location = new Point(bx, 50), Size = new Size(118, 28), BackColor = RetroColors.BadgeRed };
+            var btnBlock = new RetroButton { Text = "Block selected", Location = new Point(bx, 50), Size = new Size(118, 28), BackColor = Color.FromArgb(255, 204, 204) };
             btnBlock.Click += (s, e) =>
             {
                 var entry = GetSelectedMcpEntry();
@@ -176,7 +176,7 @@ namespace HashaGoAiManager
             topBar.Controls.Add(btnRescan);
 
             // Held/Suspended banner (shown only when a process is currently paused awaiting user decision)
-            _pnlHeldBanner = new Panel { Dock = DockStyle.Top, Height = 40, BackColor = RetroColors.BadgeRed, Visible = false, Padding = new Padding(8, 6, 8, 6) };
+            _pnlHeldBanner = new Panel { Dock = DockStyle.Top, Height = 40, BackColor = Color.FromArgb(255, 204, 204), Visible = false, Padding = new Padding(8, 6, 8, 6) };
             _lblHeldInfo = new Label { Location = new Point(10, 10), AutoSize = true, Font = new Font("Segoe UI", 8.8f, FontStyle.Bold) };
             var btnHeldApprove = new RetroButton { Text = "Approve & Resume", Dock = DockStyle.Right, Width = 140, BackColor = RetroColors.BadgeMint };
             btnHeldApprove.Click += (s, e) => HandleFirstHeldProcess(true);
@@ -299,7 +299,7 @@ namespace HashaGoAiManager
                 int y = 14;
                 string lightText = entry.TrafficLight == McpTrafficLight.Red ? "RED — HIGH RISK"
                     : (entry.TrafficLight == McpTrafficLight.Yellow ? "YELLOW — CAUTION" : "GREEN — NO OBVIOUS FLAGS");
-                Color lightBg = entry.TrafficLight == McpTrafficLight.Red ? RetroColors.BadgeRed
+                Color lightBg = entry.TrafficLight == McpTrafficLight.Red ? Color.FromArgb(255, 204, 204)
                     : (entry.TrafficLight == McpTrafficLight.Yellow ? RetroColors.BadgeYellow : RetroColors.BadgeMint);
 
                 var lblHead = new Label
@@ -394,7 +394,7 @@ namespace HashaGoAiManager
                 var pnlBtns = new Panel { Dock = DockStyle.Bottom, Height = 52, Padding = new Padding(14, 8, 14, 8), BackColor = RetroColors.PanelBg };
                 var btnApprove = new RetroButton { Text = "Approve", Location = new Point(16, 8), Size = new Size(140, 36), BackColor = RetroColors.BadgeMint, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold) };
                 var btnOffline = new RetroButton { Text = "Approve offline only", Location = new Point(168, 8), Size = new Size(205, 36), BackColor = RetroColors.BadgeYellow, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold) };
-                var btnBlock = new RetroButton { Text = "Block", Location = new Point(385, 8), Size = new Size(125, 36), BackColor = RetroColors.BadgeRed, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold) };
+                var btnBlock = new RetroButton { Text = "Block", Location = new Point(385, 8), Size = new Size(125, 36), BackColor = Color.FromArgb(255, 204, 204), Font = new Font("Segoe UI", 9.5f, FontStyle.Bold) };
                 var btnClose = new RetroButton { Text = "Cancel", Location = new Point(522, 8), Size = new Size(100, 36) };
 
                 btnApprove.Click += (s, e) =>
@@ -579,7 +579,7 @@ namespace HashaGoAiManager
                     MessageBox.Show(MiouIocChecker.QuarantineFiles(report, qDir, true, _audit), "Quarantine Dry Run", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 };
 
-                var btnQuarantine = new RetroButton { Text = "Quarantine files", Location = new Point(193, 384), Size = new Size(150, 36), BackColor = RetroColors.BadgeRed, Enabled = report.Findings.Any(f => f.QuarantinableFile) };
+                var btnQuarantine = new RetroButton { Text = "Quarantine files", Location = new Point(193, 384), Size = new Size(150, 36), BackColor = Color.FromArgb(255, 204, 204), Enabled = report.Findings.Any(f => f.QuarantinableFile) };
                 btnQuarantine.Click += (s, e) =>
                 {
                     if (MessageBox.Show("Move suspected MIOU file(s) to " + qDir + "? Nothing is deleted.", AppMeta.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
