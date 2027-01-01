@@ -12,11 +12,11 @@ namespace HashaGoAiManager
 
 VERSION 3.2.2 (2027-01-01) · Rules 2027.01.01-r1 — Full Cleaner, CPU Optimizer, Local/Cloud AI & clickable Needs review
 --------------------------------------------------------------------
-[1] SYSTEM MONITOR LABELS: Renamed "Internal AI" to "Local AI" and "External AI" to "Cloud AI" across the HUD, tests and documentation.
+[1] SYSTEM MONITOR LABELS: Renamed ""Internal AI"" to ""Local AI"" and ""External AI"" to ""Cloud AI"" across the HUD, tests and documentation.
 [2] CLEANER (FULL PORT): Added CrashDumps & Windows Error Reporting (user + admin ProgramData), opt-in Recycle Bin emptying with size preview and confirmation, editable background app closer (with hard-coded protected list and windowed-app confirmation), memory working-set trim + admin standby list purge, admin drive optimization (defrag C: /O), undoable High/Ultimate performance power plan, before/after RAM & C: disk summary, Preview-only dry run mode, timestamped per-run log files, and a Restart as administrator button.
 [3] CPU OPTIMIZER: New sub-tab inside Cleaner to sample top CPU processes (~2 s), lower selected non-essential background apps to Below Normal, and restore all priorities with one click. No registry tweaks, no services disabled, nothing automatic.
-[4] ALLOWLISTED RISK & INTEGRITY: Allowlisted processes are no longer counted in High risk / Unsafe cards or "Needs review" (while keeping their original score and reasons visible as "Allowed by you"), and their exposed-port alerts are suppressed. Real integrity issues (reverse tunnels, masquerading system processes, and binary SHA-256 changes since allowlisting) are NEVER silenced. Added Moonshot AI's EV certificate publisher name to trusted publishers.
-[5] CLICKABLE NEEDS REVIEW: The "Needs review" / "All clear" badge is now clickable and jumps directly to what needs attention (or opens a chooser when multiple causes exist). The Filter list opened by KPI cards now includes Allow, Block, Pause and Open tab actions with the first item pre-selected.
+[4] ALLOWLISTED RISK & INTEGRITY: Allowlisted processes are no longer counted in High risk / Unsafe cards or ""Needs review"" (while keeping their original score and reasons visible as ""Allowed by you""), and their exposed-port alerts are suppressed. Real integrity issues (reverse tunnels, masquerading system processes, and binary SHA-256 changes since allowlisting) are NEVER silenced. Added Moonshot AI's EV certificate publisher name to trusted publishers.
+[5] CLICKABLE NEEDS REVIEW: The ""Needs review"" / ""All clear"" badge is now clickable and jumps directly to what needs attention (or opens a chooser when multiple causes exist). The Filter list opened by KPI cards now includes Allow, Block, Pause and Open tab actions with the first item pre-selected.
 [6] SELF-TESTS: 153 built-in self-tests (#144–#153 new).
 
 VERSION 3.2.1 (2026-12-30) · Rules 2026.12.29-r3 — New photo and updated credit

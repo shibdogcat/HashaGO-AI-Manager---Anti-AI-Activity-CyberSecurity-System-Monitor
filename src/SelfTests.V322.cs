@@ -179,8 +179,8 @@ namespace HashaGoAiManager
             {
                 var dir = Path.Combine(b, "pol"); Directory.CreateDirectory(dir);
                 var pol = new PolicyEngine(dir);
-                pol.SetAllow("proc:c:\app\tool.exe", "trovardig", "aaaa1111");
-                bool savedHashOk = string.Equals(pol.GetAllowedSha256("proc:c:\app\tool.exe"), "aaaa1111", StringComparison.OrdinalIgnoreCase);
+                pol.SetAllow("proc:c:\\app\\tool.exe", "trovardig", "aaaa1111");
+                bool savedHashOk = string.Equals(pol.GetAllowedSha256("proc:c:\\app\\tool.exe"), "aaaa1111", StringComparison.OrdinalIgnoreCase);
 
                 var rep = new ScanReport();
                 var tunnelProc = new ProcessFinding
@@ -197,7 +197,7 @@ namespace HashaGoAiManager
                 };
                 var changedHashProc = new ProcessFinding
                 {
-                    Id = "proc:c:\app\tool.exe", Pid = 5003, Name = "tool.exe", HashChangedSinceAllow = true,
+                    Id = "proc:c:\\app\\tool.exe", Pid = 5003, Name = "tool.exe", HashChangedSinceAllow = true,
                     RiskScore = 30, RiskLevel = "medium", Verdict = "unknown",
                     Decision = new PolicyDecision { Status = EffectiveStatus.Allowlisted }
                 };
