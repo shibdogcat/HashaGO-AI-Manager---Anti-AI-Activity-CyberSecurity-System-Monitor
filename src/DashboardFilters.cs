@@ -32,10 +32,12 @@ namespace HashaGoAiManager
         public int HighRiskProcCount;
         public int UnsafeModelCount;
         public int AlertCount;
+        public int PendingMcpCount;
+        public int TotalCount { get { return UnsafeProcCount + HighRiskProcCount + UnsafeModelCount + AlertCount + PendingMcpCount; } }
         public List<NeedsReviewCause> Causes = new List<NeedsReviewCause>();
         public bool NeedsReview
         {
-            get { return UnsafeProcCount > 0 || HighRiskProcCount > 0 || UnsafeModelCount > 0 || AlertCount > 0; }
+            get { return UnsafeProcCount > 0 || HighRiskProcCount > 0 || UnsafeModelCount > 0 || AlertCount > 0 || PendingMcpCount > 0; }
         }
     }
 
@@ -136,6 +138,7 @@ namespace HashaGoAiManager
             s.HighRiskProcCount = Procs(r).Count(IsHighRiskProcess);
             s.UnsafeModelCount = Models(r).Count(m => m.Verdict == "unsafe");
             s.AlertCount = Alerts(r).Count;
+            s.PendingMcpCount = (r.McpGateEntries != null) ? r.McpGateEntries.Count(e => e != null && e.Status == McpApprovalStatus.Pending && !e.IsTrustedAndClean) : 0;
 
             if (s.UnsafeProcCount > 0)
                 s.Causes.Add(new NeedsReviewCause { Key = "unsafe_procs", Label = "Unsafe processes", Count = s.UnsafeProcCount, TargetTab = "Processes", FilterKey = Osakra });
@@ -143,6 +146,8 @@ namespace HashaGoAiManager
                 s.Causes.Add(new NeedsReviewCause { Key = "high_procs", Label = "High-risk processes", Count = s.HighRiskProcCount, TargetTab = "Processes", FilterKey = Hogrisk });
             if (s.UnsafeModelCount > 0)
                 s.Causes.Add(new NeedsReviewCause { Key = "unsafe_models", Label = "Unsafe AI model files", Count = s.UnsafeModelCount, TargetTab = "Models & MCP", FilterKey = Osakra });
+            if (s.PendingMcpCount > 0)
+                s.Causes.Add(new NeedsReviewCause { Key = "pending_mcp", Label = "Pending MCP servers (pre-approval)", Count = s.PendingMcpCount, TargetTab = "Models & MCP", FilterKey = Osakra });
             if (s.AlertCount > 0)
                 s.Causes.Add(new NeedsReviewCause { Key = "alerts", Label = "Security alerts", Count = s.AlertCount, TargetTab = "Filter list", FilterKey = Hogrisk });
             return s;

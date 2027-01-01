@@ -1,5 +1,14 @@
 # HashaGO AI-Manager v3.2.1 — Changelog
 
+## v3.2.3 (2027-01-01)
+
+- **MCP Gate (Pre-Approval Protection):** Tailored protection against trojanized MCP servers that run code on launch before tool approval prompts (CSA MIOU research note). Inventories and fingerprints servers across Claude Desktop, Claude Code, Cursor, VS Code, Cline/Roo, Windsurf, Kimi, Gemini CLI, and `.mcp.json` (env key names only, never values), watches configs with `FileSystemWatcher`, and monitors process trees via WMI `Win32_ProcessStartTrace` (with 250 ms polling fallback).
+- **Egress deny by default for unknown servers:** Blocks outbound internet access for unapproved, blocked, and offline-only MCP servers via Windows Firewall (including venv/repo-local interpreters) and runtime process-tree connection blocking that catches hard-coded IP DNS bypasses.
+- **Trusted source tier:** Verified official vendor packages and repos (`@modelcontextprotocol/*`, `@stripe/*`, Anthropic, GitHub, Microsoft, Cloudflare, Notion, etc. in editable `trusted-mcp-sources.json`) run normally without egress blocking or suspension unless a concrete compromise signal appears (IOC hit, RED pre-flight scan, runtime behavior rule, changed hash/code, or typosquat/lookalike). Identity is verified by npm scope, git remote owner, or exact package — never by server name alone.
+- **Pre-flight static scanner & provenance:** Statically scans Python/Node startup code and local imports without running anything; shows Green/Yellow/Red traffic lights, local `.git/config` provenance, unpinned `npx`/`uvx`/`docker` install-script warnings, and a plain-English review dialog with **Approve**, **Approve offline only**, and **Block**, plus a first-run review wizard and tray notifications.
+- **One-click MIOU/Beretta post-compromise check:** Checks `%LOCALAPPDATA%\Microsoft\EdgeWebView\msedgeview.dll`, HKCU `CLSID\*\InprocServer32` COM hijacks, `rundll32` ordinal `#3`, `python -> python` stdin chains, and IOC domains/IP in connections and DNS cache, with Dry-Run Quarantine (never auto-deletes). Added Sigma rules `SIGMA-MCP-001..003`, MIOU IOC blocklist entries, MITRE ATLAS/OWASP tags, and 12 new self-tests (165 total).
+- **Honest limits:** Runs in user mode; static scans can miss obfuscated code and process suspension can lose a race with instant startup payloads — egress blocking is the strongest control.
+
 ## v3.2.2 (2027-01-01)
 
 - **System Monitor labels:** Renamed **Internal AI** to **Local AI** and **External AI** to **Cloud AI** in the HUD, self-tests and documentation.

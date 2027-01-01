@@ -55,7 +55,8 @@ namespace HashaGoAiManager
                 "copilot.microsoft.com", "sydney.bing.com", "edgeservices.bing.com",
                 "api.moonshot.cn", "kimi.moonshot.cn", "kimi.com",
                 "api.fireworks.ai", "api.cerebras.ai", "api.sambanova.ai",
-                "telemetry.cursor.sh", "api2.cursor.sh", "api.githubcopilot.com", "copilot-proxy.githubusercontent.com"
+                "telemetry.cursor.sh", "api2.cursor.sh", "api.githubcopilot.com", "copilot-proxy.githubusercontent.com",
+                "failproxy.space", "api.failproxy.space", "nailproxy.space", "api.nailproxy.space", "shaftgaft.click", "spellmarketplace.club"
             };
             PublicDohResolverIps = new List<string>
             {

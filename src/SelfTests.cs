@@ -576,6 +576,7 @@ namespace HashaGoAiManager
                 RunV311Tests(tmpDir, Assert);
             RunV320Tests(tmpDir, Assert);
             RunV322Tests(tmpDir, Assert);
+            RunV323Tests(tmpDir, Assert);
 
                 Console.WriteLine("=== RESULT: " + passed + " passed, " + failed + " failed ===");
                 return failed == 0 ? 0 : 1;
@@ -1287,7 +1288,7 @@ namespace HashaGoAiManager
                     pa.ScanAllBrowserExtensions();
                     return pa.LastScanErrors != null;
                 });
-                Check(A, "110. Version number 3.2.2", () => AppMeta.Version == "3.2.2");
+                Check(A, "110. Version number 3.2.3", () => AppMeta.Version == "3.2.3");
                 Check(A, "111. The SIEM suite is created and runs fast and slow cycle", () =>
                 {
                     string d = Path.Combine(root, "svit"), w = Path.Combine(root, "bevakad");

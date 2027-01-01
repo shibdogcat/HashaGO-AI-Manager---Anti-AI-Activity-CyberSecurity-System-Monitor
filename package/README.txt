@@ -1,4 +1,4 @@
-HASHAGO AI-MANAGER v3.2.1 — INSTALLATION PACKAGE (DEVELOPER PREVIEW)
+HASHAGO AI-MANAGER v3.2.3 — INSTALLATION PACKAGE (DEVELOPER PREVIEW)
 Free Anti-AI CyberSecurity System Monitor
 HashaGO AI-Manager — Free to fork and completely open source!
 ================================================================================
@@ -17,7 +17,7 @@ INSTALLATION / UPGRADE:
 3. The program is installed to:
      %LOCALAPPDATA%\HashaGO-AI Manager\
    Existing rules (overrides.json), signatures (signatures.toml), MCP pins
-   (mcp-pins.json), quarantine and SIEM logs are kept automatically on upgrade.
+   (mcp-pins.json), MCP Gate approvals (mcp-gate.json), trusted sources (trusted-mcp-sources.json), quarantine and SIEM logs are kept automatically on upgrade.
 
 HARDENED DEPLOYMENT (OPTIONAL, REQUIRES ADMINISTRATOR):
    powershell -NoProfile -ExecutionPolicy Bypass -File .\install-hardened-service.ps1
@@ -34,12 +34,12 @@ VERIFICATION (CHECKSUMS):
    You can also run 143 built-in security tests directly:
      hashago-ai-manager.exe --self-test
 
-NEW IN v3.2.1:
+NEW IN v3.2.3:
 - Photo: The About page shows a new, cleanly cut-out photo of Hashago on the panel background.
 - Credit: The credit now reads "A tribute to my shiba inu Hashago /shibdog".
 - Installer: The installer shows the same new photo.
 
-NEW IN v3.2.0:
+NEW IN v3.2.3:
 - Developer preview: HashaGO is shared as a ground-zero codebase and UI framework for the community to build on. It is free to fork and open source under the MIT license. It is a starting point, not a finished security product.
 - English: The user interface, alerts, rules, exported guides and self-tests are now in English. Internal IDs, JSON keys and file names are unchanged.
 - Compatibility: Baselines, seen threats, countermeasure rules and risk values saved by earlier Swedish versions are still recognized.

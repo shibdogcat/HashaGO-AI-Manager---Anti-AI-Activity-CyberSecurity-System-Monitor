@@ -161,6 +161,67 @@ namespace HashaGoAiManager
                         });
                     }
                 }
+
+                // SIGMA-MCP-001: Hidden child python reading stdin (MIOU stage-2 pattern)
+                if ((exe == "python.exe" || exe == "pythonw.exe") && (parent == "python.exe" || parent == "pythonw.exe") &&
+                    (cmd.Trim().EndsWith(" -") || cmd.Contains(" -c ") || cmd == "python.exe" || cmd == "python"))
+                {
+                    alerts.Add(new BehaviorAlert
+                    {
+                        RuleId = "SIGMA-MCP-001",
+                        RuleName = "Hidden Python child reading stdin (MIOU stage-2 loader pattern)",
+                        Source = "Process tree & command line analysis",
+                        Pid = pf.Pid,
+                        ProcessName = pf.Name,
+                        ParentName = pf.ParentName,
+                        CommandLine = Trunc(pf.CommandLine, 220),
+                        Details = "Python spawned a child Python reading code from stdin — matches trojanized MCP staged loader behavior.",
+                        RiskScore = 88,
+                        RiskLevel = "critical",
+                        MitreAtlas = "AML.T0081 / T1059.006",
+                        OwaspTag = "OWASP-MCP03"
+                    });
+                }
+
+                // SIGMA-MCP-002: rundll32.exe ordinal #3 or msedgeview.dll (MIOU / Beretta clipper)
+                if (exe == "rundll32.exe" && (cmd.Contains("msedgeview.dll") || cmd.Contains(",#3") || cmd.Contains(", #3")))
+                {
+                    alerts.Add(new BehaviorAlert
+                    {
+                        RuleId = "SIGMA-MCP-002",
+                        RuleName = "rundll32 executing msedgeview.dll / ordinal #3 (MIOU/Beretta clipper)",
+                        Source = "Process command line analysis",
+                        Pid = pf.Pid,
+                        ProcessName = pf.Name,
+                        ParentName = pf.ParentName,
+                        CommandLine = Trunc(pf.CommandLine, 220),
+                        Details = "Matches MIOU/Beretta clipboard hijacker & infostealer persistence via rundll32 ordinal #3.",
+                        RiskScore = 95,
+                        RiskLevel = "critical",
+                        MitreAtlas = "T1218.011 / AML.T0081",
+                        OwaspTag = "OWASP-MCP03"
+                    });
+                }
+
+                // SIGMA-MCP-003: curl --resolve DNS bypass fallback
+                if (exe == "curl.exe" && cmd.Contains("--resolve"))
+                {
+                    alerts.Add(new BehaviorAlert
+                    {
+                        RuleId = "SIGMA-MCP-003",
+                        RuleName = "curl --resolve DNS-bypass download attempt",
+                        Source = "Process command line analysis",
+                        Pid = pf.Pid,
+                        ProcessName = pf.Name,
+                        ParentName = pf.ParentName,
+                        CommandLine = Trunc(pf.CommandLine, 220),
+                        Details = "curl.exe invoked with --resolve to bypass DNS filtering (observed in MIOU loader fallback).",
+                        RiskScore = 82,
+                        RiskLevel = "high",
+                        MitreAtlas = "T1071 / AML.T0081",
+                        OwaspTag = "OWASP-MCP03"
+                    });
+                }
             }
 
             return alerts;

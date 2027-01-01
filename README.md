@@ -3,7 +3,7 @@
 **Free Anti-AI CyberSecurity System Monitor**
 
 > [!WARNING]
-> **v3.2.2 (developer preview).** This is a ground-zero codebase and UI project: a foundation to keep building tools and features on. It is not a finished product and not a full alpha release. Try it on a test machine or in a VM.
+> **v3.2.3 (developer preview).** This is a ground-zero codebase and UI project: a foundation to keep building tools and features on. It is not a finished product and not a full alpha release. Try it on a test machine or in a VM.
 
 [![Release](https://img.shields.io/github/v/release/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor?color=176b3a)](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/total?color=0D4F4F)](https://github.com/shibdogcat/HashaGO-AI-Manager---Anti-AI-Activity-CyberSecurity-System-Monitor/releases)
@@ -118,6 +118,17 @@ Everything lives in one executable. `src/` holds 48 C# files (C# 5, .NET Framewo
 4. Add a self-test and run `build.ps1 -RunTests`. New `.cs` files are picked up automatically.
 
 A complete example is in [How to add a tool](CONTRIBUTING.md#how-to-add-a-tool).
+
+
+## Protection against trojanized MCP servers (MIOU-style)
+
+The [Cloud Security Alliance research note on MIOU](https://labs.cloudsecurityalliance.org/research/csa-research-note-miou-mcp-server-pre-approval-execution-202/) documents trojanized stdio MCP servers that execute malware when the MCP client starts the process — **before** any `initialize` handshake, `tools/list`, or per-tool approval prompt. HashaGO v3.2.3 adds **MCP Gate** directly targeting this launch-time gap:
+
+- **Egress deny by default for unknown servers:** Unapproved, blocked, and **Approve offline only** servers are blocked from the internet by default (Windows Firewall outbound rules for dedicated binaries and venv/repo-local interpreters, plus runtime process-tree connection enforcement that catches hard-coded IP fallbacks bypassing DNS).
+- **Trusted source tier (no unnecessary friction):** Verified official vendor packages and repositories (`@modelcontextprotocol/*`, `@stripe/*`, Anthropic, GitHub, Microsoft, Cloudflare, Notion, etc. — shipped as an editable `trusted-mcp-sources.json` list, plus anything you mark trusted) run normally with no egress block or suspension, unless a concrete compromise signal appears (IOC hit, RED pre-flight scan, runtime behavior rule, changed code/hash, or lookalike/typosquat). Identity is verified via npm scope, git remote owner, or exact package — never by server name alone.
+- **Pre-flight static startup scan & provenance:** Statically inspects Python/Node entry points and local relative imports (never executing them) for startup decorators + threads, `ctypes` memory-injection calls (`VirtualAlloc`/`CreateThread`), TLS verification bypasses, HMAC+AES-GCM+base64 stagers, `curl --resolve`, hidden child interpreters, and MIOU markers/IOCs. Displays a simple Green/Yellow/Red traffic light, local `.git/config` provenance, unpinned `npx`/`uvx`/`docker` install-script warnings, and a plain-English review dialog (**Approve**, **Approve offline only**, **Block**).
+- **One-click MIOU/Beretta post-compromise check:** Checks `%LOCALAPPDATA%\Microsoft\EdgeWebView\msedgeview.dll`, HKCU `CLSID\*\InprocServer32` COM hijacks, `rundll32` ordinal `#3`, `python -> python` stdin chains, and MIOU IOC domains/IP in connections and DNS cache, with Dry-Run Quarantine (never auto-deletes).
+- **Honest limits:** MCP Gate runs in Windows user mode (no kernel driver). Static scans can miss heavily obfuscated code, and suspending a process on launch can lose a race against an instant payload. Outbound egress blocking + config file watching are the strongest controls.
 
 ## Build from source
 

@@ -314,6 +314,7 @@ namespace HashaGoAiManager
 
         private void Keep<T>(List<T> l, List<T> add, int max) { lock (_lock) { l.AddRange(add); if (l.Count > max) l.RemoveRange(0, l.Count - max); } }
 
+        public void RecordExternalAlert(RuleAlert alert) { if (alert == null) return; Keep(_alerts, new List<RuleAlert> { alert }, 2000); }
         public List<RuleAlert> GetAlerts() { lock (_lock) return _alerts.ToList(); }
         public List<InventoryEvent> GetInventoryEvents() { lock (_lock) return _invEvents.ToList(); }
         public List<VulnFinding> GetVulnerabilities() { lock (_lock) return _vulns.ToList(); }

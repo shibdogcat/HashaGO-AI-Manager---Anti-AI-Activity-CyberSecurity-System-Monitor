@@ -3,7 +3,7 @@
 ; Mirrors package\install.ps1: per-user install, same shortcuts, app.sha256 and upgrade marker.
 
 #ifndef AppVersion
-  #define AppVersion "3.2.2"
+  #define AppVersion "3.2.3"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\release\package"

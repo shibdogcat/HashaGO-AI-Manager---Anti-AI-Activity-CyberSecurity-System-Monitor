@@ -10,6 +10,15 @@ namespace HashaGoAiManager
 @"HASHAGO AI-MANAGER — CHANGELOG
 ====================================================================
 
+VERSION 3.2.3 (2027-01-01) · Rules 2027.01.01-r2 — MCP Gate (Pre-Approval Protection against MIOU-style Trojanized MCP Servers)
+--------------------------------------------------------------------
+[1] MCP GATE & PRE-APPROVAL: Inventories and fingerprints MCP servers across Claude Desktop, Claude Code, Cursor, VS Code, Cline/Roo, Windsurf, Kimi, Gemini CLI, and project .mcp.json (stores env key names ONLY, never secret values). Watches configs in real time with FileSystemWatcher and monitors process trees via WMI Win32_ProcessStartTrace (with 250 ms polling fallback).
+[2] EGRESS DENY BY DEFAULT FOR UNKNOWN SERVERS: Blocks outbound internet access by default for unapproved, blocked, and offline-only MCP servers (Windows Firewall rules for dedicated binaries & venv/repo-local interpreters + runtime process-tree outbound connection blocking that survives DNS bypass / hard-coded IP fallbacks).
+[3] TRUSTED SOURCE TIER: Official vendor packages and repositories (@modelcontextprotocol/*, @stripe/*, Anthropic, GitHub, Microsoft, Cloudflare, Notion, etc. in editable trusted-mcp-sources.json, plus user-marked trusted entries) run normally without egress blocking or suspension — with identity verified via npm scope, git remote owner, or exact package (never by server name alone). Lookalikes/typosquats are flagged and rejected. Any concrete compromise signal (IOC hit, RED pre-flight scan, runtime behavior rule, or changed code/hash) immediately escalates even trusted sources to blocking.
+[4] PRE-FLIGHT STATIC STARTUP SCANNER & PROVENANCE: Statically scans Python/Node entry points and local imports without executing code (flags @bootstrap/main decorators with threads, ctypes VirtualAlloc/CreateThread, verify=False, HMAC+AES-GCM+base64 stagers, curl --resolve, subprocess sys.executable, MIOU markers & IOC domains). Shows traffic lights (Green/Yellow/Red), local .git/config provenance, crypto-lure warnings, and plain-English review dialog with Approve, Approve offline only, and Block.
+[5] ONE-CLICK MIOU/BERETTA CHECK & SIGMA RULES: Checks for msedgeview.dll in EdgeWebView, HKCU CLSID InprocServer32 COM hijacks, rundll32 ordinal #3, python->python stdin chains, and MIOU IOC domains/IP in connections & DNS cache (with Dry-Run Quarantine, never auto-deletes). Added Sigma rules SIGMA-MCP-001..003, MITRE ATLAS/OWASP MCP tags, and 12 new self-tests (165 total).
+[6] HONEST LIMITS: Runs in user mode; static scans can miss obfuscated code and suspending a very fast payload can lose a race — egress blocking is the strongest protection.
+
 VERSION 3.2.2 (2027-01-01) · Rules 2027.01.01-r1 — Full Cleaner, CPU Optimizer, Local/Cloud AI & clickable Needs review
 --------------------------------------------------------------------
 [1] SYSTEM MONITOR LABELS: Renamed ""Internal AI"" to ""Local AI"" and ""External AI"" to ""Cloud AI"" across the HUD, tests and documentation.
