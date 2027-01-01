@@ -952,12 +952,13 @@ s*(?:asyncs+)?defs+mains*(",
         public MiouIocReport RunCheck()
         {
             var r = new MiouIocReport();
-            r.ChecksPerformed.Add("EdgeWebView drop path (%LOCALAPPDATA%\Microsoft\EdgeWebView\msedgeview.dll)");
-            r.ChecksPerformed.Add("HKCU\Software\Classes\CLSID\*\InprocServer32 COM hijack entries");
+            r.ChecksPerformed.Add(@"EdgeWebView drop path (%LOCALAPPDATA%\Microsoft\EdgeWebView\msedgeview.dll)");
+            r.ChecksPerformed.Add(@"HKCU\Software\Classes\CLSID\*\InprocServer32 COM hijack entries");
             r.ChecksPerformed.Add("Running rundll32.exe ordinal #3 and python.exe -> python.exe stdin child chains");
             r.ChecksPerformed.Add("Active connections and Windows DNS cache for MIOU IOC domains & IP");
 
-            // 1. Check msedgeview.dll in %LOCALAPPDATA%MicrosoftEdgeWebView            try
+            // 1. Check msedgeview.dll in EdgeWebView
+            try
             {
                 string localApp = GetLocalAppData != null ? GetLocalAppData() : "";
                 if (!string.IsNullOrEmpty(localApp))
@@ -988,8 +989,8 @@ s*(?:asyncs+)?defs+mains*(",
                 {
                     string dll = (kv.Value ?? "").Trim().Trim('"');
                     string low = dll.ToLowerInvariant();
-                    bool isMiouDll = low.EndsWith("\msedgeview.dll") || low.Contains("msedgeview.dll");
-                    bool isUserWritable = low.Contains("\appdata\") || low.Contains("\users\") && !low.Contains("\program files");
+                    bool isMiouDll = low.EndsWith(@"\msedgeview.dll") || low.Contains("msedgeview.dll");
+                    bool isUserWritable = low.Contains(@"\appdata\") || (low.Contains(@"\users\") && !low.Contains(@"\program files"));
                     if (isMiouDll || isUserWritable)
                     {
                         r.Findings.Add(new MiouIocFinding
@@ -1034,7 +1035,7 @@ s*(?:asyncs+)?defs+mains*(",
 
                     bool isPy = name == "python.exe" || name == "pythonw.exe" || name == "python";
                     bool parPy = parent == "python.exe" || parent == "pythonw.exe" || parent == "python";
-                    if (isPy && parPy && (cmd.Trim().EndsWith(" -") || cmd.Contains(" -c ") || cmd.Contains("python.exe" -") || cmd == "python.exe" || cmd == "python"))
+                    if (isPy && parPy && (cmd.Trim().EndsWith(" -") || cmd.Contains(" -c ") || cmd.Contains("python.exe\" -") || cmd == "python.exe" || cmd == "python"))
                     {
                         r.Findings.Add(new MiouIocFinding
                         {
@@ -1111,14 +1112,10 @@ s*(?:asyncs+)?defs+mains*(",
             if (r.IsCompromisedSuspected)
             {
                 r.Guidance =
-                    "POSSIBLE COMPROMISE DETECTED (MIOU / Beretta):
-" +
-                    "1. Treat this PC as compromised. Disconnect from the internet immediately.
-" +
-                    "2. From a CLEAN, separate device: move cryptocurrency funds to new wallets (never reuse seed phrases from this PC).
-" +
-                    "3. From a CLEAN device: rotate all passwords, API keys, and revoke active browser/cloud sessions.
-" +
+                    "POSSIBLE COMPROMISE DETECTED (MIOU / Beretta):\r\n" +
+                    "1. Treat this PC as compromised. Disconnect from the internet immediately.\r\n" +
+                    "2. From a CLEAN, separate device: move cryptocurrency funds to new wallets (never reuse seed phrases from this PC).\r\n" +
+                    "3. From a CLEAN device: rotate all passwords, API keys, and revoke active browser/cloud sessions.\r\n" +
                     "4. HashaGO never auto-deletes files. You can preview or run Quarantine below to preserve evidence safely, then plan a clean OS reinstall.";
             }
             else

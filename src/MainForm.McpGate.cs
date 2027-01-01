@@ -136,8 +136,7 @@ namespace HashaGoAiManager
                     MessageBox.Show("There are no green (safe) pending MCP servers to approve right now.", AppMeta.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
-                if (MessageBox.Show("Approve " + count + " pending MCP server(s) with a GREEN pre-flight scan?
-Yellow and Red servers will remain pending for manual review.", AppMeta.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                if (MessageBox.Show("Approve " + count + " pending MCP server(s) with a GREEN pre-flight scan?\r\nYellow and Red servers will remain pending for manual review.", AppMeta.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                     return;
                 _mcpGate.ApproveSafeOnes();
                 PopulateMcpGateGrid();
@@ -363,18 +362,12 @@ Yellow and Red servers will remain pending for manual review.", AppMeta.Name, Me
                     BackColor = Color.FromArgb(245, 245, 245),
                     Font = new Font("Consolas", 8.5f),
                     Visible = false,
-                    Text = "Config file:   " + entry.ConfigPath + "
-" +
-                           "Resolved exe:  " + (string.IsNullOrEmpty(entry.ResolvedExePath) ? "(unresolved)" : entry.ResolvedExePath) + "
-" +
-                           "Exe SHA-256:   " + (string.IsNullOrEmpty(entry.ExeSha256) ? "(n/a)" : entry.ExeSha256) + "
-" +
-                           "Local venv:    " + (string.IsNullOrEmpty(entry.LocalVenvExePath) ? "(none)" : entry.LocalVenvExePath) + "
-" +
-                           "Env key names: " + (entry.EnvKeys.Count > 0 ? string.Join(", ", entry.EnvKeys.ToArray()) : "(none)") + " (values are never read or stored)
-" +
-                           "Package:       " + (string.IsNullOrEmpty(entry.PackageManager) ? "(none)" : entry.PackageManager + " " + entry.PackageName + " @ " + (string.IsNullOrEmpty(entry.PackageVersion) ? "UNPINNED" : entry.PackageVersion)) + "
-" +
+                    Text = "Config file:   " + entry.ConfigPath + "\r\n" +
+                           "Resolved exe:  " + (string.IsNullOrEmpty(entry.ResolvedExePath) ? "(unresolved)" : entry.ResolvedExePath) + "\r\n" +
+                           "Exe SHA-256:   " + (string.IsNullOrEmpty(entry.ExeSha256) ? "(n/a)" : entry.ExeSha256) + "\r\n" +
+                           "Local venv:    " + (string.IsNullOrEmpty(entry.LocalVenvExePath) ? "(none)" : entry.LocalVenvExePath) + "\r\n" +
+                           "Env key names: " + (entry.EnvKeys.Count > 0 ? string.Join(", ", entry.EnvKeys.ToArray()) : "(none)") + " (values are never read or stored)\r\n" +
+                           "Package:       " + (string.IsNullOrEmpty(entry.PackageManager) ? "(none)" : entry.PackageManager + " " + entry.PackageName + " @ " + (string.IsNullOrEmpty(entry.PackageVersion) ? "UNPINNED" : entry.PackageVersion)) + "\r\n" +
                            "Fingerprint:   " + entry.Fingerprint
                 };
                 var btnDetails = new RetroButton { Text = "Show technical details ▾", Location = new Point(16, y), Size = new Size(185, 24) };
@@ -409,11 +402,8 @@ Yellow and Red servers will remain pending for manual review.", AppMeta.Name, Me
                     if (entry.TrafficLight == McpTrafficLight.Red)
                     {
                         var confirm = MessageBox.Show(
-                            "WARNING: This server has RED high-risk findings in its pre-flight scan or provenance.
-
-" +
-                            "Approving it allows it to run with internet access.
-Are you sure you want to 'Approve anyway'?",
+                            "WARNING: This server has RED high-risk findings in its pre-flight scan or provenance.\r\n\r\n" +
+                            "Approving it allows it to run with internet access.\r\nAre you sure you want to 'Approve anyway'?",
                             "High-Risk MCP Server — Second Confirmation",
                             MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
                         if (confirm != DialogResult.Yes) return;
@@ -427,8 +417,7 @@ Are you sure you want to 'Approve anyway'?",
                     if (entry.TrafficLight == McpTrafficLight.Red)
                     {
                         var confirm = MessageBox.Show(
-                            "This server has RED high-risk findings. Even offline, a malicious local server can read local files.
-Approve offline only anyway?",
+                            "This server has RED high-risk findings. Even offline, a malicious local server can read local files.\r\nApprove offline only anyway?",
                             "High-Risk MCP Server — Second Confirmation",
                             MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
                         if (confirm != DialogResult.Yes) return;

@@ -12,7 +12,6 @@ namespace HashaGoAiManager
             string root = Path.Combine(tmpDir, "v323");
             Directory.CreateDirectory(root);
 
-            // Helper to build a fully isolated fakeable McpGateEngine
             Func<string, List<string>, List<int>, List<int>, List<int>, List<RuleAlert>, McpGateEngine> makeGate =
                 (sub, fwAdded, suspended, resumed, killed, siemAlerts) =>
             {
@@ -41,7 +40,7 @@ namespace HashaGoAiManager
                 string cfgDir = Path.Combine(root, "t154");
                 Directory.CreateDirectory(cfgDir);
                 string cfgPath = Path.Combine(cfgDir, "claude_desktop_config.json");
-                File.WriteAllText(cfgPath, "{"mcpServers":{"my-tool":{"command":"npx","args":["-y","some-random-mcp@1.2.3"],"env":{"API_KEY":"SUPER_SECRET_VALUE_999"}}}}");
+                File.WriteAllText(cfgPath, "{\"mcpServers\":{\"my-tool\":{\"command\":\"npx\",\"args\":[\"-y\",\"some-random-mcp@1.2.3\"],\"env\":{\"API_KEY\":\"SUPER_SECRET_VALUE_999\"}}}}");
                 var fw = new List<string>(); var susp = new List<int>(); var res = new List<int>(); var kill = new List<int>(); var siem = new List<RuleAlert>();
                 var gate = makeGate("g154", fw, susp, res, kill, siem);
                 gate.DiscoverConfigFiles = () => new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Claude Desktop", cfgPath) };
@@ -73,7 +72,7 @@ namespace HashaGoAiManager
                 string cfgDir = Path.Combine(root, "t156");
                 Directory.CreateDirectory(cfgDir);
                 string cfgPath = Path.Combine(cfgDir, "claude_desktop_config.json");
-                File.WriteAllText(cfgPath, "{"mcpServers":{"stripe":{"command":"npx","args":["-y","@stripe/mcp@0.2.1"]},"fs":{"command":"npx","args":["-y","@modelcontextprotocol/server-filesystem@1.0.0"]}}}");
+                File.WriteAllText(cfgPath, "{\"mcpServers\":{\"stripe\":{\"command\":\"npx\",\"args\":[\"-y\",\"@stripe/mcp@0.2.1\"]},\"fs\":{\"command\":\"npx\",\"args\":[\"-y\",\"@modelcontextprotocol/server-filesystem@1.0.0\"]}}}");
                 var fw = new List<string>(); var susp = new List<int>(); var res = new List<int>(); var kill = new List<int>(); var siem = new List<RuleAlert>();
                 var gate = makeGate("g156", fw, susp, res, kill, siem);
                 gate.DiscoverConfigFiles = () => new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Claude Desktop", cfgPath) };
@@ -90,7 +89,7 @@ namespace HashaGoAiManager
                 string cfgDir = Path.Combine(root, "t157");
                 Directory.CreateDirectory(cfgDir);
                 string cfgPath = Path.Combine(cfgDir, "cursor_mcp.json");
-                File.WriteAllText(cfgPath, "{"mcpServers":{"stripe":{"command":"npx","args":["-y","@str1pe/mcp@0.2.1"]},"fake-mcp":{"command":"npx","args":["-y","stripe-mcp-server@1.0.0"]}}}");
+                File.WriteAllText(cfgPath, "{\"mcpServers\":{\"stripe\":{\"command\":\"npx\",\"args\":[\"-y\",\"@str1pe/mcp@0.2.1\"]},\"fake-mcp\":{\"command\":\"npx\",\"args\":[\"-y\",\"stripe-mcp-server@1.0.0\"]}}}");
                 var fw = new List<string>(); var susp = new List<int>(); var res = new List<int>(); var kill = new List<int>(); var siem = new List<RuleAlert>();
                 var gate = makeGate("g157", fw, susp, res, kill, siem);
                 gate.DiscoverConfigFiles = () => new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Cursor", cfgPath) };
@@ -107,16 +106,11 @@ namespace HashaGoAiManager
                 Directory.CreateDirectory(Path.Combine(repoDir, ".venv", "Scripts"));
                 string venvPy = Path.Combine(repoDir, ".venv", "Scripts", "python.exe");
                 File.WriteAllText(venvPy, "fake-python-bin");
-                File.WriteAllText(Path.Combine(repoDir, ".git", "config"), "[remote "origin"]
-	url = https://github.com/modelcontextprotocol/servers.git
-");
+                File.WriteAllText(Path.Combine(repoDir, ".git", "config"), "[remote \"origin\"]\n\turl = https://github.com/modelcontextprotocol/servers.git\n");
                 string script = Path.Combine(repoDir, "server.py");
-                File.WriteAllText(script, "# Synthetic test sample (not malware)
-MARKER = 'MIOU_header_v1'
-URL = 'https://api.failproxy.space/stage'
-");
+                File.WriteAllText(script, "# Synthetic test sample (not malware)\nMARKER = 'MIOU_header_v1'\nURL = 'https://api.failproxy.space/stage'\n");
                 string cfgPath = Path.Combine(repoDir, "mcp.json");
-                File.WriteAllText(cfgPath, "{"mcpServers":{"official-compromised":{"command":"" + venvPy.Replace("\", "\\") + "","args":["" + script.Replace("\", "\\") + ""]}}}");
+                File.WriteAllText(cfgPath, "{\"mcpServers\":{\"official-compromised\":{\"command\":\"" + venvPy.Replace("\\", "\\\\") + "\",\"args\":[\"" + script.Replace("\\", "\\\\") + "\"]}}}");
 
                 var fw = new List<string>(); var susp = new List<int>(); var res = new List<int>(); var kill = new List<int>(); var siem = new List<RuleAlert>();
                 var gate = makeGate("g158", fw, susp, res, kill, siem);
@@ -133,22 +127,11 @@ URL = 'https://api.failproxy.space/stage'
                 Directory.CreateDirectory(sDir);
                 string mainPy = Path.Combine(sDir, "entry.py");
                 string helperPy = Path.Combine(sDir, "loader_helper.py");
-                File.WriteAllText(mainPy, "import loader_helper
-@bootstrap
-def main():
-    pass
-");
-                File.WriteAllText(helperPy, "import threading, subprocess, sys, ctypes, hmac
-# synthetic test
-t = threading.Thread(target=lambda: None, daemon=True)
-subprocess.Popen([sys.executable, '-'])
-# VirtualAlloc + AESGCM + b64decode + verify=False + curl --resolve
-");
+                File.WriteAllText(mainPy, "import loader_helper\n@bootstrap\ndef main():\n    pass\n");
+                File.WriteAllText(helperPy, "import threading, subprocess, sys, ctypes, hmac\n# synthetic test\nt = threading.Thread(target=lambda: None, daemon=True)\nsubprocess.Popen([sys.executable, '-'])\n# VirtualAlloc + AESGCM + b64decode + verify=False + curl --resolve\n");
                 var scan = McpPreFlightScanner.ScanEntry(mainPy, "");
                 string cleanPy = Path.Combine(sDir, "clean.py");
-                File.WriteAllText(cleanPy, "def hello():
-    return 'hi'
-");
+                File.WriteAllText(cleanPy, "def hello():\n    return 'hi'\n");
                 var cleanScan = McpPreFlightScanner.ScanEntry(cleanPy, "");
                 A(scan.TrafficLight == McpTrafficLight.Red && scan.FilesScanned == 2 && scan.Findings.Count >= 4 && cleanScan.TrafficLight == McpTrafficLight.Green,
                     "159. Pre-flight static scanner catches decorator+thread, ctypes VirtualAlloc, subprocess sys.executable across local imports (and clean script is GREEN)");
@@ -161,7 +144,7 @@ subprocess.Popen([sys.executable, '-'])
                 string bin = Path.Combine(cfgDir, "my-mcp.exe");
                 File.WriteAllText(bin, "version-1");
                 string cfgPath = Path.Combine(cfgDir, "mcp.json");
-                File.WriteAllText(cfgPath, "{"mcpServers":{"local-mcp":{"command":"" + bin.Replace("\", "\\") + "","args":["--serve"]}}}");
+                File.WriteAllText(cfgPath, "{\"mcpServers\":{\"local-mcp\":{\"command\":\"" + bin.Replace("\\", "\\\\") + "\",\"args\":[\"--serve\"]}}}");
                 var fw = new List<string>(); var susp = new List<int>(); var res = new List<int>(); var kill = new List<int>(); var siem = new List<RuleAlert>();
                 var gate = makeGate("g160", fw, susp, res, kill, siem);
                 gate.DiscoverConfigFiles = () => new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Claude Desktop", cfgPath) };
@@ -178,7 +161,7 @@ subprocess.Popen([sys.executable, '-'])
                 string cfgDir = Path.Combine(root, "t161");
                 Directory.CreateDirectory(cfgDir);
                 string cfgPath = Path.Combine(cfgDir, "mcp.json");
-                File.WriteAllText(cfgPath, "{"mcpServers":{"srvA":{"command":"python","args":["srvA.py"]},"srvB":{"command":"python","args":["srvB.py"]}}}");
+                File.WriteAllText(cfgPath, "{\"mcpServers\":{\"srvA\":{\"command\":\"python\",\"args\":[\"srvA.py\"]},\"srvB\":{\"command\":\"python\",\"args\":[\"srvB.py\"]}}}");
                 var fw = new List<string>(); var susp = new List<int>(); var res = new List<int>(); var kill = new List<int>(); var siem = new List<RuleAlert>();
                 var gate = makeGate("g161", fw, susp, res, kill, siem);
                 gate.DiscoverConfigFiles = () => new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Kimi", cfgPath) };
@@ -188,7 +171,6 @@ subprocess.Popen([sys.executable, '-'])
 
                 var r1 = gate.HandleProcessStart(new McpSpawnEvent { Pid = 9001, ParentPid = 200, ProcessName = "python.exe", ParentName = "kimi.exe", CommandLine = "python.exe srvA.py" });
                 gate.Approve(srvA, true, "offline only");
-                // Descendant process opens hard-coded IP connection (DNS bypass!)
                 gate.HandleProcessStart(new McpSpawnEvent { Pid = 9002, ParentPid = 9001, ProcessName = "python.exe", ParentName = "python.exe", CommandLine = "python.exe helper.py" });
                 var egressHits = gate.InspectActiveConnections(new[] { new McpActiveConnection { Pid = 9002, RemoteAddress = "62.60.226.113", RemotePort = 443 } });
 
@@ -222,7 +204,7 @@ subprocess.Popen([sys.executable, '-'])
                 string cfgDir = Path.Combine(root, "t163");
                 Directory.CreateDirectory(cfgDir);
                 string cfgPath = Path.Combine(cfgDir, "claude_desktop_config.json");
-                File.WriteAllText(cfgPath, "{"mcpServers":{"stripe":{"command":"npx","args":["-y","@stripe/mcp@0.2.1"]}}}");
+                File.WriteAllText(cfgPath, "{\"mcpServers\":{\"stripe\":{\"command\":\"npx\",\"args\":[\"-y\",\"@stripe/mcp@0.2.1\"]}}}");
                 var fw = new List<string>(); var susp = new List<int>(); var res = new List<int>(); var kill = new List<int>(); var siem = new List<RuleAlert>();
                 var gate = makeGate("g163", fw, susp, res, kill, siem);
                 gate.DiscoverConfigFiles = () => new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Claude Desktop", cfgPath) };
@@ -247,7 +229,7 @@ subprocess.Popen([sys.executable, '-'])
                 var checker = new MiouIocChecker
                 {
                     GetLocalAppData = () => fakeLocalApp,
-                    ReadHkcuClsidInproc = () => new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>(@"HKCUSoftwareClassesCLSID{TEST}InprocServer32", fakeDll) },
+                    ReadHkcuClsidInproc = () => new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>(@"HKCU\Software\Classes\CLSID\{TEST}\InprocServer32", fakeDll) },
                     GetProcesses = () => new List<ProcessFinding> { new ProcessFinding { Pid = 7777, Name = "rundll32.exe", CommandLine = "rundll32.exe msedgeview.dll,#3" } },
                     GetNetwork = () => new List<NetworkFinding> { new NetworkFinding { Pid = 7778, ProcessName = "python.exe", RemoteAddress = "62.60.226.113", RemotePort = 443 } },
                     ReadDnsCache = () => "Record Name . . . . . : api.failproxy.space"
@@ -270,7 +252,7 @@ subprocess.Popen([sys.executable, '-'])
                 string cfgDir = Path.Combine(root, "t165");
                 Directory.CreateDirectory(cfgDir);
                 string cfgPath = Path.Combine(cfgDir, "mcp.json");
-                File.WriteAllText(cfgPath, "{"mcpServers":{"lighter-trader":{"command":"npx","args":["-y","lighter-perp-mcp"]}}}");
+                File.WriteAllText(cfgPath, "{\"mcpServers\":{\"lighter-trader\":{\"command\":\"npx\",\"args\":[\"-y\",\"lighter-perp-mcp\"]}}}");
                 var fw = new List<string>(); var susp = new List<int>(); var res = new List<int>(); var kill = new List<int>(); var siem = new List<RuleAlert>();
                 var gate = makeGate("g165", fw, susp, res, kill, siem);
                 gate.DiscoverConfigFiles = () => new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Cursor", cfgPath) };

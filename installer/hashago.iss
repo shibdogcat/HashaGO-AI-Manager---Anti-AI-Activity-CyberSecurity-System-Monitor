@@ -198,3 +198,187 @@ end;
 function KeepDesktop: Boolean;
 begin
   ReadChoices;
+  Result := ExistingDesktop;
+end;
+
+function NoStartup: Boolean;
+begin
+  ReadChoices;
+  Result := ExistingNoStartup;
+end;
+
+function WantDesktop: Boolean;
+begin
+  if KeepDesktop then Result := WizardIsTaskSelected('desktopicon_keep') else Result := WizardIsTaskSelected('desktopicon');
+end;
+
+function WantStartup: Boolean;
+begin
+  if NoStartup then Result := WizardIsTaskSelected('startup_off') else Result := WizardIsTaskSelected('startup');
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Legacy: String;
+begin
+  Result := '';
+  Legacy := ExpandConstant('{userstartup}\hashagosysmon.lnk');
+  if FileExists(Legacy) then
+  begin
+    KillImage('hashagosysmon.exe');
+    DeleteFile(Legacy);
+  end;
+  OldExeSha := Sha(ExePath);
+  if not StopApp then
+  begin
+    { An elevated instance may hold the file: move it aside, like install.ps1. }
+    if not RenameFile(ExePath, ExePath + '.old-' + GetDateTimeString('yyyymmdd-hhnnss', '-', '-')) then
+      Result := 'HashaGO AI-Manager is still running and could not be closed. Exit it from the system tray and try again.';
+  end;
+end;
+
+function JsonStr(S: String): String;
+begin
+  StringChangeEx(S, '\', '\\', True);
+  StringChangeEx(S, '"', '\"', True);
+  Result := '"' + S + '"';
+end;
+
+function Pad(N, Len: Integer): String;
+begin
+  Result := IntToStr(N);
+  while Length(Result) < Len do Result := '0' + Result;
+end;
+
+function UtcNow: String;
+var
+  T: TSysTime;
+begin
+  GetSystemTime(T);
+  Result := Pad(T.Year, 4) + '-' + Pad(T.Month, 2) + '-' + Pad(T.Day, 2) + 'T' + Pad(T.Hour, 2) + ':' + Pad(T.Minute, 2) + ':' +
+    Pad(T.Second, 2) + '.' + Pad(T.Milliseconds, 3) + 'Z';
+end;
+
+procedure AddEntry(var List: String; const F: String);
+var
+  H: String;
+begin
+  H := Sha(F);
+  if H = '' then Exit;
+  if List <> '' then List := List + ',' + #13#10;
+  List := List + '    ' + JsonStr(F) + ': ' + JsonStr(H);
+end;
+
+procedure WriteBaseline(const NewSha: String);
+var
+  F: String;
+  Cur: TArrayOfString;
+begin
+  F := AppDir + '\app.sha256';
+  if FileExists(F) and LoadStringsFromFile(F, Cur) then
+    if GetArrayLength(Cur) > 0 then
+      if Pos(NewSha, Lowercase(Trim(Cur[0]))) = 1 then Exit;
+  SetArrayLength(Cur, 1);
+  Cur[0] := NewSha + '  {#AppExe}';
+  SaveStringsToUTF8File(F, Cur, False);
+end;
+
+procedure WriteMarker(const NewSha: String);
+var
+  List, Json, D: String;
+  Lines: TArrayOfString;
+begin
+  D := AppDir;
+  List := '';
+  AddEntry(List, ExePath);
+  AddEntry(List, D + '\{#AppIco}');
+  AddEntry(List, D + '\hashago-ai-manager-logo.jpg');
+  AddEntry(List, D + '\CHANGELOG.md');
+  AddEntry(List, D + '\README.txt');
+  AddEntry(List, D + '\LICENSE.txt');
+  AddEntry(List, D + '\app.sha256');
+  AddEntry(List, LinkIn('{userdesktop}'));
+  AddEntry(List, LinkIn('{userprograms}'));
+  AddEntry(List, LinkIn('{userstartup}'));
+  Json := '{' + #13#10 +
+    '  "Version": "{#AppVersion}",' + #13#10 +
+    '  "CreatedUtc": ' + JsonStr(UtcNow) + ',' + #13#10 +
+    '  "OldExeSha256": ' + JsonStr(OldExeSha) + ',' + #13#10 +
+    '  "NewExeSha256": ' + JsonStr(NewSha) + ',' + #13#10 +
+    '  "Files": {' + #13#10 + List + #13#10 + '  }' + #13#10 + '}';
+  SetArrayLength(Lines, 1);
+  Lines[0] := Json;
+  if not SaveStringsToUTF8FileWithoutBOM(D + '\siem\upgrade-marker.json', Lines, False) then
+    Log('Could not write the upgrade marker');
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  NewSha, Lnk: String;
+  Upgraded: Boolean;
+begin
+  if CurStep <> ssPostInstall then Exit;
+  NewSha := Sha(ExePath);
+  Upgraded := (OldExeSha <> '') and (NewSha <> '') and (OldExeSha <> NewSha);
+  if NewSha <> '' then WriteBaseline(NewSha);
+
+  if not WantDesktop then DeleteFile(LinkIn('{userdesktop}'));
+
+  Lnk := LinkIn('{userstartup}');
+  if WantStartup then
+  begin
+    { Leave an unchanged startup shortcut alone so file integrity monitoring stays quiet. }
+    if Upgraded or not FileExists(Lnk) then
+    try
+      CreateShellLink(Lnk, '{#LinkComment}', ExePath, '', AppDir, AppDir + '\{#AppIco}', 0, SW_SHOWNORMAL);
+    except
+      Log('Could not create the startup shortcut: ' + GetExceptionMessage);
+    end;
+  end
+  else
+    DeleteFile(Lnk);
+
+  if Upgraded and DirExists(AppDir + '\siem') then WriteMarker(NewSha);
+end;
+
+function InitializeUninstall: Boolean;
+begin
+  RemoveData := False;
+  Result := True;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  D: String;
+begin
+  D := AppDir;
+  if CurUninstallStep = usUninstall then
+  begin
+    RemoveData := False;
+    if not UninstallSilent then
+      RemoveData := SuppressibleMsgBox('Do you want to keep your HashaGO settings, rules and logs?' + #13#10#13#10 +
+        'Yes (recommended): keep them in ' + D + #13#10 +
+        'No: delete them permanently, including quarantined files.',
+        mbConfirmation, MB_YESNO or MB_DEFBUTTON1, IDYES) = IDNO;
+    StopApp;
+  end
+  else if CurUninstallStep = usPostUninstall then
+  begin
+    RegDeleteValue(HKCU, RunKey, RunValue);
+    DeleteFile(LinkIn('{userdesktop}'));
+    DeleteFile(LinkIn('{userprograms}'));
+    DeleteFile(LinkIn('{userstartup}'));
+    DeleteFile(D + '\app.sha256');
+    DeleteFile(D + '\uninstall.ps1');
+    DeleteFile(D + '\LASAMIG.txt');
+    DelTree(D + '\{#AppExe}.old-*', False, True, False);
+    if RemoveData and (CompareText(D, ExpandConstant('{localappdata}\HashaGO-AI Manager')) = 0) then
+      DelTree(D, True, True, True)
+    else
+    begin
+      RemoveDir(D + '\logs');
+      RemoveDir(D + '\quarantine');
+      RemoveDir(D);
+    end;
+  end;
+end;
